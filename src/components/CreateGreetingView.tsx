@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { ArrowLeft, Check, Copy, Download, Gift, QrCode, Send, Sparkles } from 'lucide-react';
 import { TREE_ENVELOPE_NODES } from '../data/seedData';
 import { createOrClaimGreeting, lookupGiftToken } from '../services/firestoreService';
 import type { CardTemplateId, Combo, GiftToken, Greeting } from '../types/campaign';
-import { validateGreetingInput } from '../utils/logic';
+import { formatGiftCodeDisplay, validateGreetingInput } from '../utils/logic';
+import { generateBrandedQrCardDataUrl } from '../utils/qrCard';
+import { SITE_ORIGIN } from '../utils/seo';
 
 interface CreateGreetingViewProps {
   combos: Combo[];
@@ -66,11 +67,13 @@ export function CreateGreetingView({
 
   const [createdResult, setCreatedResult] = useState<{
     token: string;
+    displayCode: string;
     greeting: Greeting;
     giftToken: GiftToken;
     qrDataUrl: string;
   } | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   // If an initialToken was passed (e.g. from scanning a physical box QR), inspect its state
   useEffect(() => {
@@ -119,18 +122,16 @@ export function CreateGreetingView({
         envelopeSlot,
       });
 
-      const receiverUrl = `${window.location.origin}/?token=${encodeURIComponent(result.token)}`;
-      const qrDataUrl = await QRCode.toDataURL(receiverUrl, {
-        width: 360,
-        margin: 2,
-        color: {
-          dark: '#8E292E',
-          light: '#FFFBF2',
-        },
+      const displayCode = formatGiftCodeDisplay(result.token);
+      const receiverUrl = `${SITE_ORIGIN}/?token=${encodeURIComponent(displayCode)}`;
+      const qrDataUrl = await generateBrandedQrCardDataUrl({
+        url: receiverUrl,
+        displayCode,
       });
 
       setCreatedResult({
         ...result,
+        displayCode,
         qrDataUrl,
       });
       onGreetingCreated?.(result.token, {
@@ -152,7 +153,7 @@ export function CreateGreetingView({
   };
 
   const receiverUrl = createdResult
-    ? `${window.location.origin}/?token=${encodeURIComponent(createdResult.token)}`
+    ? `${SITE_ORIGIN}/?token=${encodeURIComponent(createdResult.displayCode)}`
     : '';
 
   const handleCopy = async () => {
@@ -161,6 +162,17 @@ export function CreateGreetingView({
       await navigator.clipboard.writeText(receiverUrl);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCopyCode = async () => {
+    if (!createdResult?.displayCode) return;
+    try {
+      await navigator.clipboard.writeText(createdResult.displayCode);
+      setCopiedCode(true);
+      window.setTimeout(() => setCopiedCode(false), 2200);
     } catch {
       // ignore
     }
@@ -197,20 +209,32 @@ export function CreateGreetingView({
             <div className="md:col-span-5 flex flex-col items-center bg-[#F8EFDF] rounded-2xl p-6 border border-[#CFA75B]/60">
               <img
                 src={createdResult.qrDataUrl}
-                alt={`Mã QR lời chúc Tết ${createdResult.token}`}
-                className="w-56 h-56 rounded-xl border border-[#CFA75B]/40 bg-[#FFFBF2] p-2"
+                alt={`Thẻ QR lời chúc Tết mã ${createdResult.displayCode}`}
+                className="w-60 sm:w-64 h-auto rounded-2xl shadow-md border border-[#CFA75B]/50"
               />
-              <p className="mt-3 text-xs font-medium text-[#49372C]/75">Mã nhận quà của bạn</p>
-              <p className="mt-0.5 font-mono text-sm font-bold text-[#8E292E] tracking-wide">
-                {createdResult.token}
+              <p className="mt-3 text-xs font-medium text-[#49372C]/75">
+                Mã nhận quà (không phân biệt hoa/thường khi nhập)
               </p>
+              <div className="mt-1 inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-[#6E1423] border border-[#D4AF37]/80">
+                <span className="font-mono text-base font-bold text-[#FDE8A2] tracking-[0.22em]">
+                  {createdResult.displayCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  aria-label="Sao chép mã ngắn"
+                  className="p-1 rounded-md text-[#FDE8A2]/85 hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
               <a
                 href={createdResult.qrDataUrl}
-                download={`qr-lixi-${createdResult.token}.png`}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#CFA75B] text-[#49372C] text-xs font-semibold hover:bg-[#d8b46d] transition-colors min-h-[40px]"
+                download={`qr-myorion-${createdResult.displayCode}.png`}
+                className="mt-3.5 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#CFA75B] text-[#49372C] text-xs font-semibold hover:bg-[#d8b46d] transition-colors min-h-[42px]"
               >
                 <Download className="w-4 h-4" />
-                <span>Tải ảnh QR Code</span>
+                <span>Tải ảnh QR kèm mã</span>
               </a>
             </div>
 
@@ -326,8 +350,8 @@ export function CreateGreetingView({
                     type="text"
                     value={claimToken}
                     onChange={(e) => setClaimToken(e.target.value)}
-                    placeholder="Để trống để hệ thống tự tạo mã QR mới"
-                    className="w-full rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-10 pr-3.5 py-2.5 text-sm text-[#49372C] focus:outline-none focus:border-[#8E292E]"
+                    placeholder="Nhập mã 6 ký tự (vd: A7K9M2) hoặc để trống"
+                    className="w-full rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-10 pr-3.5 py-2.5 text-sm text-[#49372C] placeholder:text-[#49372C]/55 focus:outline-none focus:border-[#8E292E]"
                   />
                 </div>
               </div>

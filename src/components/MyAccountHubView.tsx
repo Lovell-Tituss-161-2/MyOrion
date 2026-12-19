@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { CAMPAIGN_COUPLETS } from '../data/couplets';
 import { auth } from '../firebase/client';
+import { formatGiftCodeDisplay } from '../utils/logic';
+import { SITE_ORIGIN } from '../utils/seo';
 import { fetchUserOrders, timestampToMillis } from '../services/firestoreService';
 import type {
   AdminRole,
@@ -774,7 +776,8 @@ export function MyAccountHubView({
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {savedQrGreetings.map((gr) => {
-                  const shareUrl = `${window.location.origin}/?token=${encodeURIComponent(gr.refId)}`;
+                  const shortCode = formatGiftCodeDisplay(gr.refId);
+                  const shareUrl = `${SITE_ORIGIN}/?token=${encodeURIComponent(shortCode)}`;
                   let slot: number | undefined;
                   try {
                     if (gr.metaJson) {
@@ -793,7 +796,10 @@ export function MyAccountHubView({
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="font-semibold text-sm text-[#8C1D2B]">{gr.title}</p>
-                          <p className="font-mono text-[11px] text-[#3E2822]/65">{gr.subtitle}</p>
+                          <p className="font-mono text-[11px] text-[#3E2822]/75">
+                            Mã: <strong className="text-[#6E1423] tracking-wider">{shortCode}</strong>
+                            {slot ? ` · Bao #${slot}` : ''}
+                          </p>
                         </div>
                         <button
                           type="button"

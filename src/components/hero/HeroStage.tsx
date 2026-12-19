@@ -224,7 +224,7 @@ export function HeroStage({
                 type="text"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                placeholder="Nhập mã thẻ QR bao lì xì..."
+                placeholder="Nhập mã 6 ký tự (hoa/thường đều được)..."
                 className="w-full rounded-xl bg-[#FFFDF8] border border-[#C9A227]/80 pl-10 pr-3 py-2.5 text-sm text-[#3E2822] placeholder:text-[#3E2822]/55 shadow-[inset_0_1px_2px_rgba(62,40,34,0.06)] focus:outline-none focus:border-[#8C1D2B]"
               />
             </div>

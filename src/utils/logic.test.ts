@@ -5,10 +5,13 @@ import {
   canTransitionTokenStatus,
   filterCombos,
   filterProducts,
+  formatGiftCodeDisplay,
   formatVND,
   generateGiftToken,
+  generateShortTokenCode,
   getZodiacForBirthYear,
   isValidGiftTokenFormat,
+  normalizeGiftTokenCandidates,
   validateGreetingInput,
 } from './logic';
 import { matchCalligraphyRuleBased } from './calligraphyMatcher';
@@ -25,11 +28,22 @@ test('formatVND formats Vietnamese currency with dot separators', () => {
   assert.equal(formatVND(0), '0 VNĐ');
 });
 
-test('generateGiftToken generates valid unguessable tokens', () => {
-  const token1 = generateGiftToken('ORION2027');
-  const token2 = generateGiftToken('ORION2027');
+test('generateGiftToken generates valid 6-char uppercase alphanumeric codes stored with prefix', () => {
+  const shortCode = generateShortTokenCode();
+  assert.match(shortCode, /^[A-Z0-9]{6}$/);
+  assert.match(shortCode, /[A-Z]/);
+  assert.match(shortCode, /[0-9]/);
+
+  const token1 = generateGiftToken();
+  const token2 = generateGiftToken();
   assert.notEqual(token1, token2);
+  assert.match(token1, /^ORION27-[A-Z0-9]{6}$/);
   assert.equal(isValidGiftTokenFormat(token1), true);
+  assert.equal(isValidGiftTokenFormat(formatGiftCodeDisplay(token1)), true);
+  assert.equal(formatGiftCodeDisplay(token1).length, 6);
+  assert.equal(formatGiftCodeDisplay('orion27-ab12cd'), 'AB12CD');
+  assert.deepEqual(normalizeGiftTokenCandidates('a7k9m2'), ['ORION27-A7K9M2', 'A7K9M2']);
+  assert.deepEqual(normalizeGiftTokenCandidates('  A7k9M2 '), ['ORION27-A7K9M2', 'A7K9M2']);
   assert.equal(isValidGiftTokenFormat('short'), false);
 });
 

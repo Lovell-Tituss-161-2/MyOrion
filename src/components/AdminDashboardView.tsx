@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { sendEmailVerification, signOut, type User } from 'firebase/auth';
-import QRCode from 'qrcode';
 import {
   Activity,
   BarChart3,
@@ -29,6 +28,9 @@ import {
   Users,
 } from 'lucide-react';
 import { auth, BOOTSTRAP_BOSS_EMAILS, normalizeEmail } from '../firebase/client';
+import { formatGiftCodeDisplay } from '../utils/logic';
+import { generateBrandedQrCardDataUrl } from '../utils/qrCard';
+import { SITE_ORIGIN } from '../utils/seo';
 import {
   adminCreateBoxToken,
   adminDeleteProduct,
@@ -578,15 +580,17 @@ export function AdminDashboardView({
     setBusy(true);
     try {
       const created = await adminCreateBoxToken(newQrComboId, newQrSlot);
-      const url = `${window.location.origin}/?claim=${encodeURIComponent(created.token)}`;
-      const dataUrl = await QRCode.toDataURL(url, {
-        width: 300,
-        margin: 2,
-        color: { dark: '#8E292E', light: '#FFFBF2' },
+      const displayCode = formatGiftCodeDisplay(created.token);
+      const url = `${SITE_ORIGIN}/?claim=${encodeURIComponent(displayCode)}`;
+      const dataUrl = await generateBrandedQrCardDataUrl({
+        url,
+        displayCode,
+        subtitle: 'Kích hoạt lời chúc · Hộp quà Tết MyOrion 2027',
+        footerHint: 'Quét QR hoặc nhập mã tại www.vingkemp.id.vn',
       });
-      setGeneratedQrPreview({ token: created.token, dataUrl });
+      setGeneratedQrPreview({ token: displayCode, dataUrl });
       await loadBossData();
-      notifySuccess(`Đã phát hành mã QR mới: ${created.token}`);
+      notifySuccess(`Đã phát hành mã QR mới: ${displayCode}`);
     } catch (err) {
       notifyError(err, 'Không thể tạo mã QR.');
     } finally {
@@ -2180,19 +2184,19 @@ export function AdminDashboardView({
                 <img
                   src={generatedQrPreview.dataUrl}
                   alt={generatedQrPreview.token}
-                  className="w-24 h-24 rounded-lg"
+                  className="w-24 h-auto rounded-lg shadow-sm"
                 />
                 <div className="space-y-1.5">
-                  <p className="font-mono text-xs font-bold text-[#8E292E]">
+                  <p className="font-mono text-sm font-bold text-[#8E292E] tracking-widest">
                     {generatedQrPreview.token}
                   </p>
                   <a
                     href={generatedQrPreview.dataUrl}
-                    download={`qr-${generatedQrPreview.token}.png`}
+                    download={`qr-myorion-${generatedQrPreview.token}.png`}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#315B48] hover:underline"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Tải QR PNG</span>
+                    <span>Tải thẻ QR kèm mã</span>
                   </a>
                 </div>
               </div>

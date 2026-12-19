@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Check, Copy, Download, Share2, Sparkles, X } from 'lucide-react';
 import type { CardTemplateId, Combo, GiftToken, Greeting } from '../types/campaign';
+import { formatGiftCodeDisplay } from '../utils/logic';
+import { SITE_ORIGIN } from '../utils/seo';
 
 interface GreetingModalProps {
   isOpen: boolean;
@@ -66,7 +68,8 @@ export function GreetingModal({
   if (!isOpen || !greeting) return null;
 
   const theme = TEMPLATE_THEMES[greeting.cardTemplate] ?? TEMPLATE_THEMES['phuc-son-do'];
-  const shareUrl = `${window.location.origin}/?token=${encodeURIComponent(greeting.token)}`;
+  const shortCode = formatGiftCodeDisplay(greeting.token);
+  const shareUrl = `${SITE_ORIGIN}/?token=${encodeURIComponent(shortCode)}`;
 
   const handleCopyShareLink = async () => {
     try {

@@ -65,10 +65,14 @@ import type {
 import { shouldTrackStorefrontAnalytics, trackGaEvent } from '../utils/analytics';
 import {
   buildOrderCode,
+  formatGiftCodeDisplay,
   generateGiftToken,
   isValidAdminEmail,
+  isValidFirestoreTokenDocId,
   isValidGiftTokenFormat,
+  normalizeGiftTokenCandidates,
   ORDER_STATUS_META,
+  SHORT_TOKEN_PREFIX,
 } from '../utils/logic';
 
 const SESSION_KEY = 'orion_tet_2027_session_id';
@@ -177,39 +181,49 @@ export async function lookupGiftToken(rawToken: string): Promise<{
   greeting: Greeting | null;
   fromDemoFallback: boolean;
 }> {
-  const token = rawToken.trim();
-  if (!isValidGiftTokenFormat(token)) {
+  const candidates = normalizeGiftTokenCandidates(rawToken);
+  if (candidates.length === 0 || !isValidGiftTokenFormat(rawToken)) {
     return { tokenDoc: null, greeting: null, fromDemoFallback: false };
   }
 
+  const firestoreCandidates = candidates.filter((c) => isValidFirestoreTokenDocId(c));
+
   try {
-    const tokenSnap = await getDoc(doc(db, 'giftTokens', token));
-    if (tokenSnap.exists()) {
-      const tokenDoc = tokenSnap.data() as GiftToken;
-      if (tokenDoc.status === 'revoked') {
+    for (const candidate of firestoreCandidates) {
+      const tokenSnap = await getDoc(doc(db, 'giftTokens', candidate));
+      if (tokenSnap.exists()) {
+        const tokenDoc = tokenSnap.data() as GiftToken;
+        if (tokenDoc.status === 'revoked') {
+          return { tokenDoc, greeting: null, fromDemoFallback: false };
+        }
+        if (tokenDoc.status === 'has_greeting' || tokenDoc.status === 'opened') {
+          const greetingSnap = await getDoc(doc(db, 'greetings', candidate));
+          return {
+            tokenDoc,
+            greeting: greetingSnap.exists() ? (greetingSnap.data() as Greeting) : null,
+            fromDemoFallback: false,
+          };
+        }
         return { tokenDoc, greeting: null, fromDemoFallback: false };
       }
-      if (tokenDoc.status === 'has_greeting' || tokenDoc.status === 'opened') {
-        const greetingSnap = await getDoc(doc(db, 'greetings', token));
-        return {
-          tokenDoc,
-          greeting: greetingSnap.exists() ? (greetingSnap.data() as Greeting) : null,
-          fromDemoFallback: false,
-        };
-      }
-      return { tokenDoc, greeting: null, fromDemoFallback: false };
     }
   } catch (error) {
     console.warn('Error fetching token from Firestore, checking built-in demo tokens:', error);
   }
 
-  const demoToken = DEMO_GIFT_TOKENS.find((item) => item.token === token) ?? null;
+  const upperRaw = rawToken.trim().toUpperCase();
+  const demoToken =
+    DEMO_GIFT_TOKENS.find(
+      (item) =>
+        item.token.toUpperCase() === upperRaw ||
+        formatGiftCodeDisplay(item.token) === upperRaw
+    ) ?? null;
   if (!demoToken) {
     return { tokenDoc: null, greeting: null, fromDemoFallback: false };
   }
   return {
     tokenDoc: demoToken,
-    greeting: DEMO_GREETINGS[token] ?? null,
+    greeting: DEMO_GREETINGS[demoToken.token] ?? null,
     fromDemoFallback: true,
   };
 }
@@ -229,20 +243,31 @@ export async function createOrClaimGreeting(params: {
       ? params.envelopeSlot
       : Math.floor(Math.random() * 32) + 1;
 
-  let targetToken = params.existingToken?.trim() || '';
+  let targetToken = '';
   let isClaimingExistingBox = false;
+  const rawExisting = params.existingToken?.trim() || '';
 
-  if (targetToken && isValidGiftTokenFormat(targetToken)) {
-    const existingSnap = await getDoc(doc(db, 'giftTokens', targetToken));
-    if (existingSnap.exists()) {
-      const existingData = existingSnap.data() as GiftToken;
-      if (existingData.status !== 'activated') {
-        throw new Error('Mã quà tặng này đã được viết lời chúc hoặc không ở trạng thái sẵn sàng.');
+  if (rawExisting && isValidGiftTokenFormat(rawExisting)) {
+    const candidates = normalizeGiftTokenCandidates(rawExisting).filter((c) =>
+      isValidFirestoreTokenDocId(c)
+    );
+    targetToken = candidates[0] ?? '';
+    for (const candidate of candidates) {
+      const existingSnap = await getDoc(doc(db, 'giftTokens', candidate));
+      if (existingSnap.exists()) {
+        const existingData = existingSnap.data() as GiftToken;
+        if (existingData.status !== 'activated') {
+          throw new Error('Mã quà tặng này đã được viết lời chúc hoặc không ở trạng thái sẵn sàng.');
+        }
+        targetToken = candidate;
+        isClaimingExistingBox = true;
+        break;
       }
-      isClaimingExistingBox = true;
     }
-  } else {
-    targetToken = generateGiftToken('ORION2027');
+  }
+
+  if (!targetToken) {
+    targetToken = generateGiftToken(SHORT_TOKEN_PREFIX);
   }
 
   const greetingPayload: Greeting = {
@@ -1086,7 +1111,7 @@ export async function bossResetAnalyticsEvents(actorEmail: string): Promise<numb
 }
 
 export async function adminCreateBoxToken(comboId: string, envelopeSlot: number): Promise<GiftToken> {
-  const token = generateGiftToken('ORION2027');
+  const token = generateGiftToken(SHORT_TOKEN_PREFIX);
   const payload: GiftToken = {
     token,
     comboId,

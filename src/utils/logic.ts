@@ -14,22 +14,90 @@ export function formatVND(amount: number): string {
   return `${safeAmount.toLocaleString('vi-VN')} VNĐ`;
 }
 
-export function generateGiftToken(prefix = 'ORION2027'): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  let randomPart = '';
-  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
-    const bytes = new Uint8Array(12);
-    globalThis.crypto.getRandomValues(bytes);
-    for (let i = 0; i < bytes.length; i += 1) {
-      randomPart += alphabet[bytes[i] % alphabet.length];
-    }
-  } else {
-    for (let i = 0; i < 12; i += 1) {
-      randomPart += alphabet[Math.floor(Math.random() * alphabet.length)];
-    }
+export const SHORT_TOKEN_PREFIX = 'ORION27';
+
+function pickRandomIndex(max: number): number {
+  if (
+    typeof globalThis.crypto !== 'undefined' &&
+    typeof globalThis.crypto.getRandomValues === 'function'
+  ) {
+    const arr = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(arr);
+    return arr[0] % max;
   }
-  const cleanPrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 16) || 'ORION2027';
-  return `${cleanPrefix}-${randomPart}`;
+  return Math.floor(Math.random() * max);
+}
+
+/**
+ * Tạo mã 6 ký tự in hoa đơn giản kết hợp cả chữ và số (loại trừ 0/O/1/I/L dễ nhầm).
+ * Ví dụ: K7M3P9
+ */
+export function generateShortTokenCode(): string {
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const digits = '23456789';
+  const chars: string[] = [
+    letters[pickRandomIndex(letters.length)],
+    letters[pickRandomIndex(letters.length)],
+    letters[pickRandomIndex(letters.length)],
+    digits[pickRandomIndex(digits.length)],
+    digits[pickRandomIndex(digits.length)],
+    digits[pickRandomIndex(digits.length)],
+  ];
+  // Fisher-Yates shuffle
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = pickRandomIndex(i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+  return chars.join('');
+}
+
+/**
+ * Tạo mã token lưu trong Firestore (dạng ORION27-XXXXXX, 14 ký tự, tương thích rule >= 12 ký tự),
+ * trong đó phần hiển thị cho người dùng là mã 6 ký tự in hoa XXXXXX.
+ */
+export function generateGiftToken(prefix = SHORT_TOKEN_PREFIX): string {
+  const cleanPrefix =
+    prefix.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase().slice(0, 16) || SHORT_TOKEN_PREFIX;
+  return `${cleanPrefix}-${generateShortTokenCode()}`;
+}
+
+/**
+ * Chuẩn hóa mã hiển thị cho người dùng:
+ * - ORION27-A7K9M2 -> A7K9M2 (in hoa, 6 ký tự)
+ * - a7k9m2 -> A7K9M2
+ * - Mã cũ dài hơn -> in hoa giữ nguyên để không mất tương thích
+ */
+export function formatGiftCodeDisplay(token: string): string {
+  const upper = token.trim().toUpperCase();
+  const shortMatch = upper.match(/^ORION27-([A-Z0-9]{6})$/);
+  if (shortMatch) return shortMatch[1];
+  return upper;
+}
+
+/**
+ * Tạo danh sách ứng viên tra cứu token (không phân biệt chữ hoa/thường),
+ * hỗ trợ cả mã ngắn 6 ký tự (tự ghép ORION27-) lẫn mã dài đời cũ.
+ */
+export function normalizeGiftTokenCandidates(rawToken: string): string[] {
+  const trimmed = rawToken.trim();
+  if (!trimmed) return [];
+  const upper = trimmed.toUpperCase();
+  const candidates: string[] = [];
+  const pushUnique = (val: string) => {
+    if (val && !candidates.includes(val)) candidates.push(val);
+  };
+
+  if (/^[A-Z0-9]{6}$/.test(upper)) {
+    pushUnique(`${SHORT_TOKEN_PREFIX}-${upper}`);
+    pushUnique(upper);
+    return candidates;
+  }
+
+  pushUnique(upper);
+  pushUnique(trimmed);
+  return candidates;
 }
 
 export interface GreetingValidationResult {
@@ -79,8 +147,13 @@ export function validateGreetingInput(input: {
   };
 }
 
-export function isValidGiftTokenFormat(token: string): boolean {
+export function isValidFirestoreTokenDocId(token: string): boolean {
   return /^[a-zA-Z0-9_-]{12,64}$/.test(token.trim());
+}
+
+export function isValidGiftTokenFormat(token: string): boolean {
+  const trimmed = token.trim();
+  return /^[a-zA-Z0-9]{6}$/.test(trimmed) || isValidFirestoreTokenDocId(trimmed);
 }
 
 export function canTransitionTokenStatus(

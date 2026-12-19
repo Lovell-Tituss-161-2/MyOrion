@@ -41,7 +41,7 @@ import type {
 } from './types/campaign';
 import { initGoogleAnalytics, trackGaEvent, trackGaPageView } from './utils/analytics';
 import { applyPageSeo, applyStructuredData } from './utils/seo';
-import { calculateCartTotals } from './utils/logic';
+import { calculateCartTotals, formatGiftCodeDisplay } from './utils/logic';
 import {
   getInitialMusicVolume,
   getInitialSfxMuted,
@@ -1059,7 +1059,7 @@ function AppContent() {
                     kind: 'qr_greeting',
                     refId: token,
                     title: `${info.senderName} → ${info.receiverName}`,
-                    subtitle: `Mã QR: ${token} · Bao #${info.envelopeSlot}`,
+                    subtitle: `Mã QR: ${formatGiftCodeDisplay(token)} · Bao #${info.envelopeSlot}`,
                     content: info.message,
                     metaJson: JSON.stringify({
                       comboId: info.comboId,
