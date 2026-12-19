@@ -82,7 +82,28 @@ import { ZodiacGoatMotif } from './components/ZodiacGoatMotif';
 const CART_STORAGE_KEY = 'orion_tet_2027_cart_v1';
 const GUEST_FAVS_STORAGE_KEY = 'orion_tet_2027_guest_favs_v1';
 
+function parseDetailSelectionFromPath(
+  pathname: string,
+  comboList: Combo[],
+  productList: Product[]
+): DetailSelection | null {
+  if (pathname.startsWith('/combo/')) {
+    const slug = pathname.slice('/combo/'.length).replace(/\/+$/, '');
+    const matched = comboList.find((c) => c.slug === slug);
+    return matched ? { type: 'combo', item: matched } : null;
+  }
+  if (pathname.startsWith('/san-pham/')) {
+    const slug = pathname.slice('/san-pham/'.length).replace(/\/+$/, '');
+    const matched = productList.find((p) => p.slug === slug);
+    return matched ? { type: 'product', item: matched } : null;
+  }
+  return null;
+}
+
 function parseRouteFromPathname(pathname: string): AppRoute {
+  if (pathname.startsWith('/combo/') || pathname.startsWith('/san-pham/')) {
+    return 'product-detail';
+  }
   switch (pathname) {
     case '/combo-tet':
       return 'combos';
@@ -150,11 +171,18 @@ function pathForRoute(route: AppRoute): string {
 }
 
 function AppContent() {
-  const [route, setRoute] = useState<AppRoute>(() =>
-    parseRouteFromPathname(window.location.pathname)
-  );
+  const [route, setRoute] = useState<AppRoute>(() => {
+    const parsed = parseRouteFromPathname(window.location.pathname);
+    if (parsed === 'product-detail') {
+      const sel = parseDetailSelectionFromPath(window.location.pathname, SEED_COMBOS, SEED_PRODUCTS);
+      return sel ? 'product-detail' : 'home';
+    }
+    return parsed;
+  });
   const [accountInitialTab, setAccountInitialTab] = useState<PersonalHubTab>('orders');
-  const [detailSelection, setDetailSelection] = useState<DetailSelection | null>(null);
+  const [detailSelection, setDetailSelection] = useState<DetailSelection | null>(() =>
+    parseDetailSelectionFromPath(window.location.pathname, SEED_COMBOS, SEED_PRODUCTS)
+  );
   const [previousRoute, setPreviousRoute] = useState<AppRoute>('home');
 
   // Firebase Auth, Admin Role & Saved Items state
@@ -470,11 +498,22 @@ function AppContent() {
   // Browser back/forward handling
   useEffect(() => {
     const onPopState = () => {
-      setRoute(parseRouteFromPathname(window.location.pathname));
+      const nextRoute = parseRouteFromPathname(window.location.pathname);
+      if (nextRoute === 'product-detail') {
+        const sel = parseDetailSelectionFromPath(window.location.pathname, combos, products);
+        if (sel) {
+          setDetailSelection(sel);
+          setRoute('product-detail');
+        } else {
+          setRoute('home');
+        }
+      } else {
+        setRoute(nextRoute);
+      }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [combos, products]);
 
   const navigate = useCallback(
     (nextRoute: AppRoute, tabHint?: PersonalHubTab) => {
@@ -500,13 +539,17 @@ function AppContent() {
     setPreviousRoute(route);
     setDetailSelection({ type: 'combo', item: combo });
     setRoute('product-detail');
-    trackCampaignEvent('view_combo', `/combo/${combo.slug}`, combo.name);
+    const nextPath = `/combo/${combo.slug}`;
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    trackCampaignEvent('view_combo', nextPath, combo.name);
     trackGaEvent('view_item', {
       currency: 'VND',
       value: combo.price,
       items: [{ item_id: combo.id, item_name: combo.name, item_category: combo.lineLabel, price: combo.price, quantity: 1 }],
     });
-    trackGaPageView(`/combo/${combo.slug}`, combo.name);
+    trackGaPageView(nextPath, combo.name);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -514,13 +557,17 @@ function AppContent() {
     setPreviousRoute(route);
     setDetailSelection({ type: 'product', item: product });
     setRoute('product-detail');
-    trackCampaignEvent('view_product', `/san-pham/${product.slug}`, product.name);
+    const nextPath = `/san-pham/${product.slug}`;
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    trackCampaignEvent('view_product', nextPath, product.name);
     trackGaEvent('view_item', {
       currency: 'VND',
       value: product.price,
       items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: product.price, quantity: 1 }],
     });
-    trackGaPageView(`/san-pham/${product.slug}`, product.name);
+    trackGaPageView(nextPath, product.name);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

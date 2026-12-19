@@ -10,19 +10,55 @@
     <loc>https://www.vingkemp.id.vn/combo-tet</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.vingkemp.id.vn/combo/phuc-sum-vay</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.vingkemp.id.vn/combo/phuc-vien-man</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.vingkemp.id.vn/combo/loc-phat-tai</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.vingkemp.id.vn/combo/loc-thinh-vuong</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.vingkemp.id.vn/combo/tho-an-khang</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.vingkemp.id.vn/combo/tho-truong-nien</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.vingkemp.id.vn/snack</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.vingkemp.id.vn/banh-keo</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.vingkemp.id.vn/thuc-uong</loc>
@@ -34,7 +70,7 @@
     <loc>https://www.vingkemp.id.vn/gui-loi-chuc</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.vingkemp.id.vn/gioi-thieu</loc>
@@ -52,12 +88,12 @@
     <loc>https://www.vingkemp.id.vn/chinh-sach-bao-mat</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://www.vingkemp.id.vn/dieu-khoan-su-dung</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
+    <priority>0.6</priority>
   </url>
 </urlset>

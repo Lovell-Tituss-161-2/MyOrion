@@ -63,6 +63,17 @@ function ensureGtagShim(): void {
   }
 }
 
+function findExistingGtagScript(measurementId: string): HTMLScriptElement | null {
+  const byId = document.getElementById(`myorion-gtag-${measurementId}`) as HTMLScriptElement | null;
+  if (byId) return byId;
+  const encoded = encodeURIComponent(measurementId);
+  return (
+    document.querySelector(
+      `script[src*="googletagmanager.com/gtag/js?id=${encoded}"]`
+    ) as HTMLScriptElement | null
+  );
+}
+
 export function initGoogleAnalytics(settingsGaId?: string | null): string | null {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return null;
@@ -76,10 +87,10 @@ export function initGoogleAnalytics(settingsGaId?: string | null): string | null
 
   ensureGtagShim();
 
-  const scriptId = `myorion-gtag-${resolved}`;
-  if (!document.getElementById(scriptId)) {
+  const existingScript = findExistingGtagScript(resolved);
+  if (!existingScript) {
     const script = document.createElement('script');
-    script.id = scriptId;
+    script.id = `myorion-gtag-${resolved}`;
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(resolved)}`;
     document.head.appendChild(script);
@@ -87,10 +98,12 @@ export function initGoogleAnalytics(settingsGaId?: string | null): string | null
 
   activeGaId = resolved;
   if (!configuredIds.has(resolved)) {
-    window.gtag?.('config', resolved, {
-      send_page_view: false,
-      anonymize_ip: true,
-    });
+    if (!existingScript) {
+      window.gtag?.('config', resolved, {
+        send_page_view: false,
+        anonymize_ip: true,
+      });
+    }
     configuredIds.add(resolved);
   }
 
@@ -176,7 +189,7 @@ export function getGaStatus(settingsGaId?: string | null): {
   const resolved = resolveGaSource(settingsGaId);
   const scriptLoaded =
     typeof document !== 'undefined' &&
-    Boolean(resolved.id && document.getElementById(`myorion-gtag-${resolved.id}`));
+    Boolean(resolved.id && findExistingGtagScript(resolved.id));
   return {
     configured: Boolean(resolved.id),
     activeId: resolved.id,

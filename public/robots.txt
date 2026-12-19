@@ -1,9 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /quan-tri
-Disallow: /tai-khoan
-Disallow: /don-hang-cua-toi
-Disallow: /api/
-
 Sitemap: https://www.vingkemp.id.vn/sitemap.xml
