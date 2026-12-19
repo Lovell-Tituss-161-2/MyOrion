@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 Disallow: /quan-tri
+Disallow: /tai-khoan
+Disallow: /don-hang-cua-toi
+Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://vingkemp.id.vn/sitemap.xml

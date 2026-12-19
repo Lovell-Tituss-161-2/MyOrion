@@ -40,6 +40,7 @@ import type {
   UserSavedItemRecord,
 } from './types/campaign';
 import { initGoogleAnalytics, trackGaEvent, trackGaPageView } from './utils/analytics';
+import { applyPageSeo } from './utils/seo';
 import { calculateCartTotals } from './utils/logic';
 import {
   getInitialMusicVolume,
@@ -269,6 +270,11 @@ function AppContent() {
       // ignore storage errors
     }
   }, [guestFavs]);
+
+  // Sync dynamic SEO meta title, description, canonical URL, robots, and OG tags per route
+  useEffect(() => {
+    applyPageSeo(route, detailSelection);
+  }, [route, detailSelection]);
 
   // Initialize Google Analytics 4 whenever measurement ID is configured in Firestore settings or env
   useEffect(() => {
