@@ -50,12 +50,12 @@ export async function requestCalligraphyReading(input: {
     };
   }
 
-  // Optional Gemini enhancement only when server API is explicitly enabled
-  const enableRemoteAi = import.meta.env.VITE_ENABLE_AI_API === 'true';
+  // Call server-side Gemini/OpenRouter endpoint unless explicitly disabled via VITE_ENABLE_AI_API=false
+  const enableRemoteAi = import.meta.env.VITE_ENABLE_AI_API !== 'false';
   if (enableRemoteAi && input.inputMode === 'free_text' && input.wishText?.trim()) {
     try {
       const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 5000);
+      const timeout = window.setTimeout(() => controller.abort(), 12000);
       const res = await fetch('/api/calligraphy', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -109,7 +109,7 @@ export async function requestFortuneReading(input: {
     throw new Error('Invalid birth date');
   }
 
-  const enableRemoteAi = import.meta.env.VITE_ENABLE_AI_API === 'true';
+  const enableRemoteAi = import.meta.env.VITE_ENABLE_AI_API !== 'false';
   if (!enableRemoteAi) {
     return {
       ...local,
@@ -119,7 +119,7 @@ export async function requestFortuneReading(input: {
 
   try {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 5500);
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
     const res = await fetch('/api/fortune', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

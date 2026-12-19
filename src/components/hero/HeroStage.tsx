@@ -8,6 +8,7 @@ import { FallingPetals } from './FallingPetals';
 import { FortuneTellerDiorama } from './FortuneTellerDiorama';
 import { GrandpaScholarDiorama, type CharacterOriginRect } from './GrandpaScholarDiorama';
 import { LuckyEnvelopes } from './LuckyEnvelopes';
+import { TetCountdown } from '../TetCountdown';
 import { TetGroundScene } from './TetGroundScene';
 import { WindGustOverlay } from './WindGustOverlay';
 
@@ -91,6 +92,9 @@ export function HeroStage({
             cành đào cổ thụ hoặc trò chuyện cùng Ông Đồ &amp; Thầy Luận Xuân dưới gốc cây.
           </p>
         </div>
+
+        {/* Countdown đến Giao thừa Tết Đinh Mùi 2027 */}
+        <TetCountdown />
 
         {/* 3-Layer Interactive Hero Scene Frame (expanded to max-w-[970px] on wide desktop to reduce excess margin) */}
         <div className="relative mx-auto max-w-[920px] min-[1400px]:max-w-[970px]">

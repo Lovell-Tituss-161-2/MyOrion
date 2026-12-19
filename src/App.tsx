@@ -76,6 +76,7 @@ import { MyAccountHubView, type PersonalHubTab } from './components/MyAccountHub
 import { PeachBranchScrollProgress } from './components/PeachBranchScrollProgress';
 import { ProductDetailView, type DetailSelection } from './components/ProductDetailView';
 import { SearchModal } from './components/SearchModal';
+import { AIChatWidget } from './components/AIChatWidget';
 import { TetMusicPlayer } from './components/TetMusicPlayer';
 import { ZodiacGoatMotif } from './components/ZodiacGoatMotif';
 
@@ -1274,6 +1275,10 @@ function AppContent() {
         onViewMyOrders={() => navigate('my-orders', 'orders')}
       />
 
+      <AIChatWidget
+        onNavigate={(nextRoute) => navigate(nextRoute)}
+      />
+
       <TetMusicPlayer
         volume={musicVolume}
         onVolumeChange={handleMusicVolumeChange}
@@ -1286,7 +1291,7 @@ function AppContent() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-16 right-5 z-50 rounded-xl bg-[#4A0E19] text-[#FFF6E5] px-4 py-3 text-xs sm:text-sm font-medium shadow-lg border border-[#D4AF37]/70"
+          className="fixed bottom-32 sm:bottom-36 right-3 sm:right-5 z-50 rounded-xl bg-[#4A0E19] text-[#FFF6E5] px-4 py-3 text-xs sm:text-sm font-medium shadow-lg border border-[#D4AF37]/70"
         >
           {toastMessage}
         </div>
