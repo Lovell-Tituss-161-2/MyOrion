@@ -1,7 +1,7 @@
 import type { AppRoute } from '../components/Header';
 import type { DetailSelection } from '../components/ProductDetailView';
 
-export const SITE_ORIGIN = 'https://vingkemp.id.vn';
+export const SITE_ORIGIN = 'https://www.vingkemp.id.vn';
 export const SITE_NAME = 'MyOrion – Tết Đong Đầy Yêu Thương 2027';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/src/assets/images/combo_phuc_vien_man_1797581626802.jpg`;
 export const DEFAULT_OG_IMAGE_ALT = 'Bộ sưu tập quà Tết Phúc – Lộc – Thọ Orion 2027 trên MyOrion';

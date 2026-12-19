@@ -6,4 +6,4 @@ Disallow: /tai-khoan
 Disallow: /don-hang-cua-toi
 Disallow: /api/
 
-Sitemap: https://vingkemp.id.vn/sitemap.xml
+Sitemap: https://www.vingkemp.id.vn/sitemap.xml
