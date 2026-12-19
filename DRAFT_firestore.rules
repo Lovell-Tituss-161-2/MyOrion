@@ -1,0 +1,530 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection check doc
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailDocId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 160 &&
+        id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidTokenId(id) {
+      return id is string && id.size() >= 12 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function authEmail() {
+      return request.auth != null && request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function isBootstrapBoss() {
+      return isVerified() && authEmail() in [
+        'ngominhthuanbg1612007@gmail.com',
+        'taikhoanphubg9@gmail.com'
+      ];
+    }
+
+    function adminDocExists() {
+      return authEmail().size() >= 5 &&
+        exists(/databases/$(database)/documents/admins/$(authEmail()));
+    }
+
+    function adminDocRole() {
+      return get(/databases/$(database)/documents/admins/$(authEmail())).data.role;
+    }
+
+    function isBoss() {
+      return isVerified() && (
+        isBootstrapBoss() ||
+        (adminDocExists() && adminDocRole() == 'boss')
+      );
+    }
+
+    function isModerator() {
+      return isVerified() && adminDocExists() && adminDocRole() == 'moderator';
+    }
+
+    function isAdmin() {
+      return isBoss() || isModerator();
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidCombo(data) {
+      return data.keys().hasAll(['id', 'slug', 'name', 'line', 'lineLabel', 'price', 'hasTinBox', 'image', 'story', 'meaning', 'ingredients', 'inStock', 'order']) &&
+        data.keys().hasOnly(['id', 'slug', 'name', 'line', 'lineLabel', 'price', 'hasTinBox', 'image', 'story', 'meaning', 'ingredients', 'inStock', 'order', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.line in ['phuc', 'loc', 'tho'] &&
+        data.lineLabel is string && data.lineLabel.size() >= 2 && data.lineLabel.size() <= 40 &&
+        data.price is number && data.price >= 0 &&
+        data.hasTinBox is bool &&
+        data.image is string && data.image.size() >= 1 && data.image.size() <= 800 &&
+        data.story is string && data.story.size() >= 10 && data.story.size() <= 1500 &&
+        data.meaning is string && data.meaning.size() >= 5 && data.meaning.size() <= 600 &&
+        data.ingredients is list && data.ingredients.size() > 0 && data.ingredients.size() <= 20 && data.ingredients[0] is string &&
+        data.inStock is bool &&
+        data.order is number;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'slug', 'name', 'brandLine', 'category', 'price', 'description', 'inStock', 'featured']) &&
+        data.keys().hasOnly(['id', 'slug', 'name', 'brandLine', 'category', 'price', 'image', 'description', 'ingredients', 'weight', 'inStock', 'featured', 'sourcePageUrl', 'imageStatus', 'imageNote', 'priceIsReference', 'priceSourceLabel', 'priceVerifiedDate', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.brandLine is string && data.brandLine.size() >= 1 && data.brandLine.size() <= 60 &&
+        data.category in ['snack', 'banh-keo', 'thuc-uong'] &&
+        data.price is number && data.price >= 0 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 1200 &&
+        data.inStock is bool &&
+        data.featured is bool &&
+        (!('image' in data) || (data.image is string && data.image.size() <= 800)) &&
+        (!('weight' in data) || (data.weight is string && data.weight.size() <= 40)) &&
+        (!('ingredients' in data) || (data.ingredients is list && data.ingredients.size() <= 20 && (data.ingredients.size() == 0 || data.ingredients[0] is string))) &&
+        (!('sourcePageUrl' in data) || (data.sourcePageUrl is string && data.sourcePageUrl.size() <= 500)) &&
+        (!('imageStatus' in data) || (data.imageStatus in ['verified', 'missing_real_image'])) &&
+        (!('imageNote' in data) || (data.imageNote is string && data.imageNote.size() <= 240)) &&
+        (!('priceIsReference' in data) || (data.priceIsReference is bool)) &&
+        (!('priceSourceLabel' in data) || (data.priceSourceLabel is string && data.priceSourceLabel.size() <= 80)) &&
+        (!('priceVerifiedDate' in data) || (data.priceVerifiedDate is string && data.priceVerifiedDate.size() <= 24));
+    }
+
+    function isValidGiftToken(data) {
+      return data.keys().hasAll(['token', 'comboId', 'status', 'envelopeSlot', 'source', 'openedCount']) &&
+        data.keys().hasOnly(['token', 'comboId', 'status', 'envelopeSlot', 'source', 'openedCount', 'createdAt', 'updatedAt', 'openedAt']) &&
+        isValidTokenId(data.token) &&
+        isValidId(data.comboId) &&
+        data.status in ['unactivated', 'activated', 'has_greeting', 'opened', 'revoked'] &&
+        data.envelopeSlot is number && data.envelopeSlot >= 0 && data.envelopeSlot <= 35 &&
+        data.source in ['box_qr', 'web_creator', 'demo'] &&
+        data.openedCount is number && data.openedCount >= 0 && data.openedCount <= 100000;
+    }
+
+    function isValidGreeting(data) {
+      return data.keys().hasAll(['token', 'senderName', 'receiverName', 'message', 'cardTemplate', 'comboId']) &&
+        data.keys().hasOnly(['token', 'senderName', 'receiverName', 'message', 'cardTemplate', 'comboId', 'createdAt']) &&
+        isValidTokenId(data.token) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+        data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 80 &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 600 &&
+        data.cardTemplate in ['phuc-son-do', 'loc-ngoc-bich', 'tho-hoang-kim', 'dao-xuan-hong'] &&
+        isValidId(data.comboId);
+    }
+
+    function isValidCalligraphy(data) {
+      return data.keys().hasAll(['id', 'topic', 'topicLabel', 'character', 'reading', 'meaning', 'blessing']) &&
+        data.keys().hasOnly(['id', 'topic', 'topicLabel', 'character', 'reading', 'meaning', 'blessing', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.topic in ['binh-an', 'tai-loc', 'hoc-tap', 'cong-danh', 'gia-dinh', 'tinh-duyen'] &&
+        data.topicLabel is string && data.topicLabel.size() >= 2 && data.topicLabel.size() <= 40 &&
+        data.character is string && data.character.size() >= 1 && data.character.size() <= 24 &&
+        data.reading is string && data.reading.size() >= 1 && data.reading.size() <= 60 &&
+        data.meaning is string && data.meaning.size() >= 10 && data.meaning.size() <= 600 &&
+        data.blessing is string && data.blessing.size() >= 5 && data.blessing.size() <= 300;
+    }
+
+    function isValidFortuneContent(data) {
+      return data.keys().hasAll(['id', 'zodiacKey', 'zodiacName', 'aspect', 'aspectLabel', 'reading', 'advice', 'blessing']) &&
+        data.keys().hasOnly(['id', 'zodiacKey', 'zodiacName', 'aspect', 'aspectLabel', 'reading', 'advice', 'blessing', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.zodiacKey is string && data.zodiacKey.size() >= 2 && data.zodiacKey.size() <= 24 &&
+        data.zodiacName is string && data.zodiacName.size() >= 2 && data.zodiacName.size() <= 40 &&
+        data.aspect in ['tong-quan', 'hoc-tap-cong-viec', 'tai-loc', 'gia-dinh', 'quan-he'] &&
+        data.aspectLabel is string && data.aspectLabel.size() >= 2 && data.aspectLabel.size() <= 60 &&
+        data.reading is string && data.reading.size() >= 10 && data.reading.size() <= 800 &&
+        data.advice is string && data.advice.size() >= 5 && data.advice.size() <= 400 &&
+        data.blessing is string && data.blessing.size() >= 5 && data.blessing.size() <= 300;
+    }
+
+    function isValidCampaignSettings(data) {
+      return data.keys().hasAll(['heroTitle', 'heroTagline', 'facebookUrl', 'tiktokUrl', 'shopeeUrl']) &&
+        data.keys().hasOnly(['heroTitle', 'heroTagline', 'bannerNotice', 'facebookUrl', 'tiktokUrl', 'shopeeUrl', 'contactEmail', 'contactPhone', 'contactAddress', 'gaMeasurementId', 'updatedAt']) &&
+        data.heroTitle is string && data.heroTitle.size() >= 4 && data.heroTitle.size() <= 120 &&
+        data.heroTagline is string && data.heroTagline.size() >= 4 && data.heroTagline.size() <= 200 &&
+        data.facebookUrl is string && data.facebookUrl.size() <= 500 &&
+        data.tiktokUrl is string && data.tiktokUrl.size() <= 500 &&
+        data.shopeeUrl is string && data.shopeeUrl.size() <= 500 &&
+        (!('bannerNotice' in data) || (data.bannerNotice is string && data.bannerNotice.size() <= 200)) &&
+        (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 120)) &&
+        (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40)) &&
+        (!('contactAddress' in data) || (data.contactAddress is string && data.contactAddress.size() <= 200)) &&
+        (!('gaMeasurementId' in data) || (data.gaMeasurementId is string && data.gaMeasurementId.size() <= 40));
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['eventName', 'path']) &&
+        data.keys().hasOnly(['eventName', 'label', 'path', 'createdAt']) &&
+        data.eventName in [
+          'view_home',
+          'view_combo',
+          'view_product',
+          'add_to_cart',
+          'start_fortune',
+          'complete_calligraphy',
+          'create_greeting',
+          'scan_gift_qr',
+          'open_gift',
+          'share_greeting',
+          'click_social_link'
+        ] &&
+        data.path is string && data.path.size() >= 1 && data.path.size() <= 120 &&
+        (!('label' in data) || (data.label is string && data.label.size() <= 120));
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'addedBy', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'role', 'addedBy', 'addedAt']) &&
+        isValidEmailDocId(data.email) &&
+        data.role in ['boss', 'moderator'] &&
+        data.addedBy is string && data.addedBy.size() >= 5 && data.addedBy.size() <= 160;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'orderCode', 'userId', 'userEmail', 'items', 'totalAmount', 'shippingInfo', 'status', 'paymentMethod', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'orderCode', 'userId', 'userEmail', 'items', 'totalAmount', 'shippingInfo', 'status', 'paymentMethod', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 40 &&
+        isValidId(data.userId) &&
+        data.userEmail is string && data.userEmail.size() <= 160 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        data.items[0] is map &&
+        data.items[0].keys().hasAll(['itemType', 'id', 'name', 'price', 'quantity']) &&
+        data.items[0].itemType in ['combo', 'product'] &&
+        data.items[0].id is string && data.items[0].id.size() >= 2 && data.items[0].id.size() <= 64 &&
+        data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 140 &&
+        data.items[0].price is number && data.items[0].price >= 0 &&
+        data.items[0].quantity is number && data.items[0].quantity >= 1 && data.items[0].quantity <= 99 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 500000000 &&
+        data.shippingInfo is map &&
+        data.shippingInfo.keys().hasAll(['recipientName', 'phone', 'address']) &&
+        data.shippingInfo.keys().hasOnly(['recipientName', 'phone', 'address', 'note']) &&
+        data.shippingInfo.recipientName is string && data.shippingInfo.recipientName.size() >= 2 && data.shippingInfo.recipientName.size() <= 100 &&
+        data.shippingInfo.phone is string && data.shippingInfo.phone.size() >= 8 && data.shippingInfo.phone.size() <= 20 &&
+        data.shippingInfo.address is string && data.shippingInfo.address.size() >= 5 && data.shippingInfo.address.size() <= 300 &&
+        (!('note' in data.shippingInfo) || (data.shippingInfo.note is string && data.shippingInfo.note.size() <= 300)) &&
+        data.status in ['pending', 'confirmed', 'shipped', 'done'] &&
+        data.paymentMethod == 'COD';
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorEmail', 'actorRole', 'action', 'targetType', 'targetId', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'actorEmail', 'actorRole', 'action', 'targetType', 'targetId', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.actorEmail is string && data.actorEmail.size() >= 5 && data.actorEmail.size() <= 160 &&
+        data.actorRole in ['boss', 'moderator'] &&
+        data.action is string && data.action.size() >= 3 && data.action.size() <= 300 &&
+        data.targetType in ['product', 'combo', 'order', 'admin', 'settings', 'qr', 'content'] &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 160;
+    }
+
+    function isValidEnvelopeAnchor(data) {
+      return data.keys().hasAll(['id', 'slot', 'xPercent', 'yPercent', 'scale', 'rotateDeg', 'line', 'label', 'swayDuration', 'swayDelay', 'isOpened', 'order']) &&
+        data.keys().hasOnly(['id', 'slot', 'xPercent', 'yPercent', 'scale', 'rotateDeg', 'line', 'label', 'swayDuration', 'swayDelay', 'isOpened', 'demoToken', 'order', 'size', 'envelopeVariant', 'decoration', 'inscription', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.slot is number && data.slot >= 1 && data.slot <= 35 &&
+        data.xPercent is number && data.xPercent >= 0 && data.xPercent <= 100 &&
+        data.yPercent is number && data.yPercent >= 0 && data.yPercent <= 100 &&
+        data.scale is number && data.scale >= 0.4 && data.scale <= 2.0 &&
+        data.rotateDeg is number && data.rotateDeg >= -45 && data.rotateDeg <= 45 &&
+        data.line in ['phuc', 'loc', 'tho'] &&
+        data.label is string && data.label.size() >= 2 && data.label.size() <= 80 &&
+        data.swayDuration is number && data.swayDuration >= 1 && data.swayDuration <= 15 &&
+        data.swayDelay is number && data.swayDelay >= 0 && data.swayDelay <= 10 &&
+        data.isOpened is bool &&
+        data.order is number &&
+        (!('demoToken' in data) || (data.demoToken is string && data.demoToken.size() <= 64)) &&
+        (!('size' in data) || (data.size in ['sm', 'md', 'lg'])) &&
+        (!('envelopeVariant' in data) || (data.envelopeVariant in ['classic-red', 'crimson-gold', 'blush-peach', 'deep-burgundy'])) &&
+        (!('decoration' in data) || (data.decoration in ['tassel', 'red-bow', 'gold-knot'])) &&
+        (!('inscription' in data) || (data.inscription is string && data.inscription.size() <= 24));
+    }
+
+    function isValidCalligraphyHistory(data) {
+      return data.keys().hasAll(['id', 'sessionId', 'inputMode', 'character', 'reading', 'meaning', 'blessing', 'comboLine', 'source']) &&
+        data.keys().hasOnly(['id', 'sessionId', 'inputMode', 'selectedChip', 'recipientName', 'wishText', 'character', 'reading', 'meaning', 'blessing', 'comboLine', 'source', 'linkedGiftToken', 'createdAt']) &&
+        isValidId(data.id) && data.id.size() >= 16 &&
+        data.sessionId is string && data.sessionId.size() >= 8 && data.sessionId.size() <= 64 &&
+        data.inputMode in ['chip', 'name', 'free_text'] &&
+        data.character is string && data.character.size() >= 1 && data.character.size() <= 24 &&
+        data.reading is string && data.reading.size() >= 1 && data.reading.size() <= 60 &&
+        data.meaning is string && data.meaning.size() >= 5 && data.meaning.size() <= 600 &&
+        data.blessing is string && data.blessing.size() >= 5 && data.blessing.size() <= 400 &&
+        data.comboLine in ['phuc', 'loc', 'tho'] &&
+        data.source in ['rule_based', 'gemini'] &&
+        (!('selectedChip' in data) || (data.selectedChip is string && data.selectedChip.size() <= 60)) &&
+        (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() <= 80)) &&
+        (!('wishText' in data) || (data.wishText is string && data.wishText.size() <= 300)) &&
+        (!('linkedGiftToken' in data) || (data.linkedGiftToken is string && data.linkedGiftToken.size() <= 64));
+    }
+
+    function isValidFortuneHistory(data) {
+      return data.keys().hasAll(['id', 'sessionId', 'fullName', 'gender', 'calendarInput', 'birthDateSolar', 'canChi', 'zodiacKey', 'napAmName', 'element', 'reading2027', 'advice2027', 'blessing2027', 'source']) &&
+        data.keys().hasOnly(['id', 'sessionId', 'fullName', 'gender', 'calendarInput', 'birthDateSolar', 'birthHourBranch', 'canChi', 'zodiacKey', 'napAmName', 'element', 'reading2027', 'advice2027', 'blessing2027', 'source', 'linkedGiftToken', 'createdAt']) &&
+        isValidId(data.id) && data.id.size() >= 16 &&
+        data.sessionId is string && data.sessionId.size() >= 8 && data.sessionId.size() <= 64 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+        data.gender in ['nam', 'nu', 'khac'] &&
+        data.calendarInput in ['solar', 'lunar'] &&
+        data.birthDateSolar is string && data.birthDateSolar.size() >= 8 && data.birthDateSolar.size() <= 16 &&
+        data.canChi is string && data.canChi.size() >= 4 && data.canChi.size() <= 40 &&
+        data.zodiacKey is string && data.zodiacKey.size() >= 2 && data.zodiacKey.size() <= 24 &&
+        data.napAmName is string && data.napAmName.size() >= 3 && data.napAmName.size() <= 60 &&
+        data.element in ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ'] &&
+        data.reading2027 is string && data.reading2027.size() >= 10 && data.reading2027.size() <= 1000 &&
+        data.advice2027 is string && data.advice2027.size() >= 5 && data.advice2027.size() <= 400 &&
+        data.blessing2027 is string && data.blessing2027.size() >= 5 && data.blessing2027.size() <= 400 &&
+        data.source in ['rule_based', 'gemini'] &&
+        (!('birthHourBranch' in data) || (data.birthHourBranch is string && data.birthHourBranch.size() <= 24)) &&
+        (!('linkedGiftToken' in data) || (data.linkedGiftToken is string && data.linkedGiftToken.size() <= 64));
+    }
+
+    function isValidUserSavedItem(data) {
+      return data.keys().hasAll(['id', 'userId', 'kind', 'refId', 'title', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'kind', 'refId', 'title', 'subtitle', 'content', 'image', 'metaJson', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        data.kind in ['favorite_combo', 'favorite_product', 'couplet', 'calligraphy', 'fortune', 'qr_greeting'] &&
+        data.refId is string && data.refId.size() >= 1 && data.refId.size() <= 120 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 160)) &&
+        (!('content' in data) || (data.content is string && data.content.size() <= 1200)) &&
+        (!('image' in data) || (data.image is string && data.image.size() <= 800)) &&
+        (!('metaJson' in data) || (data.metaJson is string && data.metaJson.size() <= 1200));
+    }
+
+    // --- Collections ---
+    match /combos/{comboId} {
+      allow get: if isValidId(comboId);
+      allow list: if true;
+      allow create: if isBoss() && isValidId(comboId) && isValidCombo(incoming()) && incoming().id == comboId;
+      allow update: if isValidId(comboId) && isValidCombo(incoming()) && incoming().id == comboId && (
+        isBoss() ||
+        (isModerator() && incoming().diff(existing()).affectedKeys().hasOnly(['price', 'image', 'updatedAt']))
+      );
+      allow delete: if isBoss() && isValidId(comboId);
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isBoss() && isValidId(productId) && isValidProduct(incoming()) && incoming().id == productId;
+      allow update: if isValidId(productId) && isValidProduct(incoming()) && incoming().id == productId && (
+        isBoss() ||
+        (isModerator() && incoming().diff(existing()).affectedKeys().hasOnly(['price', 'image', 'imageStatus', 'imageNote', 'updatedAt']))
+      );
+      allow delete: if isBoss() && isValidId(productId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isBoss() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isBoss() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().id == orderId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isBoss() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /admins/{adminEmail} {
+      allow get: if isSignedIn() && (isBoss() || (request.auth.token.email is string && adminEmail == authEmail()));
+      allow list: if isBoss();
+      allow create: if isBoss() &&
+        isValidEmailDocId(adminEmail) &&
+        isValidAdminUser(incoming()) &&
+        incoming().email == adminEmail &&
+        incoming().addedAt == request.time;
+      allow update: if isBoss() &&
+        isValidEmailDocId(adminEmail) &&
+        isValidAdminUser(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'addedBy', 'addedAt']) &&
+        incoming().addedAt == request.time;
+      allow delete: if isBoss() && isValidEmailDocId(adminEmail);
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isBoss() && isValidId(logId);
+      allow list: if isBoss();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actorEmail.lower() == authEmail() &&
+        incoming().createdAt == request.time &&
+        ((isBoss() && incoming().actorRole == 'boss') || (isModerator() && incoming().actorRole == 'moderator'));
+      allow update, delete: if false;
+    }
+
+    match /giftTokens/{tokenId} {
+      allow get: if isValidTokenId(tokenId) || isBoss();
+      allow list: if isBoss();
+
+      allow create: if isValidTokenId(tokenId) && isValidGiftToken(incoming()) && incoming().token == tokenId && (
+        isBoss() ||
+        (
+          incoming().status == 'has_greeting' &&
+          incoming().source == 'web_creator' &&
+          incoming().openedCount == 0 &&
+          existsAfter(/databases/$(database)/documents/greetings/$(tokenId))
+        )
+      );
+
+      allow update: if isValidTokenId(tokenId) && isValidGiftToken(incoming()) && incoming().token == existing().token && incoming().comboId == existing().comboId && (
+        isBoss() ||
+        (
+          existing().status == 'activated' &&
+          incoming().status == 'has_greeting' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'envelopeSlot']) &&
+          existsAfter(/databases/$(database)/documents/greetings/$(tokenId))
+        ) ||
+        (
+          existing().status == 'has_greeting' &&
+          incoming().status == 'opened' &&
+          incoming().openedCount == existing().openedCount + 1 &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'openedCount', 'openedAt', 'updatedAt'])
+        ) ||
+        (
+          existing().status == 'opened' &&
+          incoming().status == 'opened' &&
+          incoming().openedCount == existing().openedCount + 1 &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['openedCount', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isBoss() && isValidTokenId(tokenId);
+    }
+
+    match /greetings/{tokenId} {
+      allow get: if isBoss() || (
+        isValidTokenId(tokenId) &&
+        exists(/databases/$(database)/documents/giftTokens/$(tokenId)) &&
+        get(/databases/$(database)/documents/giftTokens/$(tokenId)).data.status != 'revoked'
+      );
+      allow list: if isBoss();
+
+      allow create: if isValidTokenId(tokenId) && isValidGreeting(incoming()) && incoming().token == tokenId && (
+        isBoss() ||
+        getAfter(/databases/$(database)/documents/giftTokens/$(tokenId)).data.status == 'has_greeting'
+      );
+
+      allow update: if isBoss() && isValidTokenId(tokenId) && isValidGreeting(incoming()) && incoming().token == existing().token;
+      allow delete: if isBoss() && isValidTokenId(tokenId);
+    }
+
+    match /calligraphy/{calligraphyId} {
+      allow get: if isValidId(calligraphyId);
+      allow list: if true;
+      allow create: if isBoss() && isValidId(calligraphyId) && isValidCalligraphy(incoming()) && incoming().id == calligraphyId;
+      allow update: if isBoss() && isValidId(calligraphyId) && isValidCalligraphy(incoming()) && incoming().id == calligraphyId;
+      allow delete: if isBoss() && isValidId(calligraphyId);
+    }
+
+    match /fortuneContent/{fortuneId} {
+      allow get: if isValidId(fortuneId);
+      allow list: if true;
+      allow create: if isBoss() && isValidId(fortuneId) && isValidFortuneContent(incoming()) && incoming().id == fortuneId;
+      allow update: if isBoss() && isValidId(fortuneId) && isValidFortuneContent(incoming()) && incoming().id == fortuneId;
+      allow delete: if isBoss() && isValidId(fortuneId);
+    }
+
+    match /campaignSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isBoss() && isValidId(settingId) && isValidCampaignSettings(incoming());
+      allow update: if isBoss() && isValidId(settingId) && isValidCampaignSettings(incoming());
+      allow delete: if isBoss() && isValidId(settingId);
+    }
+
+    match /analyticsEvents/{eventId} {
+      allow get: if isBoss() && isValidId(eventId);
+      allow list: if isBoss();
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming());
+      allow update: if false;
+      allow delete: if isBoss() && isValidId(eventId);
+    }
+
+    match /envelopeAnchors/{anchorId} {
+      allow get: if isValidId(anchorId);
+      allow list: if true;
+      allow create: if isBoss() && isValidId(anchorId) && isValidEnvelopeAnchor(incoming()) && incoming().id == anchorId;
+      allow update: if isBoss() && isValidId(anchorId) && isValidEnvelopeAnchor(incoming()) && incoming().id == anchorId;
+      allow delete: if isBoss() && isValidId(anchorId);
+    }
+
+    match /calligraphyHistory/{recordId} {
+      allow get: if isBoss() || (isValidId(recordId) && recordId.size() >= 16);
+      allow list: if isBoss();
+      allow create: if isValidId(recordId) && recordId.size() >= 16 && isValidCalligraphyHistory(incoming()) && incoming().id == recordId;
+      allow update, delete: if isBoss() && isValidId(recordId);
+    }
+
+    match /fortuneHistory/{recordId} {
+      allow get: if isBoss() || (isValidId(recordId) && recordId.size() >= 16);
+      allow list: if isBoss();
+      allow create: if isValidId(recordId) && recordId.size() >= 16 && isValidFortuneHistory(incoming()) && incoming().id == recordId;
+      allow update, delete: if isBoss() && isValidId(recordId);
+    }
+
+    match /userSavedItems/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidUserSavedItem(incoming()) &&
+        incoming().id == itemId &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidUserSavedItem(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        existing().userId == request.auth.uid &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+    }
+  }
+}

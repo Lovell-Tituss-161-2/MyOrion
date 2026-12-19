@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --color-tet-wine-deep: #6E1423;
+  --color-tet-wine: #8C1D2B;
+  --color-tet-red: #A61E2E;
+  --color-tet-vermilion: #B5342A;
+  --color-tet-gold: #C9A227;
+  --color-tet-gold-bright: #D4AF37;
+  --color-tet-cream: #F8EDD9;
+  --color-tet-paper: #FFF6E5;
+  --color-tet-peach: #F3B8C0;
+  --color-tet-jade: #1F3D2B;
+  --color-tet-ink: #3E2822;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #6E1423;
+    color: #3E2822;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #6E1423;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(140, 29, 43, 0.85) 0%, rgba(110, 20, 35, 0.98) 65%),
+      url("data:image/svg+xml,%3Csvg width='160' height='120' viewBox='0 0 160 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-width='0.9' opacity='0.11'%3E%3Cpath d='M0 90 Q20 70 40 90 T80 90 T120 90 T160 90'/%3E%3Cpath d='M0 102 Q20 82 40 102 T80 102 T120 102 T160 102'/%3E%3Cpath d='M22 36 C28 24 44 24 50 34 C58 28 70 32 68 42 C60 44 26 46 22 36 Z'/%3E%3Cpath d='M104 28 C110 18 124 18 130 26 C138 22 146 26 144 34 C136 36 108 38 104 28 Z'/%3E%3Ccircle cx='80' cy='60' r='16' stroke-dasharray='3 4'/%3E%3C/g%3E%3C/svg%3E");
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tet-gold-border {
+  border: 1px solid rgba(212, 175, 55, 0.65);
+  box-shadow: 0 10px 30px -12px rgba(26, 4, 9, 0.55), inset 0 1px 0 rgba(255, 246, 229, 0.6);
+}
+
+.tet-gold-text {
+  background: linear-gradient(135deg, #E8CA68 0%, #D4AF37 45%, #B88B1B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tet-gold-btn {
+  background: linear-gradient(135deg, #D4AF37 0%, #C9A227 55%, #B18A1E 100%);
+  color: #3E1218;
+}
+
+.tet-gold-btn:hover {
+  background: linear-gradient(135deg, #E1BF4F 0%, #D4AF37 60%, #BC9522 100%);
+}
+
+.tet-crimson-btn {
+  background: linear-gradient(135deg, #B5342A 0%, #A61E2E 60%, #8C1D2B 100%);
+  color: #FFF6E5;
+}
+
+.tet-crimson-btn:hover {
+  background: linear-gradient(135deg, #C33A30 0%, #B32334 60%, #992131 100%);
+}
+
+.tet-ivory-card {
+  background: linear-gradient(180deg, #FFF6E5 0%, #F8EDD9 100%);
+  border: 1px solid rgba(201, 162, 39, 0.55);
+  box-shadow: 0 18px 40px -20px rgba(24, 4, 8, 0.55);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #530E1A;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.72);
+}
+
+/* Desktop-only lightweight SVG peach-petal cursor for interactive controls (hover: hover + pointer: fine) */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled),
+  button:not(:disabled).cursor-pointer,
+  a[href],
+  a[href].cursor-pointer,
+  [role="button"],
+  .cursor-pointer,
+  select,
+  input[type="range"],
+  input[type="checkbox"],
+  [data-envelope-anchor] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M7 3 C14 4, 20 11, 18 19 C11 19, 5 12, 7 3 Z' fill='%23F6C1CA' stroke='%239B1B2E' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='8.5' cy='5.5' r='1.3' fill='%23F5DE93'/%3E%3C/svg%3E") 6 3, pointer;
+  }
+
+  input[type="text"],
+  input[type="search"],
+  textarea {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M11 2 C14.5 6, 15.5 13, 11 19 C6.5 13, 7.5 6, 11 2 Z' fill='%23FCE3E7' stroke='%238C1D2B' stroke-width='1.3'/%3E%3C/svg%3E") 11 4, text;
+  }
+}
+
+/* Subtle GPU-composited breathing glow for Đinh Mùi 2027 goat motif outline */
+@keyframes tetGoatGlowOpacity {
+  0%, 100% {
+    opacity: 0.035;
+  }
+  50% {
+    opacity: 0.115;
+  }
+}
+
+.tet-goat-glow-layer {
+  animation: tetGoatGlowOpacity 7s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.tet-breath-delay-1 {
+  animation-delay: -1.9s;
+  animation-duration: 7.8s;
+}
+
+.tet-breath-delay-2 {
+  animation-delay: -3.7s;
+  animation-duration: 8.6s;
+}
+
+.tet-breath-delay-3 {
+  animation-delay: -5.2s;
+  animation-duration: 6.9s;
+}
+
+@keyframes tetGoldBreathe {
+  0%, 100% {
+    opacity: 0.45;
+    box-shadow: 0 0 8px rgba(212, 175, 55, 0.12);
+  }
+  50% {
+    opacity: 0.92;
+    box-shadow: 0 0 18px rgba(245, 222, 147, 0.34);
+  }
+}
+
+.tet-breath-gold {
+  animation: tetGoldBreathe 6.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.tet-breath-gold-mid {
+  animation: tetGoldBreathe 7.6s ease-in-out infinite -2.3s;
+  will-change: opacity;
+}
+
+.tet-breath-gold-slow {
+  animation: tetGoldBreathe 8.8s ease-in-out infinite -4.9s;
+  will-change: opacity;
+}
+
+@keyframes tetSitePetalFall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(var(--rot-start, 0deg));
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--petal-opacity, 0.7);
+  }
+  30% {
+    transform: translate3d(var(--sway, 16px), 26vh, 0) rotate(calc(var(--rot-start, 0deg) + 90deg));
+  }
+  60% {
+    transform: translate3d(calc(var(--sway, 16px) * -0.65), 62vh, 0) rotate(calc(var(--rot-start, 0deg) + 190deg));
+  }
+  88% {
+    opacity: var(--petal-opacity, 0.7);
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 16px) * 0.25), 108vh, 0) rotate(var(--rot-end, 280deg));
+    opacity: 0;
+  }
+}
+
+.tet-site-petal {
+  animation: tetSitePetalFall var(--fall-duration, 12s) linear var(--fall-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes tetConfettiPop {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--confetti-dx, 80px), var(--confetti-dy, 180px), 0) scale(0.92) rotate(var(--confetti-rot, 240deg));
+    opacity: 0;
+  }
+}
+
+.tet-confetti-piece {
+  animation: tetConfettiPop 1.7s cubic-bezier(0.16, 1, 0.3, 1) var(--confetti-delay, 0s) forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .tet-goat-glow-layer,
+  .tet-breath-gold,
+  .tet-breath-gold-mid,
+  .tet-breath-gold-slow,
+  .tet-site-petal,
+  .tet-confetti-piece {
+    animation: none;
+  }
+
+  .tet-goat-glow-layer {
+    opacity: 0.04;
+  }
+
+  .tet-breath-gold,
+  .tet-breath-gold-mid,
+  .tet-breath-gold-slow {
+    opacity: 0.65;
+  }
+}

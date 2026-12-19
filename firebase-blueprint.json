@@ -1,0 +1,690 @@
+{
+  "entities": {
+    "Combo": {
+      "title": "Combo",
+      "description": "Một combo quà Tết trong bộ sưu tập Phúc - Lộc - Thọ 2027.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "line": {
+          "type": "string",
+          "enum": ["phuc", "loc", "tho"]
+        },
+        "lineLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "price": {
+          "type": "number"
+        },
+        "hasTinBox": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "story": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Danh sách thành phần trong hộp quà"
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        }
+      },
+      "required": ["id", "slug", "name", "line", "lineLabel", "price", "hasTinBox", "image", "story", "meaning", "ingredients", "inStock", "order"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Sản phẩm Orion thuộc danh mục Snack, Bánh & Kẹo hoặc Thức uống.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "brandLine": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": ["snack", "banh-keo", "thuc-uong"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1200
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Thành phần chính của sản phẩm"
+        },
+        "weight": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "sourcePageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "imageStatus": {
+          "type": "string",
+          "enum": ["verified", "missing_real_image"]
+        },
+        "imageNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "priceIsReference": {
+          "type": "boolean"
+        },
+        "priceSourceLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "priceVerifiedDate": {
+          "type": "string",
+          "maxLength": 24
+        }
+      },
+      "required": ["id", "slug", "name", "brandLine", "category", "price", "description", "inStock", "featured"]
+    },
+    "GiftToken": {
+      "title": "GiftToken",
+      "description": "Mã nhận quà QR gắn liền với bao lì xì trên Cây Đào Yêu Thương.",
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "comboId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unactivated", "activated", "has_greeting", "opened", "revoked"]
+        },
+        "envelopeSlot": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["box_qr", "web_creator", "demo"]
+        },
+        "openedCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["token", "comboId", "status", "envelopeSlot", "source", "openedCount"]
+    },
+    "Greeting": {
+      "title": "Greeting",
+      "description": "Lời chúc Tết riêng tư được gắn với một mã GiftToken.",
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "cardTemplate": {
+          "type": "string",
+          "enum": ["phuc-son-do", "loc-ngoc-bich", "tho-hoang-kim", "dao-xuan-hong"]
+        },
+        "comboId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["token", "senderName", "receiverName", "message", "cardTemplate", "comboId"]
+    },
+    "CalligraphyItem": {
+      "title": "CalligraphyItem",
+      "description": "Thư viện chữ thư pháp đầu xuân của Ông Đồ.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["binh-an", "tai-loc", "hoc-tap", "cong-danh", "gia-dinh", "tinh-duyen"]
+        },
+        "topicLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "character": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "reading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "blessing": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        }
+      },
+      "required": ["id", "topic", "topicLabel", "character", "reading", "meaning", "blessing"]
+    },
+    "FortuneContentItem": {
+      "title": "FortuneContentItem",
+      "description": "Nội dung luận xuân văn hóa dân gian 2027 theo con giáp và lĩnh vực.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "zodiacKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "zodiacName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "aspect": {
+          "type": "string",
+          "enum": ["tong-quan", "hoc-tap-cong-viec", "tai-loc", "gia-dinh", "quan-he"]
+        },
+        "aspectLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "reading": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "advice": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "blessing": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        }
+      },
+      "required": ["id", "zodiacKey", "zodiacName", "aspect", "aspectLabel", "reading", "advice", "blessing"]
+    },
+    "CampaignSettings": {
+      "title": "CampaignSettings",
+      "description": "Cấu hình chung của chiến dịch Tết Đong Đầy Yêu Thương 2027.",
+      "type": "object",
+      "properties": {
+        "heroTitle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "heroTagline": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200
+        },
+        "bannerNotice": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "tiktokUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "shopeeUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "contactAddress": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gaMeasurementId": {
+          "type": "string",
+          "maxLength": 40
+        }
+      },
+      "required": ["heroTitle", "heroTagline", "facebookUrl", "tiktokUrl", "shopeeUrl"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Sự kiện tương tác chiến dịch Marketing.",
+      "type": "object",
+      "properties": {
+        "eventName": {
+          "type": "string",
+          "enum": [
+            "view_home",
+            "view_combo",
+            "view_product",
+            "add_to_cart",
+            "start_fortune",
+            "complete_calligraphy",
+            "create_greeting",
+            "scan_gift_qr",
+            "open_gift",
+            "share_greeting",
+            "click_social_link"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["eventName", "path"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Tài khoản quản trị phân quyền Boss hoặc Kiểm duyệt viên (ID tài liệu là email chữ thường).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["boss", "moderator"]
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "addedBy", "addedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Đơn đặt hàng COD của người dùng đã xác thực.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "items": {
+          "type": "array",
+          "description": "Danh sách combo/sản phẩm trong đơn hàng (tối đa 50 dòng)"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "shippingInfo": {
+          "type": "object",
+          "description": "Thông tin người nhận hàng COD"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "shipped", "done"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["COD"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "orderCode", "userId", "userEmail", "items", "totalAmount", "shippingInfo", "status", "paymentMethod", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Nhật ký thao tác bất biến của Boss và Kiểm duyệt viên trong Dashboard Quản trị.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["boss", "moderator"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["product", "combo", "order", "admin", "settings", "qr", "content"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "actorEmail", "actorRole", "action", "targetType", "targetId", "createdAt"]
+    },
+    "EnvelopeAnchor": {
+      "title": "EnvelopeAnchor",
+      "description": "Tọa độ phần trăm và cấu hình hiển thị của từng bao lì xì trên Cây Đào.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slot": { "type": "number" },
+        "xPercent": { "type": "number" },
+        "yPercent": { "type": "number" },
+        "scale": { "type": "number" },
+        "rotateDeg": { "type": "number" },
+        "line": { "type": "string", "enum": ["phuc", "loc", "tho"] },
+        "label": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "swayDuration": { "type": "number" },
+        "swayDelay": { "type": "number" },
+        "isOpened": { "type": "boolean" },
+        "demoToken": { "type": "string", "maxLength": 64 },
+        "order": { "type": "number" },
+        "size": { "type": "string", "enum": ["sm", "md", "lg"] },
+        "envelopeVariant": { "type": "string", "enum": ["classic-red", "crimson-gold", "blush-peach", "deep-burgundy"] },
+        "decoration": { "type": "string", "enum": ["tassel", "red-bow", "gold-knot"] },
+        "inscription": { "type": "string", "maxLength": 24 }
+      },
+      "required": ["id", "slot", "xPercent", "yPercent", "scale", "rotateDeg", "line", "label", "swayDuration", "swayDelay", "isOpened", "order"]
+    },
+    "CalligraphyHistory": {
+      "title": "CalligraphyHistory",
+      "description": "Lịch sử xin chữ đầu xuân của người dùng từ Ông Đồ.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "inputMode": { "type": "string", "enum": ["chip", "name", "free_text"] },
+        "selectedChip": { "type": "string", "maxLength": 60 },
+        "recipientName": { "type": "string", "maxLength": 80 },
+        "wishText": { "type": "string", "maxLength": 300 },
+        "character": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "reading": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "meaning": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "blessing": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "comboLine": { "type": "string", "enum": ["phuc", "loc", "tho"] },
+        "source": { "type": "string", "enum": ["rule_based", "gemini"] },
+        "linkedGiftToken": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sessionId", "inputMode", "character", "reading", "meaning", "blessing", "comboLine", "source"]
+    },
+    "FortuneHistory": {
+      "title": "FortuneHistory",
+      "description": "Lịch sử luận giải năm mới Đinh Mùi 2027 từ Thầy Luận Xuân.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "gender": { "type": "string", "enum": ["nam", "nu", "khac"] },
+        "calendarInput": { "type": "string", "enum": ["solar", "lunar"] },
+        "birthDateSolar": { "type": "string", "minLength": 8, "maxLength": 16 },
+        "birthHourBranch": { "type": "string", "maxLength": 24 },
+        "canChi": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "zodiacKey": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "napAmName": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "element": { "type": "string", "enum": ["Kim", "Mộc", "Thủy", "Hỏa", "Thổ"] },
+        "reading2027": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "advice2027": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "blessing2027": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "source": { "type": "string", "enum": ["rule_based", "gemini"] },
+        "linkedGiftToken": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sessionId", "fullName", "gender", "calendarInput", "birthDateSolar", "canChi", "zodiacKey", "napAmName", "element", "reading2027", "advice2027", "blessing2027", "source"]
+    },
+    "UserSavedItem": {
+      "title": "UserSavedItem",
+      "description": "Mục đã lưu cá nhân của người dùng đã đăng nhập (sản phẩm yêu thích, câu đối, chữ thư pháp, luận xuân, lời chúc QR).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["favorite_combo", "favorite_product", "couplet", "calligraphy", "fortune", "qr_greeting"] },
+        "refId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 1200 },
+        "image": { "type": "string", "maxLength": 800 },
+        "metaJson": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "kind", "refId", "title", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/combos/{comboId}": {
+      "schema": { "$ref": "#/entities/Combo" },
+      "description": "Bộ sưu tập 6 combo quà Tết Phúc - Lộc - Thọ."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Danh mục sản phẩm Orion (Snack, Bánh & Kẹo, Thức uống)."
+    },
+    "/giftTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/GiftToken" },
+      "description": "Mã QR nhận quà và trạng thái bao lì xì."
+    },
+    "/greetings/{tokenId}": {
+      "schema": { "$ref": "#/entities/Greeting" },
+      "description": "Lời chúc riêng tư gắn theo từng mã nhận quà."
+    },
+    "/calligraphy/{calligraphyId}": {
+      "schema": { "$ref": "#/entities/CalligraphyItem" },
+      "description": "Thư viện chữ thư pháp Ông Đồ."
+    },
+    "/fortuneContent/{fortuneId}": {
+      "schema": { "$ref": "#/entities/FortuneContentItem" },
+      "description": "Nội dung luận xuân 2027."
+    },
+    "/campaignSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/CampaignSettings" },
+      "description": "Cấu hình chung, banner và liên kết mạng xã hội."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Sự kiện đo lường hiệu quả chiến dịch."
+    },
+    "/admins/{adminEmail}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Danh sách tài khoản quản trị theo email chữ thường kèm vai trò boss hoặc moderator."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Đơn đặt hàng COD của người dùng."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Nhật ký thao tác bất biến trong Dashboard Quản trị."
+    },
+    "/envelopeAnchors/{anchorId}": {
+      "schema": { "$ref": "#/entities/EnvelopeAnchor" },
+      "description": "Tọa độ neo các bao lì xì trên Cây Đào Yêu Thương."
+    },
+    "/calligraphyHistory/{recordId}": {
+      "schema": { "$ref": "#/entities/CalligraphyHistory" },
+      "description": "Lịch sử xin chữ đầu xuân của người dùng."
+    },
+    "/fortuneHistory/{recordId}": {
+      "schema": { "$ref": "#/entities/FortuneHistory" },
+      "description": "Lịch sử luận giải năm mới Đinh Mùi 2027."
+    },
+    "/userSavedItems/{itemId}": {
+      "schema": { "$ref": "#/entities/UserSavedItem" },
+      "description": "Sản phẩm yêu thích, câu đối, thư pháp, luận xuân và lời chúc QR đã lưu của từng người dùng."
+    }
+  }
+}

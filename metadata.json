@@ -1,0 +1,6 @@
+{
+  "name": "Orion – Tết Đong Đầy Yêu Thương 2027",
+  "description": "Chiến dịch Tết 2027 của Orion Việt Nam với bộ sưu tập 6 combo quà Tết Phúc – Lộc – Thọ, Cây Đào Yêu Thương tương tác, QR gửi lời chúc, xin chữ Ông Đồ và luận xuân 2027.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
