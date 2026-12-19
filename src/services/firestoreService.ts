@@ -74,6 +74,7 @@ import {
   ORDER_STATUS_META,
   SHORT_TOKEN_PREFIX,
 } from '../utils/logic';
+import { USER_TRACKING_PATH } from '../utils/userTrackingStats';
 
 const SESSION_KEY = 'orion_tet_2027_session_id';
 
@@ -368,6 +369,22 @@ export async function trackCampaignEvent(
     });
   } catch {
     // Non-blocking analytics failure should never disrupt UX
+  }
+}
+
+export async function recordUserSessionSnapshot(label: string): Promise<void> {
+  const currentPathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+  if (!shouldTrackStorefrontAnalytics(currentPathname)) return;
+  try {
+    const eventId = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    await setDoc(doc(db, 'analyticsEvents', eventId), {
+      eventName: 'view_home',
+      path: USER_TRACKING_PATH,
+      label: label.slice(0, 120),
+      createdAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking telemetry
   }
 }
 
@@ -987,6 +1004,17 @@ export async function adminFetchAnalytics(): Promise<AnalyticsEvent[]> {
   }
 }
 
+export async function adminFetchUserTrackingEvents(): Promise<AnalyticsEvent[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'analyticsEvents'), orderBy('createdAt', 'desc'), limit(500))
+    );
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as AnalyticsEvent) }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'analyticsEvents');
+  }
+}
+
 export const ALL_ANALYTICS_EVENT_NAMES: readonly AnalyticsEventName[] = [
   'view_home',
   'view_combo',
@@ -1029,6 +1057,7 @@ export async function bossFetchExactMetrics(): Promise<ExactDashboardMetrics> {
       tokensDemoSnap,
       greetingsTotalSnap,
       greetingsDemoSnap,
+      trackingPingSnap,
       ...eventSnaps
     ] = await Promise.all([
       getCountFromServer(collection(db, 'orders')),
@@ -1046,6 +1075,9 @@ export async function bossFetchExactMetrics(): Promise<ExactDashboardMetrics> {
           where('token', '<=', 'ORION2027-DEMO-\uf8ff')
         )
       ),
+      getCountFromServer(
+        query(collection(db, 'analyticsEvents'), where('path', '==', USER_TRACKING_PATH))
+      ),
       ...ALL_ANALYTICS_EVENT_NAMES.map((evt) =>
         getCountFromServer(query(collection(db, 'analyticsEvents'), where('eventName', '==', evt)))
       ),
@@ -1055,10 +1087,12 @@ export async function bossFetchExactMetrics(): Promise<ExactDashboardMetrics> {
     const tokensDemo = tokensDemoSnap.data().count;
     const greetingsTotal = greetingsTotalSnap.data().count;
     const greetingsDemo = greetingsDemoSnap.data().count;
+    const trackingPingCount = trackingPingSnap.data().count;
 
     const eventCounts = {} as Record<AnalyticsEventName, number>;
     ALL_ANALYTICS_EVENT_NAMES.forEach((evt, idx) => {
-      eventCounts[evt] = eventSnaps[idx]?.data().count ?? 0;
+      const rawCount = eventSnaps[idx]?.data().count ?? 0;
+      eventCounts[evt] = evt === 'view_home' ? Math.max(0, rawCount - trackingPingCount) : rawCount;
     });
 
     return {

@@ -36,6 +36,7 @@ import {
   adminDeleteProduct,
   adminFetchGreetings,
   adminFetchTokens,
+  adminFetchUserTrackingEvents,
   adminSaveCalligraphy,
   adminSaveCombo,
   adminSaveFortune,
@@ -63,6 +64,7 @@ import {
 import type {
   AdminRole,
   AdminUserRecord,
+  AnalyticsEvent,
   AnalyticsEventName,
   AuditLogRecord,
   CalligraphyItem,
@@ -84,7 +86,9 @@ import {
   trackGaEvent,
 } from '../utils/analytics';
 import { formatVND, ORDER_STATUS_META } from '../utils/logic';
+import { computeUserTrackingSummary, formatDurationVi } from '../utils/userTrackingStats';
 import { AdminImageUploader } from './AdminImageUploader';
+import { AdminUserTrackingTab } from './AdminUserTrackingTab';
 import { AuthPanel } from './AuthModal';
 
 interface AdminDashboardViewProps {
@@ -100,6 +104,7 @@ interface AdminDashboardViewProps {
 
 type AdminTab =
   | 'overview'
+  | 'user-tracking'
   | 'orders'
   | 'products'
   | 'admins'
@@ -152,11 +157,18 @@ export function AdminDashboardView({
   const [tokens, setTokens] = useState<GiftToken[]>([]);
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [exactMetrics, setExactMetrics] = useState<ExactDashboardMetrics | null>(null);
+  const [trackingEvents, setTrackingEvents] = useState<AnalyticsEvent[]>([]);
+  const [trackingLoading, setTrackingLoading] = useState(false);
   const [confirmResetAnalytics, setConfirmResetAnalytics] = useState(false);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const [admins, setAdmins] = useState<AdminUserRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+
+  const trackingSummary7d = useMemo(
+    () => computeUserTrackingSummary(trackingEvents, '7d'),
+    [trackingEvents]
+  );
 
   // Order filter
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | OrderStatus>('all');
@@ -227,14 +239,16 @@ export function AdminDashboardView({
   };
 
   const loadBossData = useCallback(async () => {
+    setTrackingLoading(true);
     try {
-      const [tk, gr, metrics, ord, adm, logs] = await Promise.all([
+      const [tk, gr, metrics, ord, adm, logs, tracked] = await Promise.all([
         adminFetchTokens(),
         adminFetchGreetings(),
         bossFetchExactMetrics(),
         bossFetchAllOrders(),
         bossFetchAdmins(),
         bossFetchAuditLogs(),
+        adminFetchUserTrackingEvents(),
       ]);
       setTokens(tk);
       setGreetings(gr);
@@ -242,9 +256,12 @@ export function AdminDashboardView({
       setOrders(ord);
       setAdmins(adm);
       setAuditLogs(logs);
+      setTrackingEvents(tracked);
       setPendingOrdersCount(metrics.ordersPending);
     } catch (err) {
       notifyError(err, 'Không thể tải đầy đủ dữ liệu quản trị.');
+    } finally {
+      setTrackingLoading(false);
     }
   }, []);
 
@@ -845,6 +862,7 @@ export function AdminDashboardView({
   const visibleTabs: Array<{ id: AdminTab; label: string; badge?: number }> = isBoss
     ? [
         { id: 'overview', label: 'Tổng quan & Thống kê' },
+        { id: 'user-tracking', label: 'Người dùng & Hoạt động' },
         { id: 'orders', label: 'Đơn hàng', badge: pendingOrdersCount },
         { id: 'products', label: 'Quản lý sản phẩm' },
         { id: 'admins', label: 'Quản lý Admin' },
@@ -1061,6 +1079,42 @@ export function AdminDashboardView({
                 </div>
               </div>
 
+              <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-[#8E292E] flex items-center gap-1.5">
+                    <Users className="w-4 h-4" />
+                    <span>Hoạt động người dùng (7 ngày gần nhất)</span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
+                    <div>
+                      <span className="text-[11px] text-[#49372C]/65 block">Người dùng</span>
+                      <span className="font-display text-2xl font-bold text-[#49372C] tabular-nums">
+                        {trackingSummary7d.uniqueVisitors}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-[#49372C]/65 block">Người dùng mới</span>
+                      <span className="font-display text-2xl font-bold text-[#315B48] tabular-nums">
+                        {trackingSummary7d.newUsers}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-[#49372C]/65 block">TG hoạt động TB</span>
+                      <span className="font-display text-2xl font-bold text-[#9A5B13] tabular-nums">
+                        {formatDurationVi(trackingSummary7d.avgActiveSecPerSession)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('user-tracking')}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold hover:bg-[#731F23] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Xem chi tiết &rarr;</span>
+                </button>
+              </div>
+
               <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
@@ -1204,6 +1258,15 @@ export function AdminDashboardView({
             </>
           )}
         </div>
+      )}
+
+      {/* TAB 1B (Boss): User Tracking & Active Time */}
+      {activeTab === 'user-tracking' && isBoss && (
+        <AdminUserTrackingTab
+          events={trackingEvents}
+          onRefresh={loadBossData}
+          refreshing={trackingLoading}
+        />
       )}
 
       {/* TAB 2 (Boss): Orders Management */}

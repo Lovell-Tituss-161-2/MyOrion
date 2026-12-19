@@ -21,6 +21,7 @@ import {
   fetchUserSavedItems,
   lookupGiftToken,
   markGiftTokenOpened,
+  recordUserSessionSnapshot,
   resolveAdminRole,
   trackCampaignEvent,
   upsertUserSavedItem,
@@ -40,6 +41,7 @@ import type {
   UserSavedItemRecord,
 } from './types/campaign';
 import { initGoogleAnalytics, trackGaEvent, trackGaPageView } from './utils/analytics';
+import { initUserSessionTracker, trackUserRoute } from './utils/userTracker';
 import { applyPageSeo, applyStructuredData } from './utils/seo';
 import { calculateCartTotals, formatGiftCodeDisplay } from './utils/logic';
 import {
@@ -391,6 +393,9 @@ function AppContent() {
   const initialHomeTrackedRef = useRef(false);
   const initialUrlQueryHandledRef = useRef(false);
 
+  // Anonymous user session & active-time tracking (respects storefront-only rule)
+  useEffect(() => initUserSessionTracker(recordUserSessionSnapshot), []);
+
   // Auth listener + role check + initial connection & data load
   useEffect(() => {
     testFirestoreConnection();
@@ -557,6 +562,7 @@ function AppContent() {
       } else {
         setRoute(nextRoute);
       }
+      trackUserRoute(window.location.pathname);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -577,6 +583,7 @@ function AppContent() {
         window.history.pushState({}, '', nextPath);
       }
       trackGaPageView(nextPath);
+      trackUserRoute(nextPath);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [route]
@@ -597,6 +604,7 @@ function AppContent() {
       items: [{ item_id: combo.id, item_name: combo.name, item_category: combo.lineLabel, price: combo.price, quantity: 1 }],
     });
     trackGaPageView(nextPath, combo.name);
+    trackUserRoute(nextPath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -615,6 +623,7 @@ function AppContent() {
       items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: product.price, quantity: 1 }],
     });
     trackGaPageView(nextPath, product.name);
+    trackUserRoute(nextPath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
