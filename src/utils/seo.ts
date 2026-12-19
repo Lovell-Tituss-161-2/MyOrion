@@ -1,8 +1,10 @@
 import type { AppRoute } from '../components/Header';
 import type { DetailSelection } from '../components/ProductDetailView';
+import type { CampaignSettings, Combo } from '../types/campaign';
 
 export const SITE_ORIGIN = 'https://www.vingkemp.id.vn';
 export const SITE_NAME = 'MyOrion – Tết Đong Đầy Yêu Thương 2027';
+export const SITE_LOGO_URL = `${SITE_ORIGIN}/MyOrion.png`;
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/src/assets/images/combo_phuc_vien_man_1797581626802.jpg`;
 export const DEFAULT_OG_IMAGE_ALT = 'Bộ sưu tập quà Tết Phúc – Lộc – Thọ Orion 2027 trên MyOrion';
 
@@ -65,11 +67,35 @@ const ROUTE_SEO_MAP: Record<Exclude<AppRoute, 'product-detail'>, RouteSeoMeta> =
     ogType: 'website',
     robots: 'index, follow',
   },
+  about: {
+    title: 'Giới Thiệu MyOrion – Tết Đong Đầy Yêu Thương 2027',
+    description:
+      'Tìm hiểu câu chuyện MyOrion – dự án lan tỏa yêu thương Tết 2027 qua 6 combo quà Phúc – Lộc – Thọ Orion Việt Nam, Cây Đào Yêu Thương và lời chúc QR.',
+    canonicalPath: '/gioi-thieu',
+    ogType: 'website',
+    robots: 'index, follow',
+  },
   contact: {
     title: 'Liên Hệ & Hỗ Trợ Khách Hàng | MyOrion 2027',
     description:
       'Liên hệ đội ngũ MyOrion – Orion Việt Nam để được tư vấn combo quà Tết 2027, hỗ trợ đơn hàng COD và giải đáp mọi thắc mắc về chương trình Cây Đào.',
     canonicalPath: '/lien-he',
+    ogType: 'website',
+    robots: 'index, follow',
+  },
+  'privacy-policy': {
+    title: 'Chính Sách Bảo Mật | MyOrion 2027',
+    description:
+      'Tìm hiểu cách MyOrion thu thập, sử dụng, lưu trữ an toàn trên Firebase/Firestore và bảo vệ dữ liệu cá nhân của khách hàng trong chiến dịch Tết 2027.',
+    canonicalPath: '/chinh-sach-bao-mat',
+    ogType: 'website',
+    robots: 'index, follow',
+  },
+  'terms-of-service': {
+    title: 'Điều Khoản Sử Dụng | MyOrion 2027',
+    description:
+      'Xem quy định đặt hàng COD, giao nhận, đổi trả combo quà Tết Orion 2027, quyền và trách nhiệm người dùng cùng điều khoản sở hữu trí tuệ tại MyOrion.',
+    canonicalPath: '/dieu-khoan-su-dung',
     ogType: 'website',
     robots: 'index, follow',
   },
@@ -209,4 +235,168 @@ export function applyPageSeo(route: AppRoute, detailSelection?: DetailSelection 
   upsertMetaTag('name', 'twitter:description', meta.description);
   upsertMetaTag('name', 'twitter:image', ogImage);
   upsertMetaTag('name', 'twitter:image:alt', ogImageAlt);
+}
+
+function encodeAbsoluteAssetUrl(rawUrl?: string | null): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_OG_IMAGE;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('data:')) return DEFAULT_OG_IMAGE;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${SITE_ORIGIN}${encodeURI(normalizedPath)}`;
+}
+
+function cleanSocialUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    if (parsed.hostname.includes('tiktok.com')) {
+      return `${parsed.origin}${parsed.pathname}`;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function upsertJsonLdScript(id: string, payload: Record<string, unknown> | null): void {
+  const existing = document.getElementById(id);
+  if (!payload) {
+    existing?.remove();
+    return;
+  }
+  const script = (existing as HTMLScriptElement | null) ?? document.createElement('script');
+  script.id = id;
+  script.type = 'application/ld+json';
+  script.textContent = JSON.stringify(payload).replace(/</g, '\\u003c');
+  if (!existing) {
+    document.head.appendChild(script);
+  }
+}
+
+export function buildOrganizationJsonLd(settings?: CampaignSettings): Record<string, unknown> {
+  const sameAs = [
+    cleanSocialUrl(settings?.facebookUrl),
+    cleanSocialUrl(settings?.tiktokUrl),
+  ].filter((url): url is string => Boolean(url));
+
+  const org: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'MyOrion',
+    url: SITE_ORIGIN,
+    logo: SITE_LOGO_URL,
+  };
+
+  if (sameAs.length > 0) {
+    org.sameAs = sameAs;
+  }
+
+  const email = settings?.contactEmail?.trim();
+  const phone = settings?.contactPhone?.trim();
+  if (email || phone) {
+    org.contactPoint = {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      areaServed: 'VN',
+      availableLanguage: ['Vietnamese'],
+      ...(email ? { email } : {}),
+      ...(phone ? { telephone: phone } : {}),
+    };
+  }
+
+  return org;
+}
+
+export function buildComboProductJsonLd(combo: Combo): Record<string, unknown> {
+  const product: Record<string, unknown> = {
+    '@type': 'Product',
+    name: combo.name,
+    description: combo.meaning || combo.story,
+    image: encodeAbsoluteAssetUrl(combo.image),
+    sku: combo.id,
+    category: `Combo quà Tết ${combo.lineLabel}`,
+    brand: {
+      '@type': 'Brand',
+      name: 'Orion',
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_ORIGIN}/combo/${combo.slug}`,
+      price: combo.price,
+      priceCurrency: 'VND',
+      availability: combo.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+  };
+  return product;
+}
+
+export function buildSelectionProductJsonLd(
+  selection: DetailSelection
+): Record<string, unknown> {
+  if (selection.type === 'combo') {
+    return {
+      '@context': 'https://schema.org',
+      ...buildComboProductJsonLd(selection.item),
+    };
+  }
+
+  const p = selection.item;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.name,
+    description: p.description,
+    image: encodeAbsoluteAssetUrl(p.image),
+    sku: p.id,
+    category: p.brandLine,
+    brand: {
+      '@type': 'Brand',
+      name: 'Orion',
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_ORIGIN}/san-pham/${p.slug}`,
+      price: p.price,
+      priceCurrency: 'VND',
+      availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+  };
+}
+
+export function buildComboListJsonLd(combos: Combo[]): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Bộ sưu tập 6 Combo Quà Tết Phúc – Lộc – Thọ Orion 2027',
+    url: `${SITE_ORIGIN}/combo-tet`,
+    itemListElement: combos.map((combo, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      item: buildComboProductJsonLd(combo),
+    })),
+  };
+}
+
+export function applyStructuredData(
+  route: AppRoute,
+  combos: Combo[],
+  settings?: CampaignSettings,
+  detailSelection?: DetailSelection | null
+): void {
+  if (typeof document === 'undefined') return;
+
+  upsertJsonLdScript('ld-organization', buildOrganizationJsonLd(settings));
+
+  if (route === 'product-detail' && detailSelection) {
+    upsertJsonLdScript('ld-combo-products', buildSelectionProductJsonLd(detailSelection));
+  } else if (route === 'home' || route === 'combos') {
+    upsertJsonLdScript(
+      'ld-combo-products',
+      combos.length > 0 ? buildComboListJsonLd(combos) : null
+    );
+  } else {
+    upsertJsonLdScript('ld-combo-products', null);
+  }
 }

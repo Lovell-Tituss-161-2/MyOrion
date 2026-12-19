@@ -124,6 +124,24 @@ export function Footer({ settings, onNavigate, onSocialClick }: FooterProps) {
                 Bánh &amp; Kẹo Orion
               </button>
             </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => onNavigate('about')}
+                className="hover:text-[#F5DE93] transition-colors cursor-pointer"
+              >
+                Giới thiệu MyOrion
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => onNavigate('contact')}
+                className="hover:text-[#F5DE93] transition-colors cursor-pointer"
+              >
+                Liên hệ &amp; Hỗ trợ
+              </button>
+            </li>
           </ul>
         </div>
 
@@ -186,11 +204,25 @@ export function Footer({ settings, onNavigate, onSocialClick }: FooterProps) {
               Thông tin liên hệ chi tiết đang được cập nhật bởi ban quản trị chiến dịch.
             </p>
           )}
-          <div className="mt-4 pt-3 border-t border-[#D4AF37]/25">
+          <div className="mt-4 pt-3 border-t border-[#D4AF37]/25 space-y-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('privacy-policy')}
+              className="block text-xs font-medium text-[#FFF6E5]/80 hover:text-[#F5DE93] transition-colors cursor-pointer"
+            >
+              Chính sách bảo mật
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('terms-of-service')}
+              className="block text-xs font-medium text-[#FFF6E5]/80 hover:text-[#F5DE93] transition-colors cursor-pointer"
+            >
+              Điều khoản sử dụng
+            </button>
             <button
               type="button"
               onClick={() => onNavigate('admin')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FFF6E5]/75 hover:text-[#F5DE93] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FFF6E5]/75 hover:text-[#F5DE93] transition-colors cursor-pointer pt-1"
             >
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Quản trị chiến dịch</span>

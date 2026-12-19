@@ -623,6 +623,20 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "userId", "kind", "refId", "title", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Tin nhắn gửi từ biểu mẫu trang Liên hệ MyOrion.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "message": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["new", "read", "replied"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "message", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -685,6 +699,10 @@
     "/userSavedItems/{itemId}": {
       "schema": { "$ref": "#/entities/UserSavedItem" },
       "description": "Sản phẩm yêu thích, câu đối, thư pháp, luận xuân và lời chúc QR đã lưu của từng người dùng."
+    },
+    "/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Tin nhắn liên hệ gửi từ biểu mẫu trang Liên hệ (chỉ quản trị viên Boss được đọc/cập nhật/xóa)."
     }
   }
 }

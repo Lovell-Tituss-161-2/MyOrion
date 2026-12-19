@@ -40,7 +40,7 @@ import type {
   UserSavedItemRecord,
 } from './types/campaign';
 import { initGoogleAnalytics, trackGaEvent, trackGaPageView } from './utils/analytics';
-import { applyPageSeo } from './utils/seo';
+import { applyPageSeo, applyStructuredData } from './utils/seo';
 import { calculateCartTotals } from './utils/logic';
 import {
   getInitialMusicVolume,
@@ -58,7 +58,10 @@ import { CategoryCatalogView } from './components/CategoryCatalogView';
 import { CheckoutModal } from './components/CheckoutModal';
 import { ComboCatalogView } from './components/ComboCatalogView';
 import { ComboStoryShowcase } from './components/ComboStoryShowcase';
-import { ContactView } from './components/ContactView';
+import { About } from './pages/About';
+import { Contact } from './pages/Contact';
+import { PrivacyPolicy } from './pages/PrivacyPolicy';
+import { TermsOfService } from './pages/TermsOfService';
 import { CreateGreetingView } from './components/CreateGreetingView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FallingPetalsOverlay } from './components/FallingPetalsOverlay';
@@ -89,8 +92,18 @@ function parseRouteFromPathname(pathname: string): AppRoute {
       return 'banh-keo';
     case '/thuc-uong':
       return 'thuc-uong';
+    case '/gioi-thieu':
+    case '/about':
+      return 'about';
     case '/lien-he':
+    case '/contact':
       return 'contact';
+    case '/chinh-sach-bao-mat':
+    case '/privacy-policy':
+      return 'privacy-policy';
+    case '/dieu-khoan-su-dung':
+    case '/terms-of-service':
+      return 'terms-of-service';
     case '/gui-loi-chuc':
       return 'create-greeting';
     case '/don-hang-cua-toi':
@@ -115,8 +128,14 @@ function pathForRoute(route: AppRoute): string {
       return '/banh-keo';
     case 'thuc-uong':
       return '/thuc-uong';
+    case 'about':
+      return '/gioi-thieu';
     case 'contact':
       return '/lien-he';
+    case 'privacy-policy':
+      return '/chinh-sach-bao-mat';
+    case 'terms-of-service':
+      return '/dieu-khoan-su-dung';
     case 'create-greeting':
       return '/gui-loi-chuc';
     case 'my-orders':
@@ -271,10 +290,11 @@ function AppContent() {
     }
   }, [guestFavs]);
 
-  // Sync dynamic SEO meta title, description, canonical URL, robots, and OG tags per route
+  // Sync dynamic SEO meta title, description, canonical URL, robots, OG tags, and JSON-LD per route
   useEffect(() => {
     applyPageSeo(route, detailSelection);
-  }, [route, detailSelection]);
+    applyStructuredData(route, combos, settings, detailSelection);
+  }, [route, detailSelection, combos, settings]);
 
   // Initialize Google Analytics 4 whenever measurement ID is configured in Firestore settings or env
   useEffect(() => {
@@ -950,13 +970,25 @@ function AppContent() {
           />
         )}
 
+        {route === 'about' && (
+          <About settings={settings} onNavigate={(nextRoute) => navigate(nextRoute)} />
+        )}
+
         {route === 'contact' && (
-          <ContactView
+          <Contact
             settings={settings}
             onSocialClick={(network) =>
               trackCampaignEvent('click_social_link', '/lien-he', network)
             }
           />
+        )}
+
+        {route === 'privacy-policy' && (
+          <PrivacyPolicy settings={settings} onNavigate={(nextRoute) => navigate(nextRoute)} />
+        )}
+
+        {route === 'terms-of-service' && (
+          <TermsOfService settings={settings} onNavigate={(nextRoute) => navigate(nextRoute)} />
         )}
 
         {(route === 'account' || route === 'my-orders') && (

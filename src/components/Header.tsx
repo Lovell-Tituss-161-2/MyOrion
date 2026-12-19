@@ -20,7 +20,10 @@ export type AppRoute =
   | 'snack'
   | 'banh-keo'
   | 'thuc-uong'
+  | 'about'
   | 'contact'
+  | 'privacy-policy'
+  | 'terms-of-service'
   | 'create-greeting'
   | 'product-detail'
   | 'my-orders'
@@ -46,6 +49,7 @@ const NAV_ITEMS: Array<{ route: AppRoute; label: string }> = [
   { route: 'snack', label: 'Snack' },
   { route: 'banh-keo', label: 'Bánh & Kẹo' },
   { route: 'thuc-uong', label: 'Thức uống' },
+  { route: 'about', label: 'Giới thiệu' },
   { route: 'contact', label: 'Liên hệ' },
 ];
 

@@ -368,3 +368,11 @@ export interface UserSavedItemRecord {
   createdAt?: unknown;
 }
 
+export interface ContactMessageRecord {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  status: 'new' | 'read' | 'replied';
+  createdAt?: unknown;
+}

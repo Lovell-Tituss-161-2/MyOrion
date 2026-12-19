@@ -1291,3 +1291,27 @@ export async function deleteUserSavedItem(itemId: string): Promise<void> {
   }
 }
 
+export async function submitContactMessage(params: {
+  name: string;
+  email: string;
+  message: string;
+}): Promise<string> {
+  const id = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const cleanName = params.name.trim().slice(0, 100);
+  const cleanEmail = normalizeEmail(params.email).slice(0, 160);
+  const cleanMessage = params.message.trim().slice(0, 1500);
+
+  try {
+    await setDoc(doc(db, 'contacts', id), {
+      id,
+      name: cleanName,
+      email: cleanEmail,
+      message: cleanMessage,
+      status: 'new',
+      createdAt: serverTimestamp(),
+    });
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `contacts/${id}`);
+  }
+}

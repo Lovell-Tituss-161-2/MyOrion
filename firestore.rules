@@ -323,6 +323,17 @@ service cloud.firestore {
         (!('metaJson' in data) || (data.metaJson is string && data.metaJson.size() <= 1200));
     }
 
+    function isValidContact(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'email', 'message', 'status', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+          data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 1500 &&
+        data.status in ['new', 'read', 'replied'];
+    }
+
     // --- Collections ---
     match /combos/{comboId} {
       allow get: if isValidId(comboId);
@@ -525,6 +536,23 @@ service cloud.firestore {
         existing().userId == request.auth.uid &&
         incoming().createdAt == existing().createdAt;
       allow delete: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+    }
+
+    match /contacts/{contactId} {
+      allow get: if isBoss() && isValidId(contactId);
+      allow list: if isBoss();
+      allow create: if isValidId(contactId) &&
+        isValidContact(incoming()) &&
+        incoming().id == contactId &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isBoss() &&
+        isValidId(contactId) &&
+        isValidContact(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isBoss() && isValidId(contactId);
     }
   }
 }
