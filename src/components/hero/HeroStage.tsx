@@ -11,6 +11,12 @@ import { LuckyEnvelopes } from './LuckyEnvelopes';
 import { TetCountdown } from '../TetCountdown';
 import { TetGroundScene } from './TetGroundScene';
 import { WindGustOverlay } from './WindGustOverlay';
+import {
+  playFirecrackerPopSfx,
+  playModalOpenSfx,
+  playTempleBellSfx,
+  playWindGustSfx,
+} from '../../utils/soundEngine';
 
 interface HeroStageProps {
   anchors: EnvelopeAnchor[];
@@ -123,13 +129,17 @@ export function HeroStage({
             <div className="absolute top-4 right-4 sm:top-5 sm:right-5 z-30">
               <button
                 type="button"
-                onClick={() => setIsWindGusting((v) => !v)}
+                data-sfx="custom"
+                onClick={() => {
+                  playWindGustSfx();
+                  setIsWindGusting((v) => !v);
+                }}
                 className={`relative inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-gradient-to-b from-[#7E1425]/95 to-[#540A16]/95 border text-xs sm:text-sm font-display font-semibold tracking-wide text-[#F9E7A5] transition-all whitespace-nowrap cursor-pointer ${
                   isWindGusting
                     ? 'border-[#FCE79C] shadow-[0_0_20px_rgba(232,202,104,0.38)]'
                     : 'border-[#D4AF37]/85 shadow-[0_10px_24px_rgba(20,3,6,0.58)] hover:border-[#FCE79C]'
                 }`}
-                title="Thổi một làn gió xuân qua cây đào"
+                title="Thổi một làn gió xuân qua cây đào (kèm âm gió & chuông đào)"
               >
                 <span
                   aria-hidden="true"
@@ -161,15 +171,35 @@ export function HeroStage({
 
               {/* Integrated Seamless Character Dioramas nestled beside the trunk roots */}
               <div className="hidden sm:flex items-end justify-between absolute inset-x-[2%] md:inset-x-[3%] bottom-[1%] pointer-events-none z-20">
-                <GrandpaScholarDiorama onClick={onOpenCalligraphy} />
-                <FortuneTellerDiorama onClick={onOpenFortune} />
+                <GrandpaScholarDiorama
+                  onClick={(origin) => {
+                    playModalOpenSfx();
+                    onOpenCalligraphy(origin);
+                  }}
+                />
+                <FortuneTellerDiorama
+                  onClick={(origin) => {
+                    playTempleBellSfx();
+                    onOpenFortune(origin);
+                  }}
+                />
               </div>
             </CameraController>
 
             {/* Compact mobile-only diorama row directly under scene matched to seamless burgundy vignette */}
             <div className="flex sm:hidden items-end justify-around py-3 px-2 bg-[#480915] border-t border-[#D4AF37]/25">
-              <GrandpaScholarDiorama onClick={onOpenCalligraphy} />
-              <FortuneTellerDiorama onClick={onOpenFortune} />
+              <GrandpaScholarDiorama
+                onClick={(origin) => {
+                  playModalOpenSfx();
+                  onOpenCalligraphy(origin);
+                }}
+              />
+              <FortuneTellerDiorama
+                onClick={(origin) => {
+                  playTempleBellSfx();
+                  onOpenFortune(origin);
+                }}
+              />
             </div>
           </div>
         </div>
@@ -218,7 +248,11 @@ export function HeroStage({
             </button>
             <button
               type="button"
-              onClick={() => onLookupToken('ORION2027-DEMO-PHUC01')}
+              data-sfx="custom"
+              onClick={() => {
+                playFirecrackerPopSfx();
+                onLookupToken('ORION2027-DEMO-PHUC01');
+              }}
               className="relative flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-b from-[#FFF8EA] to-[#F3E2C0] border border-[#C9A227]/85 shadow-[0_4px_12px_rgba(62,40,34,0.1),inset_0_0_0_1px_rgba(255,255,255,0.65)] text-[#7D1322] text-sm font-semibold hover:border-[#A87F18] transition-all whitespace-nowrap min-h-[44px] cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-[#B18A1E]" aria-hidden="true" />

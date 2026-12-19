@@ -158,7 +158,8 @@ async function fetchExternalImageSafe(rawUrl: string): Promise<{
     }
 
     const rawMime = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-    if (!ALLOWED_IMAGE_MIME.has(rawMime)) {
+    const isGenericOctet = rawMime === '' || rawMime === 'application/octet-stream';
+    if (!ALLOWED_IMAGE_MIME.has(rawMime) && !isGenericOctet) {
       throw new Error('Liên kết không trả về định dạng ảnh hợp lệ (JPG, PNG, WebP, GIF, AVIF).');
     }
 
@@ -191,9 +192,21 @@ async function fetchExternalImageSafe(rawUrl: string): Promise<{
       throw new Error('Tệp ảnh tải về rỗng.');
     }
 
+    const fullBuffer = Buffer.concat(chunks);
+    const detected = detectImageFormat(fullBuffer);
+    const finalMime =
+      rawMime && ALLOWED_IMAGE_MIME.has(rawMime)
+        ? rawMime === 'image/jpg'
+          ? 'image/jpeg'
+          : rawMime
+        : detected?.mime;
+    if (!finalMime) {
+      throw new Error('Liên kết không trả về dữ liệu hình ảnh hợp lệ (JPG, PNG, WebP, GIF).');
+    }
+
     return {
-      buffer: Buffer.concat(chunks),
-      contentType: rawMime === 'image/jpg' ? 'image/jpeg' : rawMime,
+      buffer: fullBuffer,
+      contentType: finalMime,
     };
   }
 
@@ -256,12 +269,38 @@ async function verifyAuthorizedAdminToken(idToken: string): Promise<string> {
   return email;
 }
 
-function isWebpMagicBuffer(buf: Buffer): boolean {
-  return (
+function detectImageFormat(buf: Buffer): { mime: string; ext: string } | null {
+  if (
     buf.length >= 12 &&
     buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
     buf.subarray(8, 12).toString('ascii') === 'WEBP'
-  );
+  ) {
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { mime: 'image/jpeg', ext: 'jpg' };
+  }
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return { mime: 'image/png', ext: 'png' };
+  }
+  if (
+    buf.length >= 6 &&
+    (buf.subarray(0, 6).toString('ascii') === 'GIF87a' ||
+      buf.subarray(0, 6).toString('ascii') === 'GIF89a')
+  ) {
+    return { mime: 'image/gif', ext: 'gif' };
+  }
+  return null;
 }
 
 async function startServer() {
@@ -304,7 +343,10 @@ async function startServer() {
 
   app.post(
     '/api/upload-image',
-    express.raw({ type: 'image/webp', limit: MAX_UPLOAD_WEBP_BYTES }),
+    express.raw({
+      type: ['image/webp', 'image/jpeg', 'image/png', 'application/octet-stream'],
+      limit: MAX_UPLOAD_WEBP_BYTES,
+    }),
     async (req, res) => {
       const authHeader = req.headers.authorization || '';
       const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -323,14 +365,15 @@ async function startServer() {
       }
 
       const body = req.body;
-      if (!Buffer.isBuffer(body) || !isWebpMagicBuffer(body)) {
-        res.status(400).json({ error: 'Dữ liệu ảnh phải là tệp WebP hợp lệ.' });
+      const detected = Buffer.isBuffer(body) ? detectImageFormat(body) : null;
+      if (!detected || (detected.ext !== 'webp' && detected.ext !== 'jpg' && detected.ext !== 'png')) {
+        res.status(400).json({ error: 'Dữ liệu ảnh phải là tệp WebP, JPG hoặc PNG hợp lệ.' });
         return;
       }
 
       const rawId = typeof req.query.itemId === 'string' ? req.query.itemId : 'item';
       const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'item';
-      const fileName = `${safeId}-${Date.now()}.webp`;
+      const fileName = `${safeId}-${Date.now()}.${detected.ext}`;
       const targetPath = path.join(uploadsProductsDir, fileName);
 
       fs.writeFileSync(targetPath, body);
@@ -727,112 +770,6 @@ async function startServer() {
       res.status(502).json({ error: 'CALLIGRAPHY_UPSTREAM_ERROR' });
     }
   });
-
-  app.post('/api/fortune', express.json({ limit: '16kb' }), async (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    if (!checkAiRateLimit(`fortune:${clientIp}`)) {
-      res.status(429).json({ error: 'Thử lại sau ít giây nhé.' });
-      return;
-    }
-
-    const body = req.body as
-      | {
-          fullName?: unknown;
-          gender?: unknown;
-          birthDateSolar?: unknown;
-          birthHourBranch?: unknown;
-          canChi?: unknown;
-          napAmName?: unknown;
-          element?: unknown;
-          relationTo2027?: unknown;
-        }
-      | undefined;
-
-    const fullName = typeof body?.fullName === 'string' ? body.fullName.trim().slice(0, 100) : '';
-    const canChi = typeof body?.canChi === 'string' ? body.canChi.trim().slice(0, 50) : '';
-    const napAmName =
-      typeof body?.napAmName === 'string' ? body.napAmName.trim().slice(0, 60) : '';
-    const element = typeof body?.element === 'string' ? body.element.trim().slice(0, 30) : '';
-    const relationTo2027 =
-      typeof body?.relationTo2027 === 'string' ? body.relationTo2027.trim().slice(0, 120) : '';
-    const gender = typeof body?.gender === 'string' ? body.gender.trim().slice(0, 20) : '';
-    const birthDateSolar =
-      typeof body?.birthDateSolar === 'string' ? body.birthDateSolar.trim().slice(0, 20) : '';
-    const birthHourBranch =
-      typeof body?.birthHourBranch === 'string' ? body.birthHourBranch.trim().slice(0, 30) : '';
-
-    if (!fullName || !canChi || !napAmName || !element) {
-      res.status(400).json({ error: 'Thiếu thông tin tuổi/mệnh để Luận Xuân 2027.' });
-      return;
-    }
-
-    if (!hasAnyAiProviderKey()) {
-      res.status(503).json({ error: 'AI_KEY_MISSING' });
-      return;
-    }
-
-    const systemInstruction = [
-      'Bạn là Thầy Luận Xuân mang tinh thần văn hóa – giải trí tích cực cho chiến dịch MyOrion – Tết Đinh Mùi 2027.',
-      'Hãy dựa trên Can-Chi, Ngũ Hành Nạp Âm và tương quan với năm Đinh Mùi 2027 (Thiên Hà Thủy) được cung cấp để viết lời luận xuân nhẹ nhàng, ấm áp, khích lệ tinh thần.',
-      'Tuyệt đối KHÔNG phán xui xẻo, bệnh tật, tai họa, mất mát tài chính hay đưa lời khuyên y tế/đầu tư.',
-      'Trả về JSON hợp lệ với đúng 3 khóa:',
-      '- reading2027: 3–4 câu ngắn tổng quan năng lượng tích cực (tối đa 550 ký tự).',
-      '- advice2027: 1–2 câu lời khuyên thực tế, lạc quan cho năm mới (tối đa 240 ký tự).',
-      '- blessing2027: 1 câu chúc ngắn giàu chất thơ (tối đa 180 ký tự).',
-    ].join('\n');
-
-    const promptText = [
-      `Họ tên: ${fullName}`,
-      gender ? `Giới tính: ${gender}` : '',
-      birthDateSolar ? `Ngày sinh dương lịch: ${birthDateSolar}` : '',
-      birthHourBranch ? `Giờ sinh: ${birthHourBranch}` : '',
-      `Tuổi Can-Chi: ${canChi}`,
-      `Nạp Âm: ${napAmName} (hành ${element})`,
-      relationTo2027 ? `Tương quan với năm Đinh Mùi 2027: ${relationTo2027}` : '',
-      'Trả về JSON { "reading2027": "...", "advice2027": "...", "blessing2027": "..." }.',
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    try {
-      const raw = await generateAiText({
-        systemInstruction,
-        promptText,
-        jsonSchema: {
-          type: 'object',
-          properties: {
-            reading2027: { type: 'string' },
-            advice2027: { type: 'string' },
-            blessing2027: { type: 'string' },
-          },
-          required: ['reading2027', 'advice2027', 'blessing2027'],
-        },
-      });
-
-      const parsed = extractJsonObject(raw);
-      const reading2027 =
-        typeof parsed?.reading2027 === 'string' ? parsed.reading2027.trim().slice(0, 750) : '';
-      const advice2027 =
-        typeof parsed?.advice2027 === 'string' ? parsed.advice2027.trim().slice(0, 320) : '';
-      const blessing2027 =
-        typeof parsed?.blessing2027 === 'string' ? parsed.blessing2027.trim().slice(0, 260) : '';
-
-      if (!reading2027 || !advice2027 || !blessing2027) {
-        res.status(502).json({ error: 'INVALID_AI_FORTUNE' });
-        return;
-      }
-
-      res.status(200).json({
-        reading2027,
-        advice2027,
-        blessing2027,
-        source: 'gemini',
-      });
-    } catch {
-      res.status(502).json({ error: 'FORTUNE_UPSTREAM_ERROR' });
-    }
-  });
-
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

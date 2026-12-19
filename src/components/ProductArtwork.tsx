@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import type { Product } from '../types/campaign';
 
@@ -29,6 +29,10 @@ const BRAND_TONES: Record<string, string> = {
 export function ProductArtwork({ product, className = '' }: ProductArtworkProps) {
   const [imgError, setImgError] = useState(false);
   const accent = BRAND_TONES[product.brandLine] ?? '#8C1D2B';
+
+  useEffect(() => {
+    setImgError(false);
+  }, [product.image]);
 
   if (product.image && !imgError) {
     return (

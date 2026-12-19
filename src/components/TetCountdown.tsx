@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
+import { playTempleBellSfx } from '../utils/soundEngine';
 
 /**
  * Đếm ngược đến Giao thừa Tết Đinh Mùi 2027 (đêm 30 Tết, 16/02/2027 theo lịch dương, múi giờ Việt Nam UTC+7).
@@ -119,7 +120,13 @@ export function TetCountdown() {
       aria-label={`Còn ${remaining.days} ngày ${remaining.hours} giờ ${remaining.minutes} phút ${remaining.seconds} giây đến Tết Đinh Mùi 2027`}
       className="mt-2 mb-2.5 flex flex-col items-center justify-center"
     >
-      <div className="inline-flex flex-col items-center px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-[#4A0E19]/75 border border-[#D4AF37]/55 shadow-[0_12px_30px_-14px_rgba(18,3,6,0.82)] backdrop-blur-xs">
+      <button
+        type="button"
+        data-sfx="custom"
+        onClick={() => playTempleBellSfx()}
+        title="Chạm để nghe tiếng chuông Giao thừa"
+        className="inline-flex flex-col items-center px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-[#4A0E19]/75 border border-[#D4AF37]/55 hover:border-[#FDE8A2]/85 active:scale-[0.985] shadow-[0_12px_30px_-14px_rgba(18,3,6,0.82)] backdrop-blur-xs transition-all cursor-pointer"
+      >
         <p className="mb-1.5 text-[10px] sm:text-[11px] font-medium tracking-[0.08em] text-[#FFF6E5]/92 text-center">
           Còn{' '}
           <span className="font-bold text-[#FDE8A2] tabular-nums">
@@ -137,7 +144,7 @@ export function TetCountdown() {
           <ColonSeparator />
           <CountdownUnit value={padTwo(remaining.seconds)} label="Giây" testId="countdown-seconds" />
         </div>
-      </div>
+      </button>
     </div>
   );
 }

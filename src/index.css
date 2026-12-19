@@ -1,8 +1,38 @@
 @import "tailwindcss";
 
+/* Self-hosted Vietnamese brush calligraphy font: Water Brush (SIL Open Font License 1.1)
+   Scoped exclusively to Ông Đồ calligraphy seal — never applied site-wide. */
+@font-face {
+  font-family: "ThuPhapViet";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/water-brush-vietnamese.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "ThuPhapViet";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/water-brush-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "ThuPhapViet";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/water-brush-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
   --font-display: "Playfair Display", Georgia, serif;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-calligraphy: "ThuPhapViet", "Playfair Display", Georgia, serif;
   --color-tet-wine-deep: #6E1423;
   --color-tet-wine: #8C1D2B;
   --color-tet-red: #A61E2E;
@@ -14,6 +44,31 @@
   --color-tet-peach: #F3B8C0;
   --color-tet-jade: #1F3D2B;
   --color-tet-ink: #3E2822;
+}
+
+/* Scoped styles for Ông Đồ calligraphy circle only */
+.ong-do-calligraphy-font {
+  font-family: "ThuPhapViet", "Playfair Display", Georgia, serif;
+  font-weight: 400;
+  font-style: normal;
+  font-synthesis: none;
+}
+
+.ong-do-paper-circle {
+  background-color: #fbf0da;
+  background-image:
+    radial-gradient(circle at 38% 28%, rgba(255, 252, 244, 0.92) 0%, rgba(247, 232, 200, 0.88) 62%, rgba(232, 208, 166, 0.94) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)' opacity='0.14'/%3E%3Cg stroke='%239B7B4A' stroke-width='0.6' opacity='0.12' fill='none'%3E%3Cpath d='M12 24 C28 19 42 29 58 22'/%3E%3Cpath d='M110 46 C128 52 142 40 164 49'/%3E%3Cpath d='M22 118 C40 112 55 126 74 116'/%3E%3Cpath d='M104 138 C124 132 146 144 168 136'/%3E%3Cpath d='M62 72 C70 64 82 68 92 62'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 180px 180px;
+  box-shadow:
+    0 14px 34px rgba(24, 4, 8, 0.5),
+    inset 0 0 22px rgba(110, 20, 35, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.ong-do-ink-main {
+  filter: url(#ong-do-ink-bleed);
+  text-shadow: 0 1px 0.8px rgba(42, 8, 14, 0.22);
 }
 
 @layer base {

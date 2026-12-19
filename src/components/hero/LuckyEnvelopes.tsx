@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import type { EnvelopeAnchor } from '../../types/campaign';
+import { playEnvelopeHoverChimeSfx, playEnvelopeTapSfx } from '../../utils/soundEngine';
 import { EnvelopeArtwork } from './EnvelopeArtwork';
 
 interface LuckyEnvelopesProps {
@@ -33,7 +34,12 @@ export function LuckyEnvelopes({
           <motion.button
             key={anchor.id}
             type="button"
-            onClick={() => onSelectAnchor(anchor)}
+            data-sfx="custom"
+            onMouseEnter={() => playEnvelopeHoverChimeSfx()}
+            onClick={() => {
+              playEnvelopeTapSfx();
+              onSelectAnchor(anchor);
+            }}
             aria-label={
               anchor.demoToken
                 ? `Mở ${anchor.label} (mẫu tương tác)`

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Gift, MessageCircleHeart, RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import {
+  playChatReceiveSfx,
+  playChatSendSfx,
+  playModalOpenSfx,
+  playSoftRemoveSfx,
+} from '../utils/soundEngine';
 
 type ChatRole = 'user' | 'assistant';
 
@@ -97,6 +103,7 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
   }, [isOpen]);
 
   const handleResetChat = () => {
+    playSoftRemoveSfx();
     setMessages([WELCOME_MESSAGE]);
     setErrorText(null);
     setInput('');
@@ -118,6 +125,7 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
     setInput('');
     setErrorText(null);
     setIsLoading(true);
+    playChatSendSfx();
 
     // Prepare payload: drop leading assistant greeting so the first turn is always 'user'
     const firstUserIdx = nextMessages.findIndex((m) => m.role === 'user');
@@ -157,6 +165,7 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
           content: data.reply as string,
         },
       ]);
+      playChatReceiveSfx();
     } catch {
       setErrorText(
         'Không kết nối được tới máy chủ tư vấn. Bạn vui lòng kiểm tra mạng và thử lại nhé.'
@@ -347,7 +356,13 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
       {/* Floating Launcher Button (stacked neatly above TetMusicPlayer) */}
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        data-sfx="custom"
+        onClick={() => {
+          const next = !isOpen;
+          if (next) playModalOpenSfx();
+          else playSoftRemoveSfx();
+          setIsOpen(next);
+        }}
         aria-expanded={isOpen}
         aria-label={isOpen ? 'Đóng tư vấn AI' : 'Mở tư vấn chọn quà Tết AI'}
         data-testid="ai-chat-launcher"

@@ -2,29 +2,30 @@ import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   BookmarkCheck,
+  Briefcase,
   Calendar,
+  CalendarDays,
   Droplets,
   Flame,
+  Heart,
   Info,
   Leaf,
   Mountain,
+  Palette,
   Sparkles,
+  Wallet,
   X,
 } from 'lucide-react';
 import { BIRTH_HOUR_OPTIONS } from '../data/sexagenaryTable';
 import { saveFortuneHistory } from '../services/firestoreService';
-import { requestFortuneReading } from '../services/tetAiService';
 import type {
   CalendarInputMode,
   FiveElement,
   FortuneContentItem,
   GenderOption,
 } from '../types/campaign';
+import { getLuanGiai, parseLocalDateString, type LuanGiaiResult } from '../utils/tuviEngine';
 import type { CharacterOriginRect } from './hero/GrandpaScholarDiorama';
-import {
-  buildRuleBasedFortuneReading,
-  type LocalFortuneReading,
-} from '../utils/lunarCalendar';
 
 interface FortuneModalProps {
   isOpen: boolean;
@@ -52,13 +53,21 @@ const ELEMENT_ICON: Record<FiveElement, typeof Flame> = {
   Thổ: Mountain,
 };
 
-interface FortuneDisplayState extends LocalFortuneReading {
+const RELATION_BADGE_STYLE: Record<LuanGiaiResult['quanHeNguHanh'], string> = {
+  'duoc-sinh': 'bg-[#1F3D2B] text-[#F5DE93] border-[#D4AF37]/55',
+  'binh-hoa': 'bg-[#1B3A6B] text-[#FFF6E5] border-[#D4AF37]/45',
+  'khac-xuat': 'bg-[#6E1423] text-[#F5DE93] border-[#D4AF37]/55',
+  'sinh-xuat': 'bg-[#8C5B1A] text-[#FFF6E5] border-[#D4AF37]/55',
+  'khac-nhap': 'bg-[#7A2A24] text-[#FFF6E5] border-[#D4AF37]/45',
+};
+
+interface FortuneDisplayState {
   fullName: string;
   gender: GenderOption;
   calendarInput: CalendarInputMode;
   birthDateSolar: string;
   birthHourBranch: string;
-  source: 'rule_based' | 'gemini';
+  luanGiai: LuanGiaiResult;
 }
 
 export function FortuneModal({
@@ -75,7 +84,6 @@ export function FortuneModal({
   const [birthHourBranch, setBirthHourBranch] = useState('');
   const [calendarInput, setCalendarInput] = useState<CalendarInputMode>('solar');
 
-  const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<FortuneDisplayState | null>(null);
   const [saving, setSaving] = useState(false);
@@ -83,7 +91,7 @@ export function FortuneModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     setSavedId(null);
@@ -94,46 +102,47 @@ export function FortuneModal({
       return;
     }
 
-    const base = buildRuleBasedFortuneReading({
-      fullName: cleanName,
-      gender,
-      birthDateSolar: birthDate,
-      calendarInput,
-      birthHourBranch,
-    });
-
-    if (!base) {
+    const parsedDate = parseLocalDateString(birthDate);
+    if (!parsedDate) {
       setFormError('Vui lòng chọn ngày sinh hợp lệ trong khoảng năm 1920 – 2027.');
       return;
     }
 
-    setLoading(true);
     try {
-      const response = await requestFortuneReading({
-        fullName: cleanName,
-        gender,
-        birthDateSolar: birthDate,
+      const luanGiai = getLuanGiai(parsedDate, {
         calendarInput,
-        birthHourBranch: birthHourBranch || undefined,
+        hoTen: cleanName,
+        gioSinhBranch: birthHourBranch || undefined,
       });
 
       setResult({
-        ...response,
         fullName: cleanName,
         gender,
         calendarInput,
         birthDateSolar: birthDate,
         birthHourBranch,
+        luanGiai,
       });
-      onStartFortune?.(response.sexagenary.branchKey, 'tong-quan-2027');
-    } finally {
-      setLoading(false);
+      onStartFortune?.(luanGiai.branchKey, 'tong-quan-2027');
+    } catch {
+      setFormError('Không thể tra cứu năm sinh này. Vui lòng chọn lại trong khoảng 1920 – 2027.');
     }
   };
 
   const handleSaveHistory = async () => {
     if (!result || saving || savedId) return;
     setSaving(true);
+    const lg = result.luanGiai;
+    const combinedReading = [
+      lg.tongQuan,
+      `Công việc: ${lg.congViec}`,
+      `Tài lộc: ${lg.taiLoc}`,
+      `Sức khỏe: ${lg.sucKhoe}`,
+      `Tình duyên: ${lg.tinhDuyen}`,
+      `Tháng thuận lợi: ${lg.thangThuanLoi.map((m) => `${m.tenThang} (${m.chiThang})`).join(', ')}. ${lg.thangThuanLoiGiaiThich}`,
+      `Màu sắc hợp mệnh: ${lg.mauSacHopMenh.ten}.`,
+    ].join('\n');
+
     try {
       const id = await saveFortuneHistory({
         fullName: result.fullName,
@@ -141,23 +150,23 @@ export function FortuneModal({
         calendarInput: result.calendarInput,
         birthDateSolar: result.birthDateSolar,
         birthHourBranch: result.birthHourBranch || undefined,
-        canChi: result.sexagenary.canChi,
-        zodiacKey: result.sexagenary.branchKey,
-        napAmName: result.sexagenary.napAmName,
-        element: result.sexagenary.element,
-        reading2027: result.reading2027,
-        advice2027: result.advice2027,
-        blessing2027: result.blessing2027,
-        source: result.source,
+        canChi: lg.canChi,
+        zodiacKey: lg.branchKey,
+        napAmName: lg.napAm,
+        element: lg.menh,
+        reading2027: combinedReading,
+        advice2027: lg.loiKhuyen,
+        blessing2027: lg.loiChuc,
+        source: 'rule_based',
       });
       await onSaveFortuneToAccount?.({
         fullName: result.fullName,
-        canChi: result.sexagenary.canChi,
-        napAmName: result.sexagenary.napAmName,
-        element: result.sexagenary.element,
-        reading2027: result.reading2027,
-        advice2027: result.advice2027,
-        blessing2027: result.blessing2027,
+        canChi: lg.canChi,
+        napAmName: lg.napAm,
+        element: lg.menh,
+        reading2027: combinedReading,
+        advice2027: lg.loiKhuyen,
+        blessing2027: lg.loiChuc,
         birthDateSolar: result.birthDateSolar,
       });
       setSavedId(id);
@@ -166,7 +175,8 @@ export function FortuneModal({
     }
   };
 
-  const ElementIcon = result ? ELEMENT_ICON[result.sexagenary.element] : Sparkles;
+  const lg = result?.luanGiai ?? null;
+  const ElementIcon = lg ? ELEMENT_ICON[lg.menh] : Sparkles;
 
   const offsetX =
     originRect && typeof window !== 'undefined' ? originRect.x - window.innerWidth / 2 : 0;
@@ -190,10 +200,10 @@ export function FortuneModal({
         }
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, x: 0, y: 0 }}
         transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-3xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto"
+        className="relative w-full max-w-3xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
       >
         {/* Header band with subtle deep green #1F3D2B accent */}
-        <div className="bg-gradient-to-r from-[#173021] via-[#1F3D2B] to-[#173021] px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/60">
+        <div className="bg-gradient-to-r from-[#173021] via-[#1F3D2B] to-[#173021] px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/60 shrink-0">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
               Thầy Luận Xuân · Xuân Đinh Mùi 2027
@@ -212,8 +222,8 @@ export function FortuneModal({
           </button>
         </div>
 
-        <div className="p-6 sm:p-7 space-y-5">
-          {!result ? (
+        <div className="p-5 sm:p-7 space-y-5 overflow-y-auto">
+          {!result || !lg ? (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -338,16 +348,15 @@ export function FortuneModal({
               <div className="flex items-center justify-end pt-2">
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#1F3D2B] hover:bg-[#173021] text-[#FFF6E5] text-sm font-semibold transition-colors min-h-[44px] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#1F3D2B] hover:bg-[#173021] text-[#FFF6E5] text-sm font-semibold transition-colors min-h-[44px] cursor-pointer"
                 >
                   <Calendar className="w-4 h-4 text-[#E8CA68]" />
-                  <span>{loading ? 'Đang mở lá số 2027...' : 'Xem luận giải 2027'}</span>
+                  <span>Xem luận giải 2027</span>
                 </button>
               </div>
             </form>
           ) : (
-            /* Open Calendar / Lá số Result View */
+            /* Pure Static Folklore Calendar Result View */
             <div className="space-y-4">
               <div className="rounded-2xl bg-[#FFFDF8] border-2 border-[#C9A227]/75 shadow-inner overflow-hidden">
                 {/* Top Calendar Tear Bar */}
@@ -355,41 +364,149 @@ export function FortuneModal({
                   <div className="flex items-center gap-2">
                     <ElementIcon className="w-4 h-4 text-[#F5DE93]" aria-hidden="true" />
                     <span className="font-display font-bold text-base">
-                      {result.sexagenary.zodiacName} · {result.sexagenary.canChi}
+                      {lg.zodiacName} · {lg.canChi}
                     </span>
                   </div>
                   <span className="text-xs font-semibold text-[#F5DE93]">
-                    Mệnh {result.sexagenary.napAmName} ({result.sexagenary.element})
+                    Mệnh {lg.napAm} ({lg.menh})
                   </span>
                 </div>
 
-                <div className="p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#3E2822]/75 pb-2 border-b border-[#C9A227]/30">
-                    <span>
-                      Gia chủ: <strong className="text-[#3E2822]">{result.fullName}</strong> ·{' '}
-                      {result.sexagenary.napAmDescription}
-                    </span>
-                    <span className="text-[#1F3D2B] font-medium">
-                      Năm xem: Đinh Mùi 2027 (Thiên Hà Thủy)
-                    </span>
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Meta summary & relation badges */}
+                  <div className="space-y-2.5 pb-3 border-b border-[#C9A227]/30">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#3E2822]/80">
+                      <span>
+                        Gia chủ: <strong className="text-[#3E2822]">{result.fullName}</strong> ·{' '}
+                        {lg.napAmDescription}
+                      </span>
+                      <span className="text-[#1F3D2B] font-semibold">
+                        Năm xem: {lg.canChiNamXem} {lg.namXem} ({lg.napAmNamXem})
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${RELATION_BADGE_STYLE[lg.quanHeNguHanh]}`}
+                      >
+                        Ngũ hành: {lg.quanHeNguHanhLabel}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8EDD9] border border-[#C9A227]/60 text-[#3E2822]">
+                        Địa chi: {lg.quanHeDiaChiLabel}
+                      </span>
+                    </div>
+
+                    <p className="text-xs sm:text-[13px] text-[#3E2822]/85 leading-relaxed">
+                      {lg.tongQuan}
+                    </p>
                   </div>
 
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#8C1D2B] mb-1">
-                      Tổng quan vận khí đầu xuân 2027
-                    </p>
-                    <p className="text-sm sm:text-[15px] leading-relaxed text-[#3E2822]">
-                      {result.reading2027}
-                    </p>
+                  {/* 4 Core Folklore Sections */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-[#F8EDD9]/65 p-3.5 border border-[#C9A227]/40 space-y-1">
+                      <p className="text-xs font-semibold text-[#6E1423] uppercase tracking-wide flex items-center gap-1.5">
+                        <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Công việc &amp; Học tập</span>
+                      </p>
+                      <p className="text-xs sm:text-[13px] text-[#3E2822] leading-relaxed">
+                        {lg.congViec}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-[#F8EDD9]/65 p-3.5 border border-[#C9A227]/40 space-y-1">
+                      <p className="text-xs font-semibold text-[#8C5B1A] uppercase tracking-wide flex items-center gap-1.5">
+                        <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Tài lộc</span>
+                      </p>
+                      <p className="text-xs sm:text-[13px] text-[#3E2822] leading-relaxed">
+                        {lg.taiLoc}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-[#F8EDD9]/65 p-3.5 border border-[#C9A227]/40 space-y-1">
+                      <p className="text-xs font-semibold text-[#1F3D2B] uppercase tracking-wide flex items-center gap-1.5">
+                        <Leaf className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Sức khỏe</span>
+                      </p>
+                      <p className="text-xs sm:text-[13px] text-[#3E2822] leading-relaxed">
+                        {lg.sucKhoe}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-[#F8EDD9]/65 p-3.5 border border-[#C9A227]/40 space-y-1">
+                      <p className="text-xs font-semibold text-[#A61E2E] uppercase tracking-wide flex items-center gap-1.5">
+                        <Heart className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Tình duyên &amp; Gia đạo</span>
+                      </p>
+                      <p className="text-xs sm:text-[13px] text-[#3E2822] leading-relaxed">
+                        {lg.tinhDuyen}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {/* Auspicious Months & Lucky Colors */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-[#FFF7E8] p-3.5 border border-[#C9A227]/55 space-y-2">
+                      <p className="text-xs font-semibold text-[#1F3D2B] uppercase tracking-wide flex items-center gap-1.5">
+                        <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Tháng thuận lợi (Âm lịch)</span>
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {lg.thangThuanLoi.map((m) => (
+                          <span
+                            key={m.thangAm}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                              m.loai === 'Bản mệnh'
+                                ? 'bg-[#6E1423] text-[#F5DE93] border-[#D4AF37]/60'
+                                : 'bg-[#FFFDF8] text-[#3E2822] border-[#C9A227]/55'
+                            }`}
+                          >
+                            <span>
+                              T{m.thangAm} ({m.chiThang})
+                            </span>
+                            <span className="opacity-75 font-normal">· {m.loai}</span>
+                          </span>
+                        ))}
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-[#3E2822]/85 leading-relaxed">
+                        {lg.thangThuanLoiGiaiThich}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-[#FFF7E8] p-3.5 border border-[#C9A227]/55 space-y-2">
+                      <p className="text-xs font-semibold text-[#6E1423] uppercase tracking-wide flex items-center gap-1.5">
+                        <Palette className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Màu sắc hợp mệnh ({lg.menh})</span>
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {lg.mauSacHopMenh.swatches.map((swatch) => (
+                          <span
+                            key={swatch.label}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FFFDF8] border border-[#C9A227]/50 text-[11px] font-semibold text-[#3E2822]"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="w-3 h-3 rounded-full border border-[#3E2822]/25 shrink-0"
+                              style={{ backgroundColor: swatch.hex }}
+                            />
+                            <span>{swatch.label}</span>
+                          </span>
+                        ))}
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-[#3E2822]/85 leading-relaxed">
+                        {lg.mauSacHopMenh.moTa}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Advice & Personal Blessing */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="rounded-xl bg-[#F8EDD9] p-3.5 border border-[#C9A227]/45">
                       <p className="text-xs font-semibold text-[#1F3D2B] uppercase tracking-wide">
                         Lời khuyên nhẹ nhàng
                       </p>
                       <p className="mt-1 text-xs sm:text-sm text-[#3E2822] leading-relaxed">
-                        {result.advice2027}
+                        {lg.loiKhuyen}
                       </p>
                     </div>
                     <div className="rounded-xl bg-[#6E1423]/8 p-3.5 border border-[#8C1D2B]/25">
@@ -398,7 +515,7 @@ export function FortuneModal({
                         <span>Lời chúc cá nhân hóa</span>
                       </p>
                       <p className="mt-1 text-xs sm:text-sm text-[#3E2822] italic leading-relaxed">
-                        “{result.blessing2027}”
+                        “{lg.loiChuc}”
                       </p>
                     </div>
                   </div>
@@ -432,11 +549,7 @@ export function FortuneModal({
           {/* Folklore / Brand-safe Disclaimer */}
           <p className="text-[11px] sm:text-xs text-[#3E2822]/70 flex items-start gap-2 leading-relaxed pt-1 border-t border-[#C9A227]/25">
             <Info className="w-4 h-4 shrink-0 text-[#1F3D2B] mt-0.5" aria-hidden="true" />
-            <span>
-              Nội dung mang tính giải trí và khám phá văn hóa dân gian Việt Nam dịp Tết Đinh Mùi
-              2027, hướng tới tinh thần tích cực và không đưa ra khẳng định về sức khỏe, tài chính
-              hay tương lai tuyệt đối.
-            </span>
+            <span>{lg ? lg.disclaimer : 'Nội dung mang tính giải trí và khám phá văn hóa dân gian Việt Nam dịp Tết Đinh Mùi 2027, hướng tới tinh thần tích cực và không đưa ra khẳng định về sức khỏe, tài chính hay tương lai tuyệt đối.'}</span>
           </p>
         </div>
       </motion.div>

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BellOff,
+  BellRing,
   ChevronDown,
   ChevronUp,
   Music2,
@@ -35,6 +37,8 @@ interface YTPlayerInstance {
   loadVideoById: (videoId: string) => void;
   cueVideoById: (videoId: string) => void;
   setVolume: (volume: number) => void;
+  mute?: () => void;
+  unMute?: () => void;
   destroy?: () => void;
 }
 
@@ -112,9 +116,10 @@ function loadYouTubeIframeApi(): Promise<YTGlobal | null> {
 }
 
 /**
- * Trình phát nhạc nền Tết thu gọn góc dưới bên phải (KHÔNG tự động phát khi mở trang).
+ * Trình phát nhạc nền Tết thu gọn góc dưới bên phải (tự động phát khi mở trang;
+ * nếu trình duyệt chặn autoplay, tự kích hoạt ở lần chạm/phím đầu tiên của người dùng).
  * - Sử dụng YouTube IFrame Player API với khung iframe ẩn hoàn toàn khỏi giao diện.
- * - Nếu video bị chặn nhúng hoặc mất kết nối: tự động chuyển sang bài kế tiếp hoặc phát nguồn dự phòng.
+ * - Nút loa tắt/bật thực sự mute nhạc nền trên cả YouTube, HTML5 audio và nhạc dự phòng.
  */
 export function TetMusicPlayer({
   volume,
@@ -123,7 +128,8 @@ export function TetMusicPlayer({
   onToggleSfxMute,
 }: TetMusicPlayerProps) {
   const [expanded, setExpanded] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [musicMuted, setMusicMuted] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
   const [usingFallback, setUsingFallback] = useState(false);
 
@@ -131,19 +137,52 @@ export function TetMusicPlayer({
   const ytPlayerRef = useRef<YTPlayerInstance | null>(null);
   const ytReadyRef = useRef(false);
   const ytFailedRef = useRef(false);
+  const ytActuallyPlayingRef = useRef(false);
+  const userPausedRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
+  const musicMutedRef = useRef(musicMuted);
+  musicMutedRef.current = musicMuted;
+  const usingFallbackRef = useRef(usingFallback);
+  usingFallbackRef.current = usingFallback;
   const trackIndexRef = useRef(trackIndex);
   trackIndexRef.current = trackIndex;
   const volumeRef = useRef(volume);
   volumeRef.current = volume;
   const consecutiveErrorsRef = useRef(0);
 
+  const effectiveVolume = musicMuted ? 0 : volume;
+  const effectiveVolumeRef = useRef(effectiveVolume);
+  effectiveVolumeRef.current = effectiveVolume;
+
   const currentTrack = TET_PLAYLIST[trackIndex] ?? TET_PLAYLIST[0];
 
+  const applyVolumeAndMute = useCallback((vol: number, muted: boolean) => {
+    const outVol = muted ? 0 : Math.max(0, Math.min(1, vol));
+    if (ytReadyRef.current && ytPlayerRef.current) {
+      try {
+        if (muted || outVol === 0) {
+          ytPlayerRef.current.mute?.();
+          ytPlayerRef.current.setVolume(0);
+        } else {
+          ytPlayerRef.current.unMute?.();
+          ytPlayerRef.current.setVolume(Math.round(outVol * 100));
+        }
+      } catch {
+        // ignore
+      }
+    }
+    if (audioRef.current) {
+      audioRef.current.muted = muted || outVol === 0;
+      audioRef.current.volume = outVol;
+    }
+    setWebAudioFallbackVolume(outVol);
+  }, []);
+
   const startBackupAudio = useCallback(async (idx: number) => {
+    if (userPausedRef.current) return;
     const track = TET_PLAYLIST[idx] ?? TET_PLAYLIST[0];
     stopWebAudioPentatonicFallback();
     if (ytReadyRef.current && ytPlayerRef.current) {
@@ -160,7 +199,8 @@ export function TetMusicPlayer({
         if (!audioEl.src.endsWith(track.fallbackAudioUrl)) {
           audioEl.src = track.fallbackAudioUrl;
         }
-        audioEl.volume = volumeRef.current;
+        audioEl.muted = musicMutedRef.current || volumeRef.current <= 0;
+        audioEl.volume = effectiveVolumeRef.current;
         await audioEl.play();
         setUsingFallback(true);
         setIsPlaying(true);
@@ -170,7 +210,7 @@ export function TetMusicPlayer({
       }
     }
 
-    startWebAudioPentatonicFallback(track, volumeRef.current);
+    startWebAudioPentatonicFallback(track, effectiveVolumeRef.current);
     setUsingFallback(true);
     setIsPlaying(true);
   }, []);
@@ -226,20 +266,27 @@ export function TetMusicPlayer({
           onReady: (event) => {
             ytReadyRef.current = true;
             ytInitializingRef.current = false;
-            event.target.setVolume(Math.round(volumeRef.current * 100));
-            if (isPlayingRef.current && !ytFailedRef.current) {
+            applyVolumeAndMute(volumeRef.current, musicMutedRef.current);
+            if (isPlayingRef.current && !userPausedRef.current && !ytFailedRef.current) {
               const targetTrack = TET_PLAYLIST[trackIndexRef.current] ?? TET_PLAYLIST[0];
               event.target.loadVideoById(targetTrack.videoId);
+              event.target.playVideo();
             }
           },
           onStateChange: (event) => {
             const playingState = YT.PlayerState?.PLAYING ?? 1;
+            const pausedState = YT.PlayerState?.PAUSED ?? 2;
             const endedState = YT.PlayerState?.ENDED ?? 0;
 
             if (event.data === playingState) {
+              ytActuallyPlayingRef.current = true;
               consecutiveErrorsRef.current = 0;
               setUsingFallback(false);
-            } else if (event.data === endedState && isPlayingRef.current) {
+              applyVolumeAndMute(volumeRef.current, musicMutedRef.current);
+            } else if (event.data === pausedState) {
+              ytActuallyPlayingRef.current = false;
+            } else if (event.data === endedState && isPlayingRef.current && !userPausedRef.current) {
+              ytActuallyPlayingRef.current = false;
               const nextIdx = getNextTrackIndex(trackIndexRef.current, 1);
               setTrackIndex(nextIdx);
               const nextTrack = TET_PLAYLIST[nextIdx] ?? TET_PLAYLIST[0];
@@ -270,15 +317,43 @@ export function TetMusicPlayer({
     } catch {
       ytFailedRef.current = true;
       ytInitializingRef.current = false;
-      if (autoplayIfStarting && isPlayingRef.current) {
+      if (autoplayIfStarting && isPlayingRef.current && !userPausedRef.current) {
         void startBackupAudio(trackIndexRef.current);
       }
     }
-  }, [startBackupAudio]);
+  }, [applyVolumeAndMute, startBackupAudio]);
 
-  // Clean up audio & YouTube instance on unmount
+  // Auto-start background music on page load; if browser autoplay policy blocks sound
+  // until a user gesture, resume automatically on the very first interaction.
   useEffect(() => {
+    void ensureYouTubeInitialized(true);
+
+    const handleFirstInteraction = (evt: Event) => {
+      const target = evt.target as HTMLElement | null;
+      if (target?.closest('[data-testid="tet-music-player"]')) return;
+      if (userPausedRef.current || !isPlayingRef.current) return;
+      if (!ytFailedRef.current && ytReadyRef.current && ytPlayerRef.current) {
+        if (!ytActuallyPlayingRef.current) {
+          try {
+            applyVolumeAndMute(volumeRef.current, musicMutedRef.current);
+            ytPlayerRef.current.playVideo();
+          } catch {
+            // ignore
+          }
+        }
+      } else if (!ytFailedRef.current && !ytReadyRef.current) {
+        void ensureYouTubeInitialized(true);
+      } else if (usingFallbackRef.current && audioRef.current?.paused) {
+        void startBackupAudio(trackIndexRef.current);
+      }
+    };
+
+    window.addEventListener('pointerdown', handleFirstInteraction, { once: true, capture: true });
+    window.addEventListener('keydown', handleFirstInteraction, { once: true, capture: true });
+
     return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction, { capture: true });
+      window.removeEventListener('keydown', handleFirstInteraction, { capture: true });
       stopWebAudioPentatonicFallback();
       if (audioRef.current) {
         audioRef.current.pause();
@@ -289,25 +364,16 @@ export function TetMusicPlayer({
         // ignore
       }
     };
-  }, []);
+  }, [applyVolumeAndMute, ensureYouTubeInitialized, startBackupAudio]);
 
-  // Sync volume slider across YouTube player, backup audio, and Web Audio fallback
+  // Sync volume slider & mute state across YouTube player, backup audio, and Web Audio fallback
   useEffect(() => {
-    if (ytReadyRef.current && ytPlayerRef.current) {
-      try {
-        ytPlayerRef.current.setVolume(Math.round(volume * 100));
-      } catch {
-        // ignore
-      }
-    }
-    if (audioRef.current) {
-      audioRef.current.volume = volume;
-    }
-    setWebAudioFallbackVolume(volume);
-  }, [volume]);
+    applyVolumeAndMute(volume, musicMuted);
+  }, [volume, musicMuted, applyVolumeAndMute]);
 
   const playTrackAt = (idx: number, reloadVideo = false) => {
     const track = TET_PLAYLIST[idx] ?? TET_PLAYLIST[0];
+    userPausedRef.current = false;
     stopWebAudioPentatonicFallback();
     if (audioRef.current) {
       audioRef.current.pause();
@@ -346,11 +412,21 @@ export function TetMusicPlayer({
 
   const handleTogglePlay = () => {
     if (isPlaying) {
+      userPausedRef.current = true;
       pauseAllAudio();
     } else {
+      userPausedRef.current = false;
       consecutiveErrorsRef.current = 0;
       playTrackAt(trackIndex, false);
     }
+  };
+
+  const handleToggleMusicMute = () => {
+    setMusicMuted((prev) => {
+      const next = !prev;
+      applyVolumeAndMute(volumeRef.current, next);
+      return next;
+    });
   };
 
   const handleSelectTrack = (delta: number) => {
@@ -378,6 +454,7 @@ export function TetMusicPlayer({
     <aside
       aria-label="Trình phát nhạc Tết"
       data-testid="tet-music-player"
+      data-sfx-container="music"
       className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40"
     >
       {/* Hidden off-screen YouTube IFrame container (never visible to the user) */}
@@ -396,8 +473,8 @@ export function TetMusicPlayer({
         preload="none"
         loop
         onError={() => {
-          if (isPlaying && usingFallback) {
-            startWebAudioPentatonicFallback(currentTrack, volume);
+          if (isPlaying && usingFallback && !userPausedRef.current) {
+            startWebAudioPentatonicFallback(currentTrack, effectiveVolume);
           }
         }}
       />
@@ -419,6 +496,24 @@ export function TetMusicPlayer({
 
           <button
             type="button"
+            onClick={handleToggleMusicMute}
+            aria-label={musicMuted || volume === 0 ? 'Bật tiếng nhạc nền' : 'Tắt tiếng nhạc nền'}
+            title={musicMuted || volume === 0 ? 'Đang tắt tiếng' : 'Tắt tiếng nhạc nền'}
+            className={`inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl border transition-colors cursor-pointer shrink-0 ${
+              musicMuted || volume === 0
+                ? 'bg-white/8 border-[#D4AF37]/30 text-[#FFF6E5]/60'
+                : 'bg-[#8C1D2B]/90 border-[#D4AF37]/60 text-[#F9E7A5] hover:bg-[#A12333]'
+            }`}
+          >
+            {musicMuted || volume === 0 ? (
+              <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setExpanded(true);
               void ensureYouTubeInitialized(false);
@@ -428,7 +523,7 @@ export function TetMusicPlayer({
             className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-[#F9E7A5] hover:bg-white/10 transition-colors whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer"
           >
             <Music2 className="w-3.5 h-3.5 text-[#E8CA68]" aria-hidden="true" />
-            <span className="max-w-[104px] sm:max-w-[132px] truncate">
+            <span className="max-w-[96px] sm:max-w-[128px] truncate">
               {isPlaying ? currentTrack.title : 'Nhạc Tết'}
             </span>
             <ChevronUp className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
@@ -501,16 +596,20 @@ export function TetMusicPlayer({
 
             <button
               type="button"
-              onClick={onToggleSfxMute}
-              aria-label={sfxMuted ? 'Bật âm thanh tương tác' : 'Tắt âm thanh tương tác'}
-              title={sfxMuted ? 'Âm thanh tương tác: Đang tắt' : 'Âm thanh tương tác: Đang bật'}
+              onClick={handleToggleMusicMute}
+              aria-label={musicMuted || volume === 0 ? 'Bật tiếng nhạc nền' : 'Tắt tiếng nhạc nền'}
+              title={musicMuted || volume === 0 ? 'Nhạc nền: Đang tắt tiếng' : 'Tắt tiếng nhạc nền'}
               className={`p-2 rounded-xl border text-xs transition-colors min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer ${
-                sfxMuted
+                musicMuted || volume === 0
                   ? 'bg-white/5 border-[#D4AF37]/25 text-[#FFF6E5]/55'
                   : 'bg-[#8C1D2B] border-[#D4AF37]/70 text-[#F9E7A5]'
               }`}
             >
-              {sfxMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              {musicMuted || volume === 0 ? (
+                <VolumeX className="w-4 h-4" />
+              ) : (
+                <Volume2 className="w-4 h-4" />
+              )}
             </button>
           </div>
 
@@ -525,18 +624,40 @@ export function TetMusicPlayer({
                 type="range"
                 min={0}
                 max={100}
-                value={Math.round(volume * 100)}
-                onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
+                value={musicMuted ? 0 : Math.round(volume * 100)}
+                onChange={(e) => {
+                  const nextVol = Number(e.target.value) / 100;
+                  if (nextVol > 0 && musicMuted) setMusicMuted(false);
+                  onVolumeChange(nextVol);
+                }}
                 className="flex-1 accent-[#D4AF37] h-1.5 cursor-pointer"
               />
               <span className="text-[11px] text-[#F5DE93] tabular-nums w-8 text-right">
-                {Math.round(volume * 100)}%
+                {musicMuted ? '0%' : `${Math.round(volume * 100)}%`}
               </span>
             </div>
-            <p className="text-[10px] text-[#FFF6E5]/60 flex items-center justify-between">
-              <span>Âm tương tác: {sfxMuted ? 'Đang tắt' : 'Đang bật'}</span>
-              <span>{usingFallback ? 'Nhạc dự phòng' : 'YouTube Audio'}</span>
-            </p>
+            <div className="pt-2 mt-1 border-t border-[#D4AF37]/20 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                data-sfx="custom"
+                onClick={onToggleSfxMute}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition-colors cursor-pointer ${
+                  sfxMuted
+                    ? 'bg-white/5 border-[#D4AF37]/25 text-[#FFF6E5]/60 hover:text-[#FFF6E5]'
+                    : 'bg-[#8C1D2B]/80 border-[#D4AF37]/55 text-[#FDE8A2] hover:bg-[#A12333]'
+                }`}
+              >
+                {sfxMuted ? (
+                  <BellOff className="w-3 h-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <BellRing className="w-3 h-3 shrink-0" aria-hidden="true" />
+                )}
+                <span>Âm tương tác: {sfxMuted ? 'Tắt' : 'Bật'}</span>
+              </button>
+              <span className="text-[10px] text-[#FFF6E5]/55">
+                {usingFallback ? 'Nhạc dự phòng' : 'YouTube Audio'}
+              </span>
+            </div>
           </div>
         </div>
       )}

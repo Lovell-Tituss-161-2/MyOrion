@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BookmarkCheck, Download, Gift, RefreshCw, Sparkles, X } from 'lucide-react';
 import { QUICK_CALLIGRAPHY_CHIPS } from '../data/calligraphyMapping';
@@ -72,7 +72,45 @@ export function CalligraphyModal({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined' || !('fonts' in document)) return;
+    void document.fonts.load('400 72px "ThuPhapViet"').catch(() => {
+      // Fallback serif renders cleanly if brush font load fails or is slow
+    });
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const mainText = result.character.trim();
+  const mainCharCount = Array.from(mainText).length;
+  const mainFontSizeClass =
+    mainCharCount <= 2
+      ? 'text-[5.25rem] sm:text-[6.25rem]'
+      : mainCharCount <= 4
+        ? 'text-[4.25rem] sm:text-[5rem]'
+        : mainCharCount <= 8
+          ? 'text-[2.65rem] sm:text-[3.15rem]'
+          : mainCharCount <= 14
+            ? 'text-[1.95rem] sm:text-[2.3rem]'
+            : 'text-[1.5rem] sm:text-[1.75rem]';
+
+  const recipientLabel = result.recipientName ? `Tặng: ${result.recipientName.trim()}` : '';
+  const recipientLength = Array.from(recipientLabel).length;
+  const recipientFontSizeClass =
+    recipientLength <= 16
+      ? 'text-[19px] sm:text-[21px]'
+      : recipientLength <= 24
+        ? 'text-[16px] sm:text-[18px]'
+        : recipientLength <= 34
+          ? 'text-[14px] sm:text-[15.5px]'
+          : 'text-[12.5px] sm:text-[13.5px]';
+
+  const inkColor =
+    result.comboLine === 'loc'
+      ? '#4A141C'
+      : result.comboLine === 'tho'
+        ? '#4B2219'
+        : '#590E1B';
 
   const handleGenerate = async (overrideMode?: CalligraphyInputMode, overrideChip?: string) => {
     const mode = overrideMode ?? inputMode;
@@ -149,7 +187,15 @@ export function CalligraphyModal({
     }
   };
 
-  const handleDownloadCard = () => {
+  const handleDownloadCard = async () => {
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      try {
+        await document.fonts.load('400 140px "ThuPhapViet"');
+      } catch {
+        // Proceed with serif fallback if brush font fails
+      }
+    }
+
     const canvas = document.createElement('canvas');
     canvas.width = 900;
     canvas.height = 1200;
@@ -169,31 +215,62 @@ export function CalligraphyModal({
     ctx.strokeRect(54, 54, 792, 1092);
 
     ctx.fillStyle = '#F5DE93';
-    ctx.font = '600 26px sans-serif';
+    ctx.font = '600 26px "Be Vietnam Pro", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('ÔNG ĐỒ · XIN CHỮ ĐẦU XUÂN ĐINH MÙI 2027', 450, 120);
 
-    ctx.fillStyle = '#FFF6E5';
+    // Giấy dó warm circular seal
+    const paperGrad = ctx.createRadialGradient(415, 360, 20, 450, 410, 225);
+    paperGrad.addColorStop(0, '#FFFDF6');
+    paperGrad.addColorStop(0.65, '#F8EDD6');
+    paperGrad.addColorStop(1, '#EAD3AA');
+    ctx.fillStyle = paperGrad;
     ctx.beginPath();
-    ctx.arc(450, 410, 200, 0, Math.PI * 2);
+    ctx.arc(450, 410, 215, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#D4AF37';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 6;
     ctx.stroke();
 
-    ctx.fillStyle = '#6E1423';
-    ctx.font = 'italic bold 132px Georgia, serif';
-    ctx.fillText(result.character, 450, 452);
+    // Subtle paper grain dots inside seal
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(450, 410, 211, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(130, 95, 48, 0.08)';
+    for (let i = 0; i < 180; i += 1) {
+      const gx = 240 + ((i * 97) % 420);
+      const gy = 200 + ((i * 151) % 420);
+      ctx.fillRect(gx, gy, (i % 3) + 1, 1.2);
+    }
+    ctx.restore();
+
+    // Auto-sized main Vietnamese brush calligraphy word
+    ctx.fillStyle = inkColor;
+    let mainCanvasSize = mainCharCount <= 4 ? 170 : mainCharCount <= 8 ? 112 : 76;
+    ctx.font = `400 ${mainCanvasSize}px "ThuPhapViet", "Playfair Display", Georgia, serif`;
+    while (mainCanvasSize > 52 && ctx.measureText(result.character).width > 340) {
+      mainCanvasSize -= 8;
+      ctx.font = `400 ${mainCanvasSize}px "ThuPhapViet", "Playfair Display", Georgia, serif`;
+    }
+    ctx.fillText(result.character, 450, result.recipientName ? 430 : 458);
+
+    // Recipient line in matching calligraphy font, auto-scaled to fit cleanly
+    if (result.recipientName) {
+      const dedText = `Tặng: ${result.recipientName.trim()}`;
+      let recSize = 42;
+      ctx.fillStyle = '#6D2025';
+      ctx.font = `400 ${recSize}px "ThuPhapViet", "Playfair Display", Georgia, serif`;
+      while (recSize > 24 && ctx.measureText(dedText).width > 320) {
+        recSize -= 2;
+        ctx.font = `400 ${recSize}px "ThuPhapViet", "Playfair Display", Georgia, serif`;
+      }
+      ctx.fillText(dedText, 450, 520);
+    }
 
     ctx.fillStyle = '#F5DE93';
-    ctx.font = '600 30px Georgia, serif';
-    ctx.fillText(result.reading, 450, 675);
-
-    if (result.recipientName) {
-      ctx.fillStyle = '#FFF6E5';
-      ctx.font = '600 28px sans-serif';
-      ctx.fillText(`Tặng: ${result.recipientName}`, 450, 735);
-    }
+    ctx.font = '600 30px "Playfair Display", Georgia, serif';
+    ctx.fillText(result.reading, 450, 695);
 
     ctx.fillStyle = '#F8EDD9';
     ctx.font = '26px sans-serif';
@@ -268,29 +345,67 @@ export function CalligraphyModal({
               <p className="mt-1 text-[11px] text-[#FFF6E5]/75">Liên kết {comboLabel} · Orion</p>
             </div>
 
-            <div className="my-6 relative w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-gradient-to-b from-[#FFF6E5] to-[#F8EDD9] border-4 border-[#D4AF37] flex flex-col items-center justify-center p-4 shadow-[0_12px_30px_rgba(24,4,8,0.45)]">
+            {/* SVG ink-bleed displacement filter (subtle natural brush edge, safe for Vietnamese diacritics) */}
+            <svg width="0" height="0" aria-hidden="true" className="absolute pointer-events-none">
+              <defs>
+                <filter
+                  id="ong-do-ink-bleed"
+                  x="-10%"
+                  y="-12%"
+                  width="120%"
+                  height="124%"
+                  colorInterpolationFilters="sRGB"
+                >
+                  <feTurbulence
+                    type="fractalNoise"
+                    baseFrequency="0.065 0.085"
+                    numOctaves="2"
+                    seed="7"
+                    result="inkNoise"
+                  />
+                  <feDisplacementMap
+                    in="SourceGraphic"
+                    in2="inkNoise"
+                    scale="1.35"
+                    xChannelSelector="R"
+                    yChannelSelector="G"
+                  />
+                </filter>
+              </defs>
+            </svg>
+
+            <div className="my-5 relative w-56 h-56 sm:w-64 sm:h-64 rounded-full ong-do-paper-circle border-4 border-[#D4AF37] flex flex-col items-center justify-center px-5 py-6 overflow-hidden">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[6px] rounded-full border border-[#8C1D2B]/18"
+              />
               <motion.div
                 key={writeKey}
                 initial={
                   shouldReduceMotion
                     ? { opacity: 1 }
-                    : { opacity: 0, clipPath: 'inset(0 100% 0 0)', scale: 0.92 }
+                    : { opacity: 0, clipPath: 'inset(-12% 100% -12% -6%)', scale: 0.94 }
                 }
                 animate={
                   shouldReduceMotion
                     ? { opacity: 1 }
-                    : { opacity: 1, clipPath: 'inset(0 0% 0 0)', scale: 1 }
+                    : { opacity: 1, clipPath: 'inset(-12% -6% -12% -6%)', scale: 1 }
                 }
                 transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-                className="text-center"
+                className="relative z-10 w-full flex flex-col items-center justify-center text-center"
               >
-                <p className="font-display italic font-bold text-6xl sm:text-7xl text-[#6E1423] leading-none">
-                  {result.character}
+                <p
+                  style={{ color: inkColor }}
+                  className={`ong-do-calligraphy-font ong-do-ink-main ${mainFontSizeClass} leading-[1.28] px-2 py-1 break-words select-none`}
+                >
+                  {mainText}
                 </p>
               </motion.div>
               {result.recipientName && (
-                <p className="mt-2.5 text-xs font-semibold text-[#8C1D2B] max-w-[160px] truncate">
-                  Tặng: {result.recipientName}
+                <p
+                  className={`relative z-10 mt-1.5 ong-do-calligraphy-font ${recipientFontSizeClass} leading-[1.35] tracking-[0.02em] text-[#6D2025]/92 text-center max-w-[84%] line-clamp-2 break-words`}
+                >
+                  {recipientLabel}
                 </p>
               )}
             </div>
@@ -306,7 +421,7 @@ export function CalligraphyModal({
               </button>
               <button
                 type="button"
-                onClick={handleDownloadCard}
+                onClick={() => void handleDownloadCard()}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl tet-gold-btn text-xs font-semibold transition-colors min-h-[38px] cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />

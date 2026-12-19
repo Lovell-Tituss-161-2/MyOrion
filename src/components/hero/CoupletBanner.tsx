@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CoupletItem } from '../../types/campaign';
+import { playWindChimeSfx } from '../../utils/soundEngine';
 
 interface CoupletBannerProps {
   couplet: CoupletItem;
@@ -87,11 +89,13 @@ function PeachBlossom({
  */
 export function CoupletBanner({ couplet, isWindGusting }: CoupletBannerProps) {
   const shouldReduceMotion = useReducedMotion();
+  const [tapBurst, setTapBurst] = useState(0);
   const isLeft = couplet.side === 'left';
   const words = couplet.text.split(/\s+/);
   const barkGradId = `couplet-bark-${couplet.side}`;
   const petalGradId = `couplet-petal-${couplet.side}`;
   const blossoms = isLeft ? LEFT_BLOSSOMS : RIGHT_BLOSSOMS;
+  const isActiveWind = isWindGusting || tapBurst > 0;
 
   return (
     <div
@@ -224,9 +228,20 @@ export function CoupletBanner({ couplet, isWindGusting }: CoupletBannerProps) {
         </svg>
 
         {/* Grand Crimson Silk Couplet Scroll hanging directly from the drooping branch tip */}
-        <div
+        <button
+          type="button"
+          data-sfx="custom"
           data-testid={`couplet-banner-${couplet.side}`}
-          className={`absolute flex flex-col items-center w-[96px] min-[1420px]:w-[108px] ${
+          onMouseEnter={() => playWindChimeSfx()}
+          onClick={() => {
+            playWindChimeSfx(undefined, true);
+            setTapBurst((c) => c + 1);
+            window.setTimeout(() => {
+              setTapBurst((c) => Math.max(0, c - 1));
+            }, 1400);
+          }}
+          title="Chạm để rung chuông gió câu đối Tết"
+          className={`pointer-events-auto cursor-pointer absolute flex flex-col items-center w-[96px] min-[1420px]:w-[108px] bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-[#FDE8A2] rounded-lg ${
             isLeft
               ? 'top-[52px] min-[1420px]:top-[71px] left-[calc(65.9%-48px)] min-[1420px]:left-[calc(65.9%-54px)]'
               : 'top-[55px] min-[1420px]:top-[75px] right-[calc(63.6%-48px)] min-[1420px]:right-[calc(63.6%-54px)]'
@@ -247,19 +262,19 @@ export function CoupletBanner({ couplet, isWindGusting }: CoupletBannerProps) {
               shouldReduceMotion
                 ? undefined
                 : {
-                    rotate: isWindGusting
+                    rotate: isActiveWind
                       ? isLeft
-                        ? [0, 4.2, -2.8, 1.6, 0]
-                        : [0, -4.2, 2.8, -1.6, 0]
+                        ? [0, 5.2, -3.4, 2.0, 0]
+                        : [0, -5.2, 3.4, -2.0, 0]
                       : isLeft
                         ? [-0.9, 1.0, -0.9]
                         : [0.9, -1.0, 0.9],
                   }
             }
             transition={{
-              duration: isWindGusting ? 1.8 : couplet.swayDuration,
-              delay: isWindGusting ? 0 : couplet.swayDelay,
-              repeat: isWindGusting ? 0 : Infinity,
+              duration: isActiveWind ? 1.5 : couplet.swayDuration,
+              delay: isActiveWind ? 0 : couplet.swayDelay,
+              repeat: isActiveWind ? 0 : Infinity,
               ease: 'easeInOut',
             }}
             style={{ transformOrigin: 'top center' }}
@@ -332,7 +347,7 @@ export function CoupletBanner({ couplet, isWindGusting }: CoupletBannerProps) {
               <span className="w-[10px] h-9 min-[1420px]:h-11 rounded-b-full bg-gradient-to-b from-[#F2D574] via-[#C9A227] to-[#8A6513]/75 shadow-sm" />
             </span>
           </motion.div>
-        </div>
+        </button>
       </motion.div>
     </div>
   );

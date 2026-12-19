@@ -7,12 +7,12 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import type { AdminRole } from '../types/campaign';
+import { playModalOpenSfx, playNavWoodClickSfx } from '../utils/soundEngine';
 import { MyOrionLogo } from './MyOrionLogo';
+import { SoundControlPanel } from './SoundControlPanel';
 
 export type AppRoute =
   | 'home'
@@ -36,7 +36,9 @@ interface HeaderProps {
   user: User | null;
   adminRole: AdminRole | null;
   sfxMuted: boolean;
+  sfxVolume: number;
   onToggleSfxMute: () => void;
+  onSfxVolumeChange: (volume: number) => void;
   onNavigate: (route: AppRoute) => void;
   onOpenSearch: () => void;
   onOpenCart: () => void;
@@ -64,7 +66,9 @@ export function Header({
   user,
   adminRole,
   sfxMuted,
+  sfxVolume,
   onToggleSfxMute,
+  onSfxVolumeChange,
   onNavigate,
   onOpenSearch,
   onOpenCart,
@@ -75,6 +79,7 @@ export function Header({
   const patternId = `tet-header-wave-${useId().replace(/:/g, '')}`;
 
   const handleNav = (route: AppRoute) => {
+    playNavWoodClickSfx();
     setMobileOpen(false);
     onNavigate(route);
   };
@@ -147,25 +152,22 @@ export function Header({
           })}
         </nav>
 
-        {/* Zone 3: Sound Mute, Search, Cart, Profile Avatar / Sign In & Combos CTA */}
+        {/* Zone 3: Interactive SFX Panel, Search, Cart, Profile Avatar / Sign In & Combos CTA */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onToggleSfxMute}
-            aria-label={sfxMuted ? 'Bật âm thanh tương tác' : 'Tắt âm thanh tương tác'}
-            title={sfxMuted ? 'Bật âm thanh tương tác' : 'Tắt âm thanh tương tác'}
-            className={`p-2 rounded-xl transition-colors min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer ${
-              sfxMuted
-                ? 'text-[#FFF6E5]/55 hover:bg-white/10 hover:text-[#FFF6E5]'
-                : 'text-[#F5DE93] hover:bg-white/10'
-            }`}
-          >
-            {sfxMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </button>
+          <SoundControlPanel
+            sfxMuted={sfxMuted}
+            sfxVolume={sfxVolume}
+            onToggleSfxMute={onToggleSfxMute}
+            onSfxVolumeChange={onSfxVolumeChange}
+          />
 
           <button
             type="button"
-            onClick={onOpenSearch}
+            data-sfx="custom"
+            onClick={() => {
+              playModalOpenSfx();
+              onOpenSearch();
+            }}
             aria-label="Tìm kiếm sản phẩm"
             className="p-2 rounded-xl text-[#FFF6E5]/90 hover:bg-white/10 hover:text-[#F5DE93] transition-colors min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer"
           >
@@ -174,7 +176,11 @@ export function Header({
 
           <button
             type="button"
-            onClick={onOpenCart}
+            data-sfx="custom"
+            onClick={() => {
+              playModalOpenSfx();
+              onOpenCart();
+            }}
             aria-label={`Giỏ hàng (${cartCount} sản phẩm)`}
             className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#4B0B17]/80 border border-[#D4AF37]/75 text-[#FFF6E5] hover:border-[#F5DE93] hover:text-[#F5DE93] shadow-[0_4px_12px_-6px_rgba(18,3,6,0.65),inset_0_0_0_1px_rgba(245,222,147,0.18)] transition-all min-w-[40px] min-h-[38px] cursor-pointer"
           >

@@ -11,6 +11,14 @@ export type TetMusicTrack = TetYoutubeTrack;
 
 export const TET_PLAYLIST: TetYoutubeTrack[] = [
   {
+    title: 'Đi Về Nhà',
+    artist: 'Đen x JustaTee',
+    videoId: 'vTJdVE_gjI0',
+    fallbackAudioUrl: '/audio/phuc-loc-sum-vay.mp3',
+    fallbackNotes: [62, 67, 69, 71, 69, 67, 64, 62, 67, 71, 74, 71, 69, 67, 64, 62],
+    stepMs: 640,
+  },
+  {
     title: 'Đi Để Trở Về',
     artist: 'Soobin',
     videoId: 'iy53wPnNCYU',
@@ -41,14 +49,6 @@ export const TET_PLAYLIST: TetYoutubeTrack[] = [
     fallbackAudioUrl: '/audio/xuan-an-khang.mp3',
     fallbackNotes: [60, 64, 67, 69, 72, 69, 67, 64, 62, 64, 60, 67, 69, 72, 74, 72],
     stepMs: 520,
-  },
-  {
-    title: 'Đi Về Nhà',
-    artist: '',
-    videoId: 'vTJdVE_gjI0',
-    fallbackAudioUrl: '/audio/phuc-loc-sum-vay.mp3',
-    fallbackNotes: [62, 67, 69, 71, 69, 67, 64, 62, 67, 71, 74, 71, 69, 67, 64, 62],
-    stepMs: 640,
   },
   {
     title: 'Một Năm Mới Bình An',

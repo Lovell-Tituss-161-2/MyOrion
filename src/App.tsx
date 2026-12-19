@@ -45,10 +45,20 @@ import { calculateCartTotals } from './utils/logic';
 import {
   getInitialMusicVolume,
   getInitialSfxMuted,
+  getInitialSfxVolume,
   persistMusicVolume,
   persistSfxMuted,
+  persistSfxVolume,
+  playAddToCartSfx,
   playBrushStrokeSfx,
   playEnvelopeRustleSfx,
+  playFavoriteSfx,
+  playFortuneShakeSfx,
+  playOrderCelebrationSfx,
+  playSoftButtonClickSfx,
+  playSoftRemoveSfx,
+  playStepTickSfx,
+  setSfxRuntimeState,
 } from './utils/soundEngine';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { AuthModal } from './components/AuthModal';
@@ -246,12 +256,41 @@ function AppContent() {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Audio, SFX mute & Confetti celebration state
+  // Audio, SFX mute/volume & Confetti celebration state
   const [sfxMuted, setSfxMuted] = useState<boolean>(() => getInitialSfxMuted());
+  const [sfxVolume, setSfxVolume] = useState<number>(() => getInitialSfxVolume());
   const sfxMutedRef = useRef(sfxMuted);
   sfxMutedRef.current = sfxMuted;
+  const sfxVolumeRef = useRef(sfxVolume);
+  sfxVolumeRef.current = sfxVolume;
   const [musicVolume, setMusicVolume] = useState<number>(() => getInitialMusicVolume());
   const [confettiBurstKey, setConfettiBurstKey] = useState(0);
+
+  useEffect(() => {
+    setSfxRuntimeState(sfxMuted, sfxVolume);
+  }, [sfxMuted, sfxVolume]);
+
+  // Subtle woody click SFX on any generic interactive button/tab that doesn't already play a signature sound
+  useEffect(() => {
+    const handleGlobalClick = (evt: MouseEvent) => {
+      if (sfxMutedRef.current || sfxVolumeRef.current <= 0) return;
+      const target = evt.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.closest('[data-sfx="custom"]') ||
+        target.closest('[data-sfx-container="panel"]') ||
+        target.closest('[data-sfx-container="music"]')
+      ) {
+        return;
+      }
+      const interactive = target.closest('button, [role="tab"], summary');
+      if (!interactive) return;
+      if ((interactive as HTMLButtonElement).disabled) return;
+      playSoftButtonClickSfx(sfxMutedRef.current);
+    };
+    document.addEventListener('click', handleGlobalClick, { capture: false });
+    return () => document.removeEventListener('click', handleGlobalClick, { capture: false });
+  }, []);
 
   const triggerConfetti = useCallback(() => {
     setConfettiBurstKey((k) => k + 1);
@@ -261,8 +300,15 @@ function AppContent() {
     setSfxMuted((prev) => {
       const next = !prev;
       persistSfxMuted(next);
+      setSfxRuntimeState(next, sfxVolumeRef.current);
       return next;
     });
+  }, []);
+
+  const handleSfxVolumeChange = useCallback((vol: number) => {
+    setSfxVolume(vol);
+    persistSfxVolume(vol);
+    setSfxRuntimeState(sfxMutedRef.current, vol);
   }, []);
 
   const handleMusicVolumeChange = useCallback((vol: number) => {
@@ -600,6 +646,7 @@ function AppContent() {
       value: combo.price * quantity,
       items: [{ item_id: combo.id, item_name: combo.name, item_category: combo.lineLabel, price: combo.price, quantity }],
     });
+    playAddToCartSfx(sfxMutedRef.current);
     showToast(`Đã thêm ${combo.name} vào giỏ hàng`);
   };
 
@@ -631,6 +678,7 @@ function AppContent() {
       value: product.price * quantity,
       items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: product.price, quantity }],
     });
+    playAddToCartSfx(sfxMutedRef.current);
     showToast(`Đã thêm ${product.name} vào giỏ hàng`);
   };
 
@@ -652,6 +700,7 @@ function AppContent() {
         const exists = guestFavs.some((f) => f.refId === params.refId);
         if (exists) {
           setGuestFavs((prev) => prev.filter((f) => f.refId !== params.refId));
+          playFavoriteSfx(false, sfxMutedRef.current);
           showToast(`Đã bỏ "${params.title}" khỏi yêu thích`);
         } else {
           setGuestFavs((prev) => [
@@ -671,6 +720,7 @@ function AppContent() {
             value: params.price,
             items: [{ item_id: params.refId, item_name: params.title, price: params.price, quantity: 1 }],
           });
+          playFavoriteSfx(true, sfxMutedRef.current);
           showToast(`Đã thêm "${params.title}" vào mục yêu thích`);
         }
         return;
@@ -681,6 +731,7 @@ function AppContent() {
       if (exists) {
         setSavedItems((prev) => prev.filter((s) => s.id !== id));
         await deleteUserSavedItem(id);
+        playFavoriteSfx(false, sfxMutedRef.current);
         showToast(`Đã bỏ "${params.title}" khỏi yêu thích`);
       } else {
         const rec = await upsertUserSavedItem({
@@ -698,6 +749,7 @@ function AppContent() {
           value: params.price,
           items: [{ item_id: params.refId, item_name: params.title, price: params.price, quantity: 1 }],
         });
+        playFavoriteSfx(true, sfxMutedRef.current);
         showToast(`Đã lưu "${params.title}" vào Không gian cá nhân`);
       }
     },
@@ -744,6 +796,7 @@ function AppContent() {
       if (exists) {
         setSavedItems((prev) => prev.filter((s) => s.id !== id));
         await deleteUserSavedItem(id);
+        playFavoriteSfx(false, sfxMutedRef.current);
         showToast('Đã bỏ lưu câu đối');
       } else {
         const rec = await upsertUserSavedItem({
@@ -756,6 +809,7 @@ function AppContent() {
           content: couplet.text,
         });
         setSavedItems((prev) => [rec, ...prev.filter((s) => s.id !== rec.id)]);
+        playFavoriteSfx(true, sfxMutedRef.current);
         showToast('Đã lưu câu đối Tết vào Không gian cá nhân');
       }
     },
@@ -766,6 +820,7 @@ function AppContent() {
     async (itemId: string) => {
       setSavedItems((prev) => prev.filter((s) => s.id !== itemId));
       await deleteUserSavedItem(itemId);
+      playSoftRemoveSfx(sfxMutedRef.current);
       showToast('Đã xóa khỏi danh sách đã lưu');
     },
     [showToast]
@@ -869,7 +924,9 @@ function AppContent() {
         user={user}
         adminRole={adminRole}
         sfxMuted={sfxMuted}
+        sfxVolume={sfxVolume}
         onToggleSfxMute={handleToggleSfxMute}
+        onSfxVolumeChange={handleSfxVolumeChange}
         onNavigate={(nextRoute) => navigate(nextRoute)}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenCart={() => setCartOpen(true)}
@@ -1137,6 +1194,7 @@ function AppContent() {
         items={fortuneItems}
         onStartFortune={(zodiac, aspect) => {
           trackCampaignEvent('start_fortune', window.location.pathname, `${zodiac}-${aspect}`);
+          playFortuneShakeSfx(sfxMutedRef.current);
           triggerConfetti();
         }}
         onSaveFortuneToAccount={async (payload) => {
@@ -1191,6 +1249,7 @@ function AppContent() {
         onClose={() => setCartOpen(false)}
         items={cart}
         onUpdateQty={(id, delta) => {
+          playStepTickSfx(delta > 0, sfxMutedRef.current);
           setCart((prev) =>
             prev
               .map((item) =>
@@ -1199,7 +1258,10 @@ function AppContent() {
               .filter((item) => item.quantity > 0)
           );
         }}
-        onRemoveItem={(id) => setCart((prev) => prev.filter((item) => item.id !== id))}
+        onRemoveItem={(id) => {
+          playSoftRemoveSfx(sfxMutedRef.current);
+          setCart((prev) => prev.filter((item) => item.id !== id));
+        }}
         onCheckout={() => {
           setCartOpen(false);
           const orderItems: OrderItem[] = cart.map((item) => ({
@@ -1269,6 +1331,7 @@ function AppContent() {
               quantity: i.quantity,
             })),
           });
+          playOrderCelebrationSfx(sfxMutedRef.current);
           triggerConfetti();
           showToast('Đặt đơn hàng COD thành công!');
         }}
