@@ -34,6 +34,7 @@ interface AdminGa4SyncTabProps {
   syncLogs: Ga4SyncLogRecord[];
   identityLinks: Map<string, string>;
   configuredMeasurementId?: string;
+  syncReadError?: string | null;
   onRefreshSyncData: () => Promise<void>;
   refreshing: boolean;
 }
@@ -71,6 +72,7 @@ export function AdminGa4SyncTab({
   syncLogs,
   identityLinks,
   configuredMeasurementId,
+  syncReadError,
   onRefreshSyncData,
   refreshing,
 }: AdminGa4SyncTabProps) {
@@ -286,15 +288,32 @@ export function AdminGa4SyncTab({
         </div>
 
         <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-2">
-          <p className="text-xs text-[#49372C]/70 font-medium">Khâu danh tính (_ga stitching)</p>
+          <p className="text-xs text-[#49372C]/70 font-medium">
+            Khâu danh tính &amp; Đọc Firestore Idempotency
+          </p>
           <div className="flex items-center gap-2 font-display text-2xl font-bold text-[#49372C] tabular-nums">
             <Link2 className="w-5 h-5 text-[#315B48]" />
             <span>{identityLinks.size}</span>
+            <span className="text-xs font-sans font-normal text-[#49372C]/70">
+              liên kết _ga
+            </span>
           </div>
-          <p className="text-[11px] text-[#49372C]/65">
-            Visitor đã liên kết với <code className="font-mono">_ga client_id</code> thật (số còn
-            lại dùng hash số cố định).
-          </p>
+          {serverStatus?.firestoreStateReadable && serverStatus?.firestoreLogsReadable && !syncReadError ? (
+            <p className="text-[11px] text-[#315B48] font-medium">
+              Đọc <code className="font-mono">ga4SyncState</code> ({serverStatus.firestoreStateCount ?? 0}) &amp;{' '}
+              <code className="font-mono">ga4SyncLogs</code> ({serverStatus.firestoreLogsCount ?? 0}) hợp lệ
+              {serverStatus.bossEmail ? ` (${serverStatus.bossEmail})` : ''}.
+            </p>
+          ) : (serverStatus?.firestoreReadError || syncReadError) ? (
+            <p className="text-[11px] text-[#8C1D2B] font-semibold">
+              {serverStatus?.firestoreReadError || syncReadError}
+            </p>
+          ) : (
+            <p className="text-[11px] text-[#49372C]/65">
+              Visitor đã liên kết với <code className="font-mono">_ga client_id</code> thật (số còn
+              lại dùng hash số cố định).
+            </p>
+          )}
         </div>
       </div>
 

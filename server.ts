@@ -777,10 +777,18 @@ async function startServer() {
   const GA4_COLLECT_URL = 'https://www.google-analytics.com/mp/collect';
   const GA4_DEBUG_URL = 'https://www.google-analytics.com/debug/mp/collect';
 
+  class BossAuthError extends Error {
+    statusCode: number;
+    constructor(message: string, statusCode: number) {
+      super(message);
+      this.statusCode = statusCode;
+    }
+  }
+
   async function verifyAuthorizedBossToken(idToken: string): Promise<string> {
     const { apiKey, projectId, firestoreDatabaseId } = FIREBASE_APPLET_CONFIG;
     if (!apiKey || !projectId || !firestoreDatabaseId) {
-      throw new Error('Cấu hình Firebase máy chủ chưa sẵn sàng.');
+      throw new BossAuthError('Cấu hình Firebase máy chủ chưa sẵn sàng.', 500);
     }
 
     const authRes = await fetch(
@@ -793,16 +801,22 @@ async function startServer() {
       }
     );
     if (!authRes.ok) {
-      throw new Error('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+      throw new BossAuthError('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.', 401);
     }
 
     const authJson = (await authRes.json()) as {
-      users?: Array<{ email?: string; emailVerified?: boolean }>;
+      users?: Array<{ email?: string; emailVerified?: boolean; disabled?: boolean }>;
     };
     const user = authJson.users?.[0];
-    const email = (user?.email || '').trim().toLowerCase();
-    if (!email || !user?.emailVerified) {
-      throw new Error('Tài khoản cần được xác minh email trước khi đồng bộ GA4.');
+    if (!user) {
+      throw new BossAuthError('Không tìm thấy thông tin tài khoản xác thực.', 401);
+    }
+    if (user.disabled) {
+      throw new BossAuthError('Tài khoản này đã bị vô hiệu hóa.', 403);
+    }
+    const email = (user.email || '').trim().toLowerCase();
+    if (!email || !user.emailVerified) {
+      throw new BossAuthError('Tài khoản cần được xác minh email trước khi đồng bộ GA4.', 403);
     }
 
     if (BOOTSTRAP_BOSS_EMAILS.has(email)) {
@@ -818,13 +832,13 @@ async function startServer() {
       }
     );
     if (!adminDocRes.ok) {
-      throw new Error('Chỉ tài khoản Boss mới được phép đồng bộ GA4.');
+      throw new BossAuthError('Chỉ tài khoản Boss mới được phép đồng bộ GA4.', 403);
     }
     const adminDoc = (await adminDocRes.json()) as {
       fields?: { role?: { stringValue?: string } };
     };
     if (adminDoc.fields?.role?.stringValue !== 'boss') {
-      throw new Error('Quyền Kiểm duyệt viên không thể chạy đồng bộ GA4.');
+      throw new BossAuthError('Quyền Kiểm duyệt viên không thể chạy đồng bộ GA4.', 403);
     }
     return email;
   }
@@ -863,6 +877,25 @@ async function startServer() {
     payloadHash?: string;
   }
 
+  interface FirestoreRestField {
+    stringValue?: string;
+    integerValue?: string;
+    doubleValue?: number;
+    booleanValue?: boolean;
+  }
+
+  function readRestNumber(field?: FirestoreRestField): number | undefined {
+    if (!field) return undefined;
+    if (field.integerValue !== undefined) {
+      const parsed = Number(field.integerValue);
+      return Number.isFinite(parsed) ? parsed : undefined;
+    }
+    if (typeof field.doubleValue === 'number' && Number.isFinite(field.doubleValue)) {
+      return field.doubleValue;
+    }
+    return undefined;
+  }
+
   async function fetchServerGa4SyncStates(
     idToken: string
   ): Promise<Map<string, RestSyncStateSnapshot>> {
@@ -870,48 +903,101 @@ async function startServer() {
     const map = new Map<string, RestSyncStateSnapshot>();
     if (!projectId || !firestoreDatabaseId) return map;
 
-    let pageToken = '';
+    const runQueryUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents:runQuery`;
+    const PAGE_SIZE = 500;
+    let cursorDocName: string | null = null;
+
     for (let page = 0; page < 10; page += 1) {
-      const qs = new URLSearchParams({ pageSize: '500' });
-      if (pageToken) qs.set('pageToken', pageToken);
-      const res = await fetch(
-        `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/ga4SyncState?${qs.toString()}`,
-        {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${idToken}` },
-          signal: AbortSignal.timeout(8000),
-        }
-      );
-      if (!res.ok) {
-        throw new Error(`Không đọc được trạng thái ga4SyncState từ Firestore (HTTP ${res.status}).`);
-      }
-      const data = (await res.json()) as {
-        documents?: Array<{
-          name?: string;
-          fields?: Record<string, { stringValue?: string; integerValue?: string }>;
-        }>;
-        nextPageToken?: string;
+      const structuredQuery: Record<string, unknown> = {
+        from: [{ collectionId: 'ga4SyncState' }],
+        orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+        limit: PAGE_SIZE,
       };
-      for (const d of data.documents ?? []) {
-        const docId = d.name?.split('/').pop();
-        if (!docId || !d.fields) continue;
+      if (cursorDocName) {
+        structuredQuery.startAt = {
+          values: [{ referenceValue: cursorDocName }],
+          before: false,
+        };
+      }
+
+      const res = await fetch(runQueryUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ structuredQuery }),
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        const detail = errBody ? ` — ${errBody.slice(0, 160)}` : '';
+        throw new Error(
+          `Không đọc được trạng thái ga4SyncState từ Firestore (HTTP ${res.status})${detail}.`
+        );
+      }
+
+      const rows = (await res.json()) as Array<{
+        document?: {
+          name?: string;
+          fields?: Record<string, FirestoreRestField>;
+        };
+      }>;
+
+      let docsInPage = 0;
+      let lastDocName: string | null = null;
+      for (const row of rows) {
+        const doc = row.document;
+        if (!doc?.name || !doc.fields) continue;
+        docsInPage += 1;
+        lastDocName = doc.name;
+        const docId = doc.name.split('/').pop();
+        if (!docId) continue;
         map.set(docId, {
-          status: d.fields.status?.stringValue,
-          lastSyncedActiveSec:
-            d.fields.lastSyncedActiveSec?.integerValue !== undefined
-              ? Number(d.fields.lastSyncedActiveSec.integerValue)
-              : undefined,
-          lastSyncedPagesCount:
-            d.fields.lastSyncedPagesCount?.integerValue !== undefined
-              ? Number(d.fields.lastSyncedPagesCount.integerValue)
-              : undefined,
-          payloadHash: d.fields.payloadHash?.stringValue,
+          status: doc.fields.status?.stringValue,
+          lastSyncedActiveSec: readRestNumber(doc.fields.lastSyncedActiveSec),
+          lastSyncedPagesCount: readRestNumber(doc.fields.lastSyncedPagesCount),
+          payloadHash: doc.fields.payloadHash?.stringValue,
         });
       }
-      if (!data.nextPageToken) break;
-      pageToken = data.nextPageToken;
+
+      if (docsInPage < PAGE_SIZE || !lastDocName) {
+        break;
+      }
+      cursorDocName = lastDocName;
     }
+
     return map;
+  }
+
+  async function fetchServerGa4SyncLogsCount(idToken: string): Promise<number> {
+    const { projectId, firestoreDatabaseId } = FIREBASE_APPLET_CONFIG;
+    if (!projectId || !firestoreDatabaseId) return 0;
+
+    const runQueryUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents:runQuery`;
+    const res = await fetch(runQueryUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'ga4SyncLogs' }],
+          orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
+          limit: 60,
+        },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Không đọc được nhật ký ga4SyncLogs từ Firestore (HTTP ${res.status}).`);
+    }
+
+    const rows = (await res.json()) as Array<{ document?: { name?: string } }>;
+    return rows.filter((r) => Boolean(r.document?.name)).length;
   }
 
   function toFirestoreFieldValue(val: unknown): Record<string, unknown> | null {
@@ -936,13 +1022,52 @@ async function startServer() {
     const baseDocPath = `projects/${projectId}/databases/${firestoreDatabaseId}/documents`;
     const writes: Array<Record<string, unknown>> = [];
 
+    const ALLOWED_STATE_KEYS = new Set([
+      'syncKey',
+      'kind',
+      'status',
+      'lastSyncedActiveSec',
+      'lastSyncedPagesCount',
+      'lastVisitors',
+      'lastNewUsers',
+      'lastReturningUsers',
+      'lastSessions',
+      'lastOrders',
+      'payloadHash',
+      'syncSeq',
+      'attemptCount',
+      'lastError',
+    ]);
+
     for (const rec of params.stateRecords) {
       const syncKey = typeof rec.syncKey === 'string' ? rec.syncKey : '';
-      if (!syncKey) continue;
+      if (!syncKey || !/^[a-zA-Z0-9_-]{2,128}$/.test(syncKey)) continue;
       const fields: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(rec)) {
-        if (k === 'updatedAt') continue;
-        const fv = toFirestoreFieldValue(v);
+        if (!ALLOWED_STATE_KEYS.has(k)) continue;
+        let normalizedVal: unknown = v;
+        if (k === 'attemptCount' && typeof v === 'number') {
+          normalizedVal = Math.min(1000, Math.max(0, Math.round(v)));
+        } else if (k === 'lastSyncedActiveSec' && typeof v === 'number') {
+          normalizedVal = Math.min(864000, Math.max(0, Math.round(v)));
+        } else if (k === 'lastSyncedPagesCount' && typeof v === 'number') {
+          normalizedVal = Math.min(10000, Math.max(0, Math.round(v)));
+        } else if (
+          (k === 'lastVisitors' ||
+            k === 'lastNewUsers' ||
+            k === 'lastReturningUsers' ||
+            k === 'lastSessions' ||
+            k === 'lastOrders' ||
+            k === 'syncSeq') &&
+          typeof v === 'number'
+        ) {
+          normalizedVal = Math.min(10_000_000, Math.max(0, Math.round(v)));
+        } else if (k === 'payloadHash' && typeof v === 'string') {
+          normalizedVal = v.slice(0, 120);
+        } else if (k === 'lastError' && typeof v === 'string') {
+          normalizedVal = v.slice(0, 300);
+        }
+        const fv = toFirestoreFieldValue(normalizedVal);
         if (fv) fields[k] = fv;
       }
       writes.push({
@@ -955,10 +1080,30 @@ async function startServer() {
     }
 
     const logId = typeof params.logRecord.id === 'string' ? params.logRecord.id : `log_${Date.now()}`;
+    const ALLOWED_LOG_KEYS = new Set([
+      'id',
+      'triggerMode',
+      'status',
+      'totalAttempted',
+      'sentCount',
+      'skippedDuplicateCount',
+      'failedCount',
+      'retryCount',
+      'persistedIdempotency',
+      'actorEmail',
+      'summaryNote',
+      'errorDetails',
+    ]);
     const logFields: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(params.logRecord)) {
-      if (k === 'createdAt') continue;
-      const fv = toFirestoreFieldValue(v);
+      if (!ALLOWED_LOG_KEYS.has(k)) continue;
+      let normalizedVal: unknown = v;
+      if (k === 'summaryNote' && typeof v === 'string') {
+        normalizedVal = v.slice(0, 300);
+      } else if (k === 'errorDetails' && typeof v === 'string') {
+        normalizedVal = v.slice(0, 500);
+      }
+      const fv = toFirestoreFieldValue(normalizedVal);
       if (fv) logFields[k] = fv;
     }
     writes.push({
@@ -1076,16 +1221,46 @@ async function startServer() {
       return;
     }
     try {
-      await verifyAuthorizedBossToken(idToken);
+      const bossEmail = await verifyAuthorizedBossToken(idToken);
       const measurementId = await resolveActiveGaMeasurementId(idToken);
       const secretConfigured = Boolean(process.env.GA4_MP_API_SECRET?.trim());
+
+      let firestoreStateReadable = false;
+      let firestoreStateCount = 0;
+      let firestoreLogsReadable = false;
+      let firestoreLogsCount = 0;
+      let firestoreReadError: string | undefined;
+
+      try {
+        const [statesMap, logsCount] = await Promise.all([
+          fetchServerGa4SyncStates(idToken),
+          fetchServerGa4SyncLogsCount(idToken),
+        ]);
+        firestoreStateReadable = true;
+        firestoreStateCount = statesMap.size;
+        firestoreLogsReadable = true;
+        firestoreLogsCount = logsCount;
+      } catch (readErr) {
+        firestoreReadError =
+          readErr instanceof Error
+            ? readErr.message
+            : 'Không đọc được ga4SyncState/ga4SyncLogs từ Firestore.';
+      }
+
       res.status(200).json({
         secretConfigured,
         measurementIdConfigured: Boolean(measurementId),
         measurementId: measurementId || null,
+        bossEmail,
+        firestoreStateReadable,
+        firestoreStateCount,
+        firestoreLogsReadable,
+        firestoreLogsCount,
+        ...(firestoreReadError ? { firestoreReadError } : {}),
       });
     } catch (err) {
-      res.status(403).json({
+      const status = err instanceof BossAuthError ? err.statusCode : 403;
+      res.status(status).json({
         error: err instanceof Error ? err.message : 'Không có quyền xem cấu hình đồng bộ GA4.',
       });
     }
@@ -1103,7 +1278,8 @@ async function startServer() {
     try {
       bossEmail = await verifyAuthorizedBossToken(idToken);
     } catch (err) {
-      res.status(403).json({ error: err instanceof Error ? err.message : 'Không có quyền Boss.' });
+      const status = err instanceof BossAuthError ? err.statusCode : 403;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Không có quyền Boss.' });
       return;
     }
 
@@ -1211,7 +1387,8 @@ async function startServer() {
     try {
       bossEmail = await verifyAuthorizedBossToken(idToken);
     } catch (err) {
-      res.status(403).json({ error: err instanceof Error ? err.message : 'Không có quyền Boss.' });
+      const status = err instanceof BossAuthError ? err.statusCode : 403;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Không có quyền Boss.' });
       return;
     }
 
@@ -1445,7 +1622,7 @@ async function startServer() {
           retryCount,
           persistedIdempotency: true,
           actorEmail: bossEmail,
-          summaryNote: `Đã gửi ${sentCount}/${pendingItems.length} mục sang GA4 (bỏ qua trùng: ${skippedDuplicateCount}, retry: ${retryCount}).`,
+          summaryNote: `Đã gửi ${sentCount}/${pendingItems.length} mục sang GA4 (bỏ qua trùng: ${skippedDuplicateCount}, retry: ${retryCount}).`.slice(0, 300),
           ...(errorDetails ? { errorDetails } : {}),
         },
       });

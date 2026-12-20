@@ -180,6 +180,7 @@ export function AdminDashboardView({
   const [visitorIdentityLinks, setVisitorIdentityLinks] = useState<Map<string, string>>(
     () => new Map()
   );
+  const [ga4SyncReadError, setGa4SyncReadError] = useState<string | null>(null);
   const [ga4SyncLoading, setGa4SyncLoading] = useState(false);
 
   const trackingSummary7d = useMemo(
@@ -257,15 +258,30 @@ export function AdminDashboardView({
 
   const loadGa4SyncData = useCallback(async () => {
     setGa4SyncLoading(true);
+    setGa4SyncReadError(null);
+    const readErrors: string[] = [];
     try {
       const [states, syncLogList, links] = await Promise.all([
-        bossFetchGa4SyncStates().catch(() => new Map<string, Ga4SyncStateRecord>()),
-        bossFetchGa4SyncLogs().catch(() => [] as Ga4SyncLogRecord[]),
+        bossFetchGa4SyncStates().catch((err) => {
+          readErrors.push(
+            err instanceof Error ? err.message : 'Không đọc được ga4SyncState từ Firestore.'
+          );
+          return new Map<string, Ga4SyncStateRecord>();
+        }),
+        bossFetchGa4SyncLogs().catch((err) => {
+          readErrors.push(
+            err instanceof Error ? err.message : 'Không đọc được ga4SyncLogs từ Firestore.'
+          );
+          return [] as Ga4SyncLogRecord[];
+        }),
         bossFetchVisitorIdentityLinks().catch(() => new Map<string, string>()),
       ]);
       setGa4SyncStates(states);
       setGa4SyncLogs(syncLogList);
       setVisitorIdentityLinks(links);
+      if (readErrors.length > 0) {
+        setGa4SyncReadError(readErrors.join(' | '));
+      }
     } finally {
       setGa4SyncLoading(false);
     }
@@ -273,6 +289,8 @@ export function AdminDashboardView({
 
   const loadBossData = useCallback(async () => {
     setTrackingLoading(true);
+    setGa4SyncReadError(null);
+    const syncReadErrors: string[] = [];
     try {
       const [tk, gr, metrics, ord, adm, logs, tracked, states, syncLogList, links] =
         await Promise.all([
@@ -283,8 +301,18 @@ export function AdminDashboardView({
           bossFetchAdmins(),
           bossFetchAuditLogs(),
           adminFetchUserTrackingEvents(),
-          bossFetchGa4SyncStates().catch(() => new Map<string, Ga4SyncStateRecord>()),
-          bossFetchGa4SyncLogs().catch(() => [] as Ga4SyncLogRecord[]),
+          bossFetchGa4SyncStates().catch((err) => {
+            syncReadErrors.push(
+              err instanceof Error ? err.message : 'Không đọc được ga4SyncState từ Firestore.'
+            );
+            return new Map<string, Ga4SyncStateRecord>();
+          }),
+          bossFetchGa4SyncLogs().catch((err) => {
+            syncReadErrors.push(
+              err instanceof Error ? err.message : 'Không đọc được ga4SyncLogs từ Firestore.'
+            );
+            return [] as Ga4SyncLogRecord[];
+          }),
           bossFetchVisitorIdentityLinks().catch(() => new Map<string, string>()),
         ]);
       setTokens(tk);
@@ -298,6 +326,9 @@ export function AdminDashboardView({
       setGa4SyncStates(states);
       setGa4SyncLogs(syncLogList);
       setVisitorIdentityLinks(links);
+      if (syncReadErrors.length > 0) {
+        setGa4SyncReadError(syncReadErrors.join(' | '));
+      }
     } catch (err) {
       notifyError(err, 'Không thể tải đầy đủ dữ liệu quản trị.');
     } finally {
@@ -1349,6 +1380,7 @@ export function AdminDashboardView({
           syncLogs={ga4SyncLogs}
           identityLinks={visitorIdentityLinks}
           configuredMeasurementId={settings.gaMeasurementId}
+          syncReadError={ga4SyncReadError}
           onRefreshSyncData={loadGa4SyncData}
           refreshing={ga4SyncLoading}
         />

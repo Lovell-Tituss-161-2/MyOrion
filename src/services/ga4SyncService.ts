@@ -119,21 +119,48 @@ export interface Ga4ServerSyncStatus {
   secretConfigured: boolean;
   measurementIdConfigured: boolean;
   measurementId: string | null;
+  bossEmail?: string;
+  firestoreStateReadable?: boolean;
+  firestoreStateCount?: number;
+  firestoreLogsReadable?: boolean;
+  firestoreLogsCount?: number;
+  firestoreReadError?: string;
 }
 
-async function getBossIdToken(): Promise<string> {
+async function getBossIdToken(forceRefresh = false): Promise<string> {
   const currentUser = auth.currentUser;
   if (!currentUser) {
     throw new Error('Cần đăng nhập tài khoản Boss để thực hiện đồng bộ GA4.');
   }
-  return currentUser.getIdToken();
+  return currentUser.getIdToken(forceRefresh);
+}
+
+async function fetchWithBossAuth(url: string, init: RequestInit): Promise<Response> {
+  const idToken = await getBossIdToken(false);
+  const firstRes = await fetch(url, {
+    ...init,
+    headers: {
+      ...(init.headers ?? {}),
+      Authorization: `Bearer ${idToken}`,
+    },
+  });
+  if (firstRes.status !== 401) {
+    return firstRes;
+  }
+  // Retry once with force-refreshed ID token if server returned 401 before executing
+  const refreshedToken = await getBossIdToken(true);
+  return fetch(url, {
+    ...init,
+    headers: {
+      ...(init.headers ?? {}),
+      Authorization: `Bearer ${refreshedToken}`,
+    },
+  });
 }
 
 export async function fetchGa4ServerSyncStatus(): Promise<Ga4ServerSyncStatus> {
-  const idToken = await getBossIdToken();
-  const res = await fetch('/api/ga4-sync/status', {
+  const res = await fetchWithBossAuth('/api/ga4-sync/status', {
     method: 'GET',
-    headers: { Authorization: `Bearer ${idToken}` },
   });
   const data = (await res.json().catch(() => ({}))) as Ga4ServerSyncStatus & { error?: string };
   if (!res.ok) {
@@ -178,12 +205,10 @@ export function buildPlanFromBossDashboardData(params: {
 export async function runGa4DebugValidation(
   sampleItem?: Ga4SyncPayloadItem
 ): Promise<Ga4SyncExecutionResult> {
-  const idToken = await getBossIdToken();
-  const res = await fetch('/api/ga4-sync/debug', {
+  const res = await fetchWithBossAuth('/api/ga4-sync/debug', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
     },
     body: JSON.stringify({ sampleItem }),
   });
@@ -199,18 +224,16 @@ export async function executeGa4SyncBatch(params: {
   items: Ga4SyncPayloadItem[];
   clientSkippedDuplicates: number;
 }): Promise<Ga4SyncExecutionResult> {
-  const idToken = await getBossIdToken();
-  const res = await fetch('/api/ga4-sync/execute', {
+  const res = await fetchWithBossAuth('/api/ga4-sync/execute', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
     },
     body: JSON.stringify(params),
   });
   const data = (await res.json().catch(() => ({}))) as Ga4SyncExecutionResult & { error?: string };
   if (!res.ok && !data.logId) {
-    throw new Error(data.error || data.errorDetails || 'Đồng bộ GA4 thất bại.');
+    throw new Error(data.errorDetails || data.error || 'Đồng bộ GA4 thất bại.');
   }
   return data;
 }
