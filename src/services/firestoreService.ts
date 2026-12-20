@@ -59,6 +59,7 @@ import type {
   OrderShippingInfo,
   OrderStatus,
   Product,
+  UserProfileRecord,
   UserSavedItemRecord,
   UserSavedKind,
 } from '../types/campaign';
@@ -74,6 +75,7 @@ import {
   ORDER_STATUS_META,
   SHORT_TOKEN_PREFIX,
 } from '../utils/logic';
+import { getCurrentTrackingIdentity } from '../utils/userTracker';
 import { USER_TRACKING_PATH } from '../utils/userTrackingStats';
 import {
   getProductImageList,
@@ -1461,5 +1463,102 @@ export async function submitContactMessage(params: {
     return id;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `contacts/${id}`);
+  }
+}
+
+const VALID_VISITOR_ID_REGEX = /^v[a-z0-9]{5,19}$/;
+
+export async function syncSignedInUserProfile(firebaseUser: {
+  uid: string;
+  email?: string | null;
+  displayName?: string | null;
+  photoURL?: string | null;
+}): Promise<void> {
+  if (!firebaseUser?.uid || !firebaseUser.email) return;
+  const emailNorm = normalizeEmail(firebaseUser.email).slice(0, 160);
+  if (!isValidAdminEmail(emailNorm)) return;
+
+  const { visitorId, sessionId } = getCurrentTrackingIdentity();
+  const validVisitorId = VALID_VISITOR_ID_REGEX.test(visitorId) ? visitorId : '';
+  const cleanSessionId = sessionId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+  const displayName = (firebaseUser.displayName || '').trim().slice(0, 120);
+  const photoUrl = (firebaseUser.photoURL || '').trim().slice(0, 500);
+
+  const sessionSyncKey = `myorion_profile_sync_${firebaseUser.uid}_${emailNorm}_${validVisitorId}_${cleanSessionId}`;
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage.getItem(sessionSyncKey) === '1') {
+      return;
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  try {
+    const profileRef = doc(db, 'userProfiles', firebaseUser.uid);
+    const existingSnap = await getDoc(profileRef);
+    const existingData = existingSnap.exists()
+      ? (existingSnap.data() as Partial<UserProfileRecord>)
+      : null;
+
+    const mergedVisitorIds: string[] = [];
+    const pushVisitorId = (vid?: string) => {
+      if (vid && VALID_VISITOR_ID_REGEX.test(vid) && !mergedVisitorIds.includes(vid)) {
+        mergedVisitorIds.push(vid);
+      }
+    };
+    pushVisitorId(validVisitorId);
+    if (Array.isArray(existingData?.visitorIds)) {
+      for (const vid of existingData.visitorIds) {
+        if (mergedVisitorIds.length >= 10) break;
+        pushVisitorId(vid);
+      }
+    }
+    if (mergedVisitorIds.length < 10) {
+      pushVisitorId(existingData?.visitorId);
+    }
+
+    const payload: Record<string, unknown> = {
+      uid: firebaseUser.uid,
+      email: emailNorm,
+      displayName,
+      lastLoginAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (photoUrl) payload.photoURL = photoUrl;
+    if (validVisitorId) {
+      payload.visitorId = validVisitorId;
+    } else if (existingData?.visitorId && VALID_VISITOR_ID_REGEX.test(existingData.visitorId)) {
+      payload.visitorId = existingData.visitorId;
+    }
+    if (mergedVisitorIds.length > 0) {
+      payload.visitorIds = mergedVisitorIds.slice(0, 10);
+    }
+    if (cleanSessionId) {
+      payload.lastSessionId = cleanSessionId;
+    } else if (existingData?.lastSessionId) {
+      payload.lastSessionId = String(existingData.lastSessionId).slice(0, 24);
+    }
+
+    await setDoc(profileRef, payload);
+    try {
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem(sessionSyncKey, '1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  } catch (error) {
+    console.warn('Could not sync user profile:', error);
+  }
+}
+
+export async function bossFetchUserProfiles(): Promise<UserProfileRecord[]> {
+  try {
+    const q = query(collection(db, 'userProfiles'), orderBy('updatedAt', 'desc'), limit(500));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as UserProfileRecord);
+  } catch (error) {
+    console.warn('Could not load userProfiles:', error);
+    return [];
   }
 }

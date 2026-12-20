@@ -431,6 +431,18 @@ export interface VisitorIdentityLinkRecord {
   updatedAt?: unknown;
 }
 
+export interface UserProfileRecord {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  visitorId?: string;
+  visitorIds?: string[];
+  lastSessionId?: string;
+  lastLoginAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface Ga4MeasurementEvent {
   name: string;
   params: Record<string, string | number>;

@@ -696,6 +696,23 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["visitorId", "gaClientId", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Hồ sơ tài khoản Google đã đăng nhập (tên hiển thị, Gmail và danh sách visitorId liên kết; chỉ chủ tài khoản và Boss được phép xem).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160, "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "visitorId": { "type": "string", "minLength": 6, "maxLength": 20, "pattern": "^v[a-z0-9]+$" },
+        "visitorIds": { "type": "array", "description": "Danh sách visitorId trình duyệt gắn với tài khoản Google (tối đa 10)" },
+        "lastSessionId": { "type": "string", "maxLength": 24 },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "lastLoginAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -774,6 +791,10 @@
     "/visitorIdentityLinks/{visitorId}": {
       "schema": { "$ref": "#/entities/VisitorIdentityLink" },
       "description": "Liên kết ẩn danh visitorId <-> GA4 _ga client_id (không chứa PII, chỉ Boss đọc)."
+    },
+    "/userProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Thông tin tài khoản Google đã đăng nhập liên kết với visitorId để hiển thị trong Dashboard Boss (chỉ chủ sở hữu hoặc Boss truy cập)."
     }
   }
 }

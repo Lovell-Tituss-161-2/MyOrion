@@ -192,7 +192,10 @@ export function ProductArtwork({
                 <>
                   <button
                     type="button"
-                    onClick={() => goToIndex(activeIndex - 1)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      goToIndex(activeIndex - 1);
+                    }}
                     aria-label="Ảnh trước"
                     className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[5] w-8 h-8 rounded-full bg-[#FFFBF2]/90 hover:bg-[#FFFBF2] border border-[#CFA75B]/60 text-[#49372C] hover:text-[#8E292E] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
                   >
@@ -200,7 +203,10 @@ export function ProductArtwork({
                   </button>
                   <button
                     type="button"
-                    onClick={() => goToIndex(activeIndex + 1)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      goToIndex(activeIndex + 1);
+                    }}
                     aria-label="Ảnh tiếp theo"
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 z-[5] w-8 h-8 rounded-full bg-[#FFFBF2]/90 hover:bg-[#FFFBF2] border border-[#CFA75B]/60 text-[#49372C] hover:text-[#8E292E] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
                   >
@@ -219,7 +225,10 @@ export function ProductArtwork({
                     <button
                       key={idx}
                       type="button"
-                      onClick={() => goToIndex(idx)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        goToIndex(idx);
+                      }}
                       aria-label={`Xem ảnh ${idx + 1}`}
                       className={`h-1.5 rounded-full transition-all cursor-pointer ${
                         idx === activeIndex

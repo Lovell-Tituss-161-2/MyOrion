@@ -23,6 +23,7 @@ import {
   markGiftTokenOpened,
   recordUserSessionSnapshot,
   resolveAdminRole,
+  syncSignedInUserProfile,
   trackCampaignEvent,
   upsertUserSavedItem,
 } from './services/firestoreService';
@@ -457,6 +458,7 @@ function AppContent() {
         return;
       }
 
+      void syncSignedInUserProfile(firebaseUser);
       const [roleRes, userSaved] = await Promise.all([
         resolveAdminRole({
           uid: firebaseUser.uid,

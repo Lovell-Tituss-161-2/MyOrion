@@ -217,42 +217,47 @@ export function CategoryCatalogView({
                         <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => onSelectProduct(product)}
-                      className="w-full text-left focus-visible:outline-2 focus-visible:outline-[#8E292E]"
-                    >
-                    <div className="aspect-[4/3] w-full overflow-hidden">
-                      <ProductArtwork product={product} />
+                    <div>
+                      <div
+                        onClick={() => onSelectProduct(product)}
+                        className="aspect-[4/3] w-full overflow-hidden cursor-pointer"
+                      >
+                        <ProductArtwork product={product} interactive />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onSelectProduct(product)}
+                        className="w-full text-left focus-visible:outline-2 focus-visible:outline-[#8E292E] cursor-pointer"
+                      >
+                        <div className="p-5 pb-3">
+                          <p className="text-xs text-[#49372C]/70">
+                            {product.brandLine}
+                            {product.weight ? ` · ${product.weight}` : ''}
+                          </p>
+                          <h2 className="mt-1 font-display text-lg font-bold text-[#49372C] group-hover:text-[#8E292E] transition-colors">
+                            {product.name}
+                          </h2>
+                          <p className="mt-1.5 text-base font-bold text-[#8E292E] tabular-nums flex flex-wrap items-baseline gap-2">
+                            <span>{formatVND(product.price)}</span>
+                            {product.priceIsReference && (
+                              <span className="text-[11px] font-medium text-[#49372C]/70">
+                                Giá tham khảo
+                                {product.priceVerifiedDate ? ` (${product.priceVerifiedDate})` : ''}
+                              </span>
+                            )}
+                          </p>
+                          <p className="mt-2 text-xs sm:text-sm text-[#49372C]/80 line-clamp-2 leading-relaxed">
+                            {product.description}
+                          </p>
+                          {(product.priceSourceLabel || product.sourcePageUrl) && (
+                            <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#1F3D2B]/90">
+                              <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>Nguồn: {product.priceSourceLabel || 'orion.vn'}</span>
+                            </p>
+                          )}
+                        </div>
+                      </button>
                     </div>
-                    <div className="p-5 pb-3">
-                      <p className="text-xs text-[#49372C]/70">
-                        {product.brandLine}
-                        {product.weight ? ` · ${product.weight}` : ''}
-                      </p>
-                      <h2 className="mt-1 font-display text-lg font-bold text-[#49372C] group-hover:text-[#8E292E] transition-colors">
-                        {product.name}
-                      </h2>
-                      <p className="mt-1.5 text-base font-bold text-[#8E292E] tabular-nums flex flex-wrap items-baseline gap-2">
-                        <span>{formatVND(product.price)}</span>
-                        {product.priceIsReference && (
-                          <span className="text-[11px] font-medium text-[#49372C]/70">
-                            Giá tham khảo
-                            {product.priceVerifiedDate ? ` (${product.priceVerifiedDate})` : ''}
-                          </span>
-                        )}
-                      </p>
-                      <p className="mt-2 text-xs sm:text-sm text-[#49372C]/80 line-clamp-2 leading-relaxed">
-                        {product.description}
-                      </p>
-                      {(product.priceSourceLabel || product.sourcePageUrl) && (
-                        <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#1F3D2B]/90">
-                          <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span>Nguồn: {product.priceSourceLabel || 'orion.vn'}</span>
-                        </p>
-                      )}
-                    </div>
-                  </button>
 
                   <div className="px-5 pb-5 pt-2 flex items-center gap-2">
                     <button

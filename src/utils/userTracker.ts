@@ -176,3 +176,16 @@ export function trackUserRoute(path: string): void {
   visitedPaths.add(cleanPath);
   lastInteractionAt = Date.now();
 }
+
+export function getCurrentTrackingIdentity(): { visitorId: string; sessionId: string } {
+  if (typeof window === 'undefined') {
+    return { visitorId: '', sessionId: '' };
+  }
+  try {
+    const vid = visitorId || window.localStorage.getItem(VISITOR_STORAGE_KEY) || '';
+    const sid = sessionId || window.sessionStorage.getItem(SESSION_STORAGE_KEY) || '';
+    return { visitorId: vid, sessionId: sid };
+  } catch {
+    return { visitorId, sessionId };
+  }
+}

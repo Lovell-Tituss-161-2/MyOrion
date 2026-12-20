@@ -8,23 +8,26 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
+  UserCheck,
   UserPlus,
   Users,
 } from 'lucide-react';
-import type { AnalyticsEvent } from '../types/campaign';
+import type { AnalyticsEvent, UserProfileRecord } from '../types/campaign';
 import {
   computeUserTrackingSummary,
+  extractTimestampMs,
   formatDurationVi,
   type TrackingTimeframe,
 } from '../utils/userTrackingStats';
 
 interface AdminUserTrackingTabProps {
   events: AnalyticsEvent[];
+  userProfiles?: UserProfileRecord[];
   onRefresh: () => Promise<void> | void;
   refreshing?: boolean;
 }
 
-type SessionFilter = 'all' | 'new' | 'returning' | 'mobile' | 'desktop';
+type SessionFilter = 'all' | 'signed-in' | 'new' | 'returning' | 'mobile' | 'desktop';
 
 const TIMEFRAME_OPTIONS: Array<{ id: TrackingTimeframe; label: string }> = [
   { id: 'today', label: 'Hôm nay' },
@@ -34,6 +37,7 @@ const TIMEFRAME_OPTIONS: Array<{ id: TrackingTimeframe; label: string }> = [
 
 const SESSION_FILTERS: Array<{ id: SessionFilter; label: string }> = [
   { id: 'all', label: 'Tất cả' },
+  { id: 'signed-in', label: 'Đã đăng nhập Google' },
   { id: 'new', label: 'Người mới' },
   { id: 'returning', label: 'Quay lại' },
   { id: 'mobile', label: 'Điện thoại' },
@@ -76,6 +80,7 @@ function getFriendlyPathLabel(path: string): string {
 
 export function AdminUserTrackingTab({
   events,
+  userProfiles = [],
   onRefresh,
   refreshing = false,
 }: AdminUserTrackingTabProps) {
@@ -88,22 +93,51 @@ export function AdminUserTrackingTab({
     [events, timeframe]
   );
 
+  const sortedProfiles = useMemo(
+    () =>
+      [...userProfiles].sort(
+        (a, b) =>
+          (extractTimestampMs(b.updatedAt) || extractTimestampMs(b.lastLoginAt)) -
+          (extractTimestampMs(a.updatedAt) || extractTimestampMs(a.lastLoginAt))
+      ),
+    [userProfiles]
+  );
+
+  const profileByVisitorId = useMemo(() => {
+    const map = new Map<string, UserProfileRecord>();
+    for (const profile of sortedProfiles) {
+      if (profile.visitorId && !map.has(profile.visitorId)) {
+        map.set(profile.visitorId, profile);
+      }
+      if (Array.isArray(profile.visitorIds)) {
+        for (const vid of profile.visitorIds) {
+          if (vid && !map.has(vid)) {
+            map.set(vid, profile);
+          }
+        }
+      }
+    }
+    return map;
+  }, [sortedProfiles]);
+
   const filteredSessions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return summary.recentSessions.filter((s) => {
+      const profile = profileByVisitorId.get(s.visitorId);
+      if (sessionFilter === 'signed-in' && !profile) return false;
       if (sessionFilter === 'new' && !s.isNew) return false;
       if (sessionFilter === 'returning' && s.isNew) return false;
       if (sessionFilter === 'mobile' && s.device !== 'mobile') return false;
       if (sessionFilter === 'desktop' && s.device !== 'desktop') return false;
       if (q) {
-        const hay = `${s.visitorId} ${s.sessionId} ${s.lastPath} ${getFriendlyPathLabel(
-          s.lastPath
-        )}`.toLowerCase();
+        const hay = `${s.visitorId} ${s.sessionId} ${profile?.displayName ?? ''} ${
+          profile?.email ?? ''
+        } ${s.lastPath} ${getFriendlyPathLabel(s.lastPath)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [summary.recentSessions, sessionFilter, searchQuery]);
+  }, [summary.recentSessions, profileByVisitorId, sessionFilter, searchQuery]);
 
   const maxDailyVisitors = Math.max(
     1,
@@ -375,6 +409,72 @@ export function AdminUserTrackingTab({
         </div>
       </div>
 
+      {/* Signed-in Google Accounts Summary */}
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-lg font-bold text-[#49372C] flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#315B48]" />
+              <span>Tài khoản Google đã đăng nhập ({sortedProfiles.length})</span>
+            </h3>
+            <p className="text-[11px] text-[#49372C]/65">
+              Hiển thị tên Google, Gmail và mã trình duyệt (Visitor ID) để đối chiếu nhanh với các phiên bên dưới.
+            </p>
+          </div>
+        </div>
+
+        {sortedProfiles.length === 0 ? (
+          <p className="text-xs text-[#49372C]/70 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/30 p-4">
+            Chưa ghi nhận lượt đăng nhập Google mới nào kể từ khi bật liên kết hồ sơ. Khi người dùng đăng nhập Google, tên hiển thị và Gmail sẽ tự động hiện tại đây và ở bảng phiên hoạt động.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-72 overflow-y-auto pr-1">
+            {sortedProfiles.map((prof) => {
+              const name = prof.displayName?.trim() || prof.email.split('@')[0];
+              const initial = name.charAt(0).toUpperCase() || 'G';
+              const updatedMs =
+                extractTimestampMs(prof.updatedAt) || extractTimestampMs(prof.lastLoginAt);
+              const linkedVids =
+                Array.isArray(prof.visitorIds) && prof.visitorIds.length > 0
+                  ? prof.visitorIds
+                  : prof.visitorId
+                    ? [prof.visitorId]
+                    : [];
+
+              return (
+                <div
+                  key={prof.uid}
+                  className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-3 flex items-center gap-3 min-w-0"
+                >
+                  <div className="w-9 h-9 rounded-full overflow-hidden border border-[#C9A227]/70 bg-[#8E292E] text-[#F5DE93] flex items-center justify-center shrink-0 font-bold text-xs">
+                    {prof.photoURL ? (
+                      <img
+                        src={prof.photoURL}
+                        alt={name}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{initial}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-[#49372C] truncate">{name}</p>
+                    <p className="text-[11px] text-[#315B48] font-medium truncate">{prof.email}</p>
+                    <p className="text-[10px] font-mono text-[#49372C]/65 truncate mt-0.5">
+                      ID: {linkedVids.length > 0 ? linkedVids.join(', ') : prof.uid.slice(0, 10)} ·{' '}
+                      {formatRelativeTime(updatedMs)}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Recent Sessions Table */}
       <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -393,7 +493,7 @@ export function AdminUserTrackingTab({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Lọc mã khách hoặc trang..."
+                placeholder="Tìm tên Google, Gmail, ID hoặc trang..."
                 className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-8 pr-3 py-1.5 text-xs text-[#49372C] placeholder:text-[#49372C]/50 focus:outline-none focus:border-[#8E292E]"
               />
             </div>
@@ -423,10 +523,10 @@ export function AdminUserTrackingTab({
           </div>
         ) : (
           <div className="overflow-x-auto -mx-5 px-5">
-            <table className="w-full text-left border-collapse min-w-[660px]">
+            <table className="w-full text-left border-collapse min-w-[720px]">
               <thead>
                 <tr className="border-b border-[#CFA75B]/45 text-[11px] font-semibold uppercase tracking-wide text-[#49372C]/65">
-                  <th className="py-2.5 pr-3">Mã khách (ẩn danh)</th>
+                  <th className="py-2.5 pr-3">Người dùng / ID</th>
                   <th className="py-2.5 px-3">Loại</th>
                   <th className="py-2.5 px-3">Thiết bị</th>
                   <th className="py-2.5 px-3">TG hoạt động</th>
@@ -436,47 +536,86 @@ export function AdminUserTrackingTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#CFA75B]/25 text-xs">
-                {filteredSessions.map((s) => (
-                  <tr key={s.sessionId} className="hover:bg-[#F8EFDF]/60 transition-colors">
-                    <td className="py-2.5 pr-3 font-mono font-semibold text-[#49372C]">
-                      {s.visitorId}
-                      <span className="ml-1.5 text-[10px] font-normal text-[#49372C]/50">
-                        #{s.sessionId}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${
-                          s.isNew
-                            ? 'bg-[#315B48]/14 text-[#315B48]'
-                            : 'bg-[#CFA75B]/22 text-[#7A530B]'
-                        }`}
-                      >
-                        {s.isNew ? 'Người mới' : 'Quay lại'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-[#49372C]/85">
-                      <span className="inline-flex items-center gap-1">
-                        {s.device === 'mobile' ? (
-                          <Smartphone className="w-3.5 h-3.5 text-[#8E292E]" />
+                {filteredSessions.map((s) => {
+                  const matchedProfile = profileByVisitorId.get(s.visitorId);
+                  const googleName = matchedProfile
+                    ? matchedProfile.displayName?.trim() || matchedProfile.email.split('@')[0]
+                    : '';
+                  return (
+                    <tr key={s.sessionId} className="hover:bg-[#F8EFDF]/60 transition-colors">
+                      <td className="py-2.5 pr-3">
+                        {matchedProfile ? (
+                          <div className="flex items-center gap-2.5 min-w-[200px]">
+                            <div className="w-7 h-7 rounded-full overflow-hidden border border-[#C9A227]/65 bg-[#8E292E] text-[#F5DE93] flex items-center justify-center shrink-0 text-[11px] font-bold">
+                              {matchedProfile.photoURL ? (
+                                <img
+                                  src={matchedProfile.photoURL}
+                                  alt={googleName}
+                                  loading="lazy"
+                                  decoding="async"
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span>{googleName.charAt(0).toUpperCase() || 'G'}</span>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[#49372C] truncate">{googleName}</p>
+                              <p className="text-[11px] text-[#315B48] truncate">
+                                {matchedProfile.email}
+                              </p>
+                              <p className="text-[10px] font-mono text-[#49372C]/55">
+                                {s.visitorId} #{s.sessionId}
+                              </p>
+                            </div>
+                          </div>
                         ) : (
-                          <Monitor className="w-3.5 h-3.5 text-[#315B48]" />
+                          <div>
+                            <p className="font-mono font-semibold text-[#49372C]">
+                              {s.visitorId}
+                              <span className="ml-1.5 text-[10px] font-normal text-[#49372C]/50">
+                                #{s.sessionId}
+                              </span>
+                            </p>
+                            <p className="text-[10px] text-[#49372C]/55">Khách chưa đăng nhập</p>
+                          </div>
                         )}
-                        {s.device === 'mobile' ? 'Điện thoại' : 'Máy tính'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 font-semibold text-[#8E292E] tabular-nums">
-                      {formatDurationVi(s.activeSec)}
-                    </td>
-                    <td className="py-2.5 px-3 tabular-nums text-[#49372C]">{s.pagesCount}</td>
-                    <td className="py-2.5 px-3 text-[#49372C]/85 max-w-[200px] truncate">
-                      {getFriendlyPathLabel(s.lastPath)}
-                    </td>
-                    <td className="py-2.5 pl-3 text-right text-[#49372C]/65 whitespace-nowrap tabular-nums">
-                      {formatRelativeTime(s.lastSeenMs)}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                            s.isNew
+                              ? 'bg-[#315B48]/14 text-[#315B48]'
+                              : 'bg-[#CFA75B]/22 text-[#7A530B]'
+                          }`}
+                        >
+                          {s.isNew ? 'Người mới' : 'Quay lại'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-[#49372C]/85">
+                        <span className="inline-flex items-center gap-1">
+                          {s.device === 'mobile' ? (
+                            <Smartphone className="w-3.5 h-3.5 text-[#8E292E]" />
+                          ) : (
+                            <Monitor className="w-3.5 h-3.5 text-[#315B48]" />
+                          )}
+                          {s.device === 'mobile' ? 'Điện thoại' : 'Máy tính'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 font-semibold text-[#8E292E] tabular-nums">
+                        {formatDurationVi(s.activeSec)}
+                      </td>
+                      <td className="py-2.5 px-3 tabular-nums text-[#49372C]">{s.pagesCount}</td>
+                      <td className="py-2.5 px-3 text-[#49372C]/85 max-w-[200px] truncate">
+                        {getFriendlyPathLabel(s.lastPath)}
+                      </td>
+                      <td className="py-2.5 pl-3 text-right text-[#49372C]/65 whitespace-nowrap tabular-nums">
+                        {formatRelativeTime(s.lastSeenMs)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -485,8 +624,8 @@ export function AdminUserTrackingTab({
         <p className="pt-2 border-t border-[#CFA75B]/25 text-[11px] text-[#49372C]/65 flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-[#315B48] shrink-0" />
           <span>
-            Bảo mật quyền riêng tư: Hệ thống chỉ lưu mã phiên ẩn danh, loại thiết bị, đường dẫn và
-            thời gian tương tác — không lưu họ tên, email hay địa chỉ IP.
+            Bảo mật quyền riêng tư: Khách vãng lai chỉ lưu mã phiên ẩn danh; tên Google và Gmail chỉ
+            được liên kết khi người dùng chủ động đăng nhập Google và chỉ Boss quản trị mới xem được.
           </span>
         </p>
       </div>

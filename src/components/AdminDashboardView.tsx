@@ -53,6 +53,7 @@ import {
   bossFetchAllOrders,
   bossFetchAuditLogs,
   bossFetchExactMetrics,
+  bossFetchUserProfiles,
   bossResetAnalyticsEvents,
   bossSaveAdmin,
   bossUpdateOrderStatus,
@@ -86,6 +87,7 @@ import type {
   OrderStatus,
   Product,
   ProductCategory,
+  UserProfileRecord,
 } from '../types/campaign';
 import {
   getGaStatus,
@@ -318,6 +320,7 @@ export function AdminDashboardView({
   );
   const [ga4SyncReadError, setGa4SyncReadError] = useState<string | null>(null);
   const [ga4SyncLoading, setGa4SyncLoading] = useState(false);
+  const [userProfiles, setUserProfiles] = useState<UserProfileRecord[]>([]);
 
   const trackingSummary7d = useMemo(
     () => computeUserTrackingSummary(trackingEvents, '7d'),
@@ -433,7 +436,7 @@ export function AdminDashboardView({
     setGa4SyncReadError(null);
     const syncReadErrors: string[] = [];
     try {
-      const [tk, gr, metrics, ord, adm, logs, tracked, states, syncLogList, links] =
+      const [tk, gr, metrics, ord, adm, logs, tracked, states, syncLogList, links, profiles] =
         await Promise.all([
           adminFetchTokens(),
           adminFetchGreetings(),
@@ -455,6 +458,7 @@ export function AdminDashboardView({
             return [] as Ga4SyncLogRecord[];
           }),
           bossFetchVisitorIdentityLinks().catch(() => new Map<string, string>()),
+          bossFetchUserProfiles().catch(() => [] as UserProfileRecord[]),
         ]);
       setTokens(tk);
       setGreetings(gr);
@@ -467,6 +471,7 @@ export function AdminDashboardView({
       setGa4SyncStates(states);
       setGa4SyncLogs(syncLogList);
       setVisitorIdentityLinks(links);
+      setUserProfiles(profiles);
       if (syncReadErrors.length > 0) {
         setGa4SyncReadError(syncReadErrors.join(' | '));
       }
@@ -1561,6 +1566,7 @@ export function AdminDashboardView({
       {activeTab === 'user-tracking' && isBoss && (
         <AdminUserTrackingTab
           events={trackingEvents}
+          userProfiles={userProfiles}
           onRefresh={loadBossData}
           refreshing={trackingLoading}
         />
