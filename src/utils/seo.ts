@@ -5,8 +5,11 @@ import type { CampaignSettings, Combo } from '../types/campaign';
 export const SITE_ORIGIN = 'https://www.vingkemp.id.vn';
 export const SITE_NAME = 'MyOrion – Tết Đong Đầy Yêu Thương 2027';
 export const SITE_LOGO_URL = `${SITE_ORIGIN}/MyOrion.png`;
-export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/src/assets/images/combo_phuc_vien_man_1797581626802.jpg`;
-export const DEFAULT_OG_IMAGE_ALT = 'Bộ sưu tập quà Tết Phúc – Lộc – Thọ Orion 2027 trên MyOrion';
+export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/MyOrion.png`;
+export const DEFAULT_OG_IMAGE_WIDTH = '1254';
+export const DEFAULT_OG_IMAGE_HEIGHT = '1254';
+export const DEFAULT_OG_IMAGE_TYPE = 'image/png';
+export const DEFAULT_OG_IMAGE_ALT = 'MyOrion – Tết Đong Đầy Yêu Thương 2027';
 
 export interface RouteSeoMeta {
   title: string;
@@ -125,15 +128,6 @@ const ROUTE_SEO_MAP: Record<Exclude<AppRoute, 'product-detail'>, RouteSeoMeta> =
   },
 };
 
-function resolveAbsoluteImageUrl(rawUrl?: string | null): string {
-  if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_OG_IMAGE;
-  const trimmed = rawUrl.trim();
-  if (!trimmed || trimmed.startsWith('data:')) return DEFAULT_OG_IMAGE;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (trimmed.startsWith('/')) return `${SITE_ORIGIN}${trimmed}`;
-  return `${SITE_ORIGIN}/${trimmed}`;
-}
-
 function truncateDescription(text: string, maxLen = 158): string {
   const normalized = text.replace(/\s+/g, ' ').trim();
   if (normalized.length <= maxLen) return normalized;
@@ -156,8 +150,8 @@ export function resolvePageSeoMeta(
         ),
         canonicalPath: `/combo/${combo.slug}`,
         ogType: 'product',
-        ogImage: resolveAbsoluteImageUrl(combo.image),
-        ogImageAlt: `${combo.name} – Quà Tết Orion 2027`,
+        ogImage: DEFAULT_OG_IMAGE,
+        ogImageAlt: `${combo.name} – ${SITE_NAME}`,
         robots: 'index, follow',
       };
     }
@@ -171,8 +165,8 @@ export function resolvePageSeoMeta(
       ),
       canonicalPath: `/san-pham/${product.slug}`,
       ogType: 'product',
-      ogImage: resolveAbsoluteImageUrl(product.image),
-      ogImageAlt: `${product.name} – Orion Việt Nam`,
+      ogImage: DEFAULT_OG_IMAGE,
+      ogImageAlt: `${product.name} – ${SITE_NAME}`,
       robots: 'index, follow',
     };
   }
@@ -226,6 +220,10 @@ export function applyPageSeo(route: AppRoute, detailSelection?: DetailSelection 
   upsertMetaTag('property', 'og:title', meta.title);
   upsertMetaTag('property', 'og:description', meta.description);
   upsertMetaTag('property', 'og:image', ogImage);
+  upsertMetaTag('property', 'og:image:secure_url', ogImage);
+  upsertMetaTag('property', 'og:image:type', DEFAULT_OG_IMAGE_TYPE);
+  upsertMetaTag('property', 'og:image:width', DEFAULT_OG_IMAGE_WIDTH);
+  upsertMetaTag('property', 'og:image:height', DEFAULT_OG_IMAGE_HEIGHT);
   upsertMetaTag('property', 'og:image:alt', ogImageAlt);
 
   // Twitter / X Cards
@@ -286,6 +284,7 @@ export function buildOrganizationJsonLd(settings?: CampaignSettings): Record<str
     '@type': 'Organization',
     name: 'MyOrion',
     url: SITE_ORIGIN,
+    image: SITE_LOGO_URL,
     logo: SITE_LOGO_URL,
   };
 

@@ -414,4 +414,48 @@ test('buildDeterministicSavedId builds safe unique Firestore document IDs', () =
   assert.notEqual(id1, id2);
 });
 
+import {
+  buildOrganizationJsonLd,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_TYPE,
+  DEFAULT_OG_IMAGE_WIDTH,
+  resolvePageSeoMeta,
+} from './seo';
+
+test('SEO metadata uses official absolute MyOrion.png URL and PNG dimensions across routes', () => {
+  assert.equal(DEFAULT_OG_IMAGE, 'https://www.vingkemp.id.vn/MyOrion.png');
+  assert.equal(DEFAULT_OG_IMAGE_WIDTH, '1254');
+  assert.equal(DEFAULT_OG_IMAGE_HEIGHT, '1254');
+  assert.equal(DEFAULT_OG_IMAGE_TYPE, 'image/png');
+
+  const homeMeta = resolvePageSeoMeta('home');
+  assert.equal(homeMeta.canonicalPath, '/');
+
+  const comboMeta = resolvePageSeoMeta('product-detail', {
+    type: 'combo',
+    item: {
+      id: 'phuc-sum-vay',
+      slug: 'phuc-sum-vay',
+      name: 'Phúc Sum Vầy',
+      line: 'phuc',
+      lineLabel: 'Phúc',
+      price: 227000,
+      hasTinBox: false,
+      image: '/Phúc (1).png',
+      story: 'Câu chuyện sum vầy',
+      meaning: 'Sum họp gia đình',
+      ingredients: ['ChocoPie'],
+      inStock: true,
+      order: 1,
+    },
+  });
+  assert.equal(comboMeta.ogImage, 'https://www.vingkemp.id.vn/MyOrion.png');
+
+  const orgJsonLd = buildOrganizationJsonLd();
+  assert.equal(orgJsonLd.logo, 'https://www.vingkemp.id.vn/MyOrion.png');
+  assert.equal(orgJsonLd.image, 'https://www.vingkemp.id.vn/MyOrion.png');
+});
+
+
 
