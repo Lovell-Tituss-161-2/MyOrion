@@ -444,6 +444,8 @@ export function MyAccountHubView({
                               <img
                                 src={item.image}
                                 alt={item.name}
+                                loading="lazy"
+                                decoding="async"
                                 referrerPolicy="no-referrer"
                                 className="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#EEDFC5] border border-[#CFA75B]/40"
                               />
@@ -540,6 +542,8 @@ export function MyAccountHubView({
                           <img
                             src={displayImage}
                             alt={fav.title}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />

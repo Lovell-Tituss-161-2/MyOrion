@@ -202,6 +202,8 @@ export function MyOrdersView({ user, onRequestAuth, onExploreCombos }: MyOrdersV
                           <img
                             src={item.image}
                             alt={item.name}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#EEDFC5] border border-[#CFA75B]/40"
                           />

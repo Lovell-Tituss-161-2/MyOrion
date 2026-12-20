@@ -2207,6 +2207,8 @@ export function AdminDashboardView({
                       <img
                         src={c.image}
                         alt={c.name}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-20 h-20 rounded-xl object-cover shrink-0 bg-[#F8EFDF]"
                       />

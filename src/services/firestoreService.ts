@@ -123,7 +123,7 @@ export async function fetchCombos(): Promise<Combo[]> {
 export async function fetchProducts(): Promise<Product[]> {
   const path = 'products';
   try {
-    const q = query(collection(db, path), limit(100));
+    const q = query(collection(db, path), limit(250));
     const snap = await getDocs(q);
     if (snap.empty) {
       return REAL_PRODUCT_CATALOG;

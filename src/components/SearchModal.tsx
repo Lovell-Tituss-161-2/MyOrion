@@ -85,6 +85,9 @@ export function SearchModal({
                     <img
                       src={c.image}
                       alt={c.name}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
                       className="w-14 h-14 rounded-lg object-cover shrink-0"
                     />
                     <div className="min-w-0">

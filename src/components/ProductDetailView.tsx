@@ -73,6 +73,7 @@ export function ProductDetailView({
               <img
                 src={combo.image}
                 alt={combo.name}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -248,6 +249,7 @@ export function ProductDetailView({
                     src={c.image}
                     alt={c.name}
                     loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />

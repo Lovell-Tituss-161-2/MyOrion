@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Heart, PackageOpen, Search, ShoppingBag } from 'lucide-react';
 import type { Product, ProductCategory } from '../types/campaign';
-import { filterProducts, formatVND } from '../utils/logic';
+import {
+  extractCategoryBrandFilters,
+  filterProducts,
+  formatVND,
+  normalizeBrandKey,
+} from '../utils/logic';
 import { ProductArtwork } from './ProductArtwork';
 
 interface CategoryCatalogViewProps {
@@ -75,6 +80,20 @@ export function CategoryCatalogView({
     [products, category]
   );
 
+  const dynamicBrands = useMemo(
+    () => extractCategoryBrandFilters(categoryProducts, category, meta.brands),
+    [categoryProducts, category, meta.brands]
+  );
+
+  useEffect(() => {
+    if (
+      brandFilter !== 'all' &&
+      !dynamicBrands.some((b) => normalizeBrandKey(b) === normalizeBrandKey(brandFilter))
+    ) {
+      setBrandFilter('all');
+    }
+  }, [brandFilter, dynamicBrands]);
+
   const filtered = useMemo(
     () =>
       filterProducts(categoryProducts, {
@@ -135,20 +154,23 @@ export function CategoryCatalogView({
               >
                 Tất cả
               </button>
-              {meta.brands.map((brand) => (
-                <button
-                  key={brand}
-                  type="button"
-                  onClick={() => setBrandFilter(brand)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap min-h-[36px] ${
-                    brandFilter === brand
-                      ? 'bg-[#8E292E] text-[#FFFBF2]'
-                      : 'bg-[#F8EFDF] text-[#49372C] hover:bg-[#8E292E]/10'
-                  }`}
-                >
-                  {brand}
-                </button>
-              ))}
+              {dynamicBrands.map((brand) => {
+                const isActive = normalizeBrandKey(brandFilter) === normalizeBrandKey(brand);
+                return (
+                  <button
+                    key={normalizeBrandKey(brand)}
+                    type="button"
+                    onClick={() => setBrandFilter(brand)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap min-h-[36px] ${
+                      isActive
+                        ? 'bg-[#8E292E] text-[#FFFBF2]'
+                        : 'bg-[#F8EFDF] text-[#49372C] hover:bg-[#8E292E]/10'
+                    }`}
+                  >
+                    {brand}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="relative w-full md:w-72">

@@ -148,7 +148,7 @@ export function ProductArtwork({
                     ? `${product.name} (${idx + 1}/${imageList.length})`
                     : product.name
                 }
-                loading="lazy"
+                loading={interactive && idx === 0 ? 'eager' : 'lazy'}
                 decoding="async"
                 referrerPolicy="no-referrer"
                 onLoad={() =>

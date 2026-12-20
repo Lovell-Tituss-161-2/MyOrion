@@ -148,6 +148,7 @@ export function ComboStoryShowcase({
                                 src={combo.image}
                                 alt={combo.name}
                                 loading="lazy"
+                                decoding="async"
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103"
                               />

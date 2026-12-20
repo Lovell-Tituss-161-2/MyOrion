@@ -206,14 +206,80 @@ export interface ProductFilterOptions {
   search?: string;
 }
 
+export function formatBrandLabel(raw: string): string {
+  return (raw ?? '').trim().replace(/\s+/g, ' ');
+}
+
+export function normalizeBrandKey(raw: string): string {
+  return formatBrandLabel(raw).toLowerCase();
+}
+
+/**
+ * Tạo danh sách nút lọc thương hiệu động từ dữ liệu sản phẩm thực tế của danh mục.
+ * - Loại bỏ trùng lặp không phân biệt chữ hoa/thường và khoảng trắng thừa.
+ * - Giữ nguyên thứ tự hiển thị chuẩn cho các thương hiệu quen thuộc (nếu còn sản phẩm hợp lệ).
+ * - Tự động bổ sung thương hiệu mới xuống cuối danh sách và ẩn thương hiệu không còn sản phẩm.
+ */
+export function extractCategoryBrandFilters(
+  products: Product[],
+  category: ProductCategory,
+  preferredOrder: readonly string[] = []
+): string[] {
+  const brandByKey = new Map<string, string>();
+  const preferredLabelByKey = new Map<string, string>();
+
+  for (const pref of preferredOrder) {
+    const cleanPref = formatBrandLabel(pref);
+    const key = normalizeBrandKey(cleanPref);
+    if (key && !preferredLabelByKey.has(key)) {
+      preferredLabelByKey.set(key, cleanPref);
+    }
+  }
+
+  for (const product of products) {
+    if (product.category !== category) continue;
+    const cleanBrand = formatBrandLabel(product.brandLine);
+    const key = normalizeBrandKey(cleanBrand);
+    if (!key) continue;
+    if (!brandByKey.has(key)) {
+      brandByKey.set(key, preferredLabelByKey.get(key) ?? cleanBrand);
+    }
+  }
+
+  const ordered: string[] = [];
+  const addedKeys = new Set<string>();
+
+  for (const pref of preferredOrder) {
+    const key = normalizeBrandKey(pref);
+    const label = key ? brandByKey.get(key) : undefined;
+    if (label && !addedKeys.has(key)) {
+      ordered.push(label);
+      addedKeys.add(key);
+    }
+  }
+
+  for (const [key, label] of brandByKey.entries()) {
+    if (!addedKeys.has(key)) {
+      ordered.push(label);
+      addedKeys.add(key);
+    }
+  }
+
+  return ordered;
+}
+
 export function filterProducts(products: Product[], options: ProductFilterOptions): Product[] {
-  const searchNorm = (options.search ?? '').trim().toLowerCase();
-  const brandNorm = (options.brandLine ?? 'all').toLowerCase();
+  const searchNorm = formatBrandLabel(options.search ?? '').toLowerCase();
+  const brandNorm = normalizeBrandKey(options.brandLine ?? 'all');
   return products.filter((product) => {
     if (options.category && options.category !== 'all' && product.category !== options.category) {
       return false;
     }
-    if (brandNorm !== 'all' && product.brandLine.toLowerCase() !== brandNorm) {
+    if (
+      brandNorm &&
+      brandNorm !== 'all' &&
+      normalizeBrandKey(product.brandLine) !== brandNorm
+    ) {
       return false;
     }
     if (searchNorm) {
