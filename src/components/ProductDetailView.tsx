@@ -102,7 +102,7 @@ export function ProductDetailView({
                 </span>
               )}
             </p>
-            {product?.imageStatus === 'missing_real_image' && (
+            {!product?.image?.trim() && product?.imageStatus === 'missing_real_image' && (
               <p className="mt-2 text-xs text-[#6E1423] bg-[#6E1423]/8 border border-[#8C1D2B]/20 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                 <span>{product.imageNote || 'Thiếu ảnh thật – chờ bổ sung ảnh chính thức.'}</span>
                 {product.sourcePageUrl && (

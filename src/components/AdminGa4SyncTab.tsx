@@ -144,12 +144,40 @@ export function AdminGa4SyncTab({
     return counts;
   }, [plan.items]);
 
+  const syncOverviewStats = useMemo(() => {
+    let syncedCount = 0;
+    const failedRecords: Ga4SyncStateRecord[] = [];
+    for (const rec of syncStates.values()) {
+      if (rec.status === 'synced') syncedCount += 1;
+      else if (rec.status === 'failed') failedRecords.push(rec);
+    }
+    const latestSyncLog =
+      syncLogs.find((l) => l.triggerMode !== 'debug_check') ?? syncLogs[0] ?? null;
+
+    return {
+      syncedCount,
+      failedCount: failedRecords.length,
+      failedRecords: failedRecords.slice(0, 3),
+      latestSyncTimeLabel: latestSyncLog ? formatVnLogTime(latestSyncLog.createdAt) : 'Chưa có',
+      latestSyncTriggerLabel: latestSyncLog
+        ? TRIGGER_LABELS[latestSyncLog.triggerMode] || latestSyncLog.triggerMode
+        : null,
+    };
+  }, [syncStates, syncLogs]);
+
   const handleDebugCheck = async () => {
     setRunningDebug(true);
     setActionError(null);
     try {
-      const sample = plan.items[0];
-      const res = await runGa4DebugValidation(sample);
+      const representativeMap = new Map<string, (typeof plan.items)[number]>();
+      for (const item of plan.items) {
+        if (!representativeMap.has(item.kind)) {
+          representativeMap.set(item.kind, item);
+        }
+        if (representativeMap.size >= 5) break;
+      }
+      const samples = Array.from(representativeMap.values());
+      const res = await runGa4DebugValidation(samples.length > 0 ? samples : undefined);
       setLastResult(res);
       await onRefreshSyncData();
     } catch (err) {
@@ -316,6 +344,66 @@ export function AdminGa4SyncTab({
           )}
         </div>
       </div>
+
+      {/* Sync Status Summary Strip (Pending / Synced / Failed / Latest Sync) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 space-y-1">
+          <p className="text-[11px] text-[#49372C]/70 font-medium">Chờ đồng bộ ({scope})</p>
+          <p className="font-display text-2xl font-bold text-[#8E292E] tabular-nums">
+            {plan.items.length}
+          </p>
+          <p className="text-[11px] text-[#49372C]/65">Mục delta/sự kiện mới</p>
+        </div>
+
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 space-y-1">
+          <p className="text-[11px] text-[#49372C]/70 font-medium">Tổng mục đã đồng bộ</p>
+          <p className="font-display text-2xl font-bold text-[#315B48] tabular-nums">
+            {syncOverviewStats.syncedCount}
+          </p>
+          <p className="text-[11px] text-[#49372C]/65">Đã lưu idempotency trên Firestore</p>
+        </div>
+
+        <div
+          className={`rounded-2xl border p-4 space-y-1 ${
+            syncOverviewStats.failedCount > 0
+              ? 'bg-[#8C1D2B]/8 border-[#8C1D2B]/40'
+              : 'bg-[#FFFBF2] border-[#CFA75B]/45'
+          }`}
+        >
+          <p className="text-[11px] text-[#49372C]/70 font-medium">Mục đồng bộ thất bại</p>
+          <p
+            className={`font-display text-2xl font-bold tabular-nums ${
+              syncOverviewStats.failedCount > 0 ? 'text-[#8C1D2B]' : 'text-[#49372C]'
+            }`}
+          >
+            {syncOverviewStats.failedCount}
+          </p>
+          <p className="text-[11px] text-[#49372C]/65">
+            {syncOverviewStats.failedCount > 0 ? 'Sẽ tự thử lại khi chạy đồng bộ' : 'Không có lỗi tồn đọng'}
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 space-y-1">
+          <p className="text-[11px] text-[#49372C]/70 font-medium">Đồng bộ gần nhất</p>
+          <p className="text-sm font-bold text-[#49372C] pt-1">
+            {syncOverviewStats.latestSyncTimeLabel}
+          </p>
+          <p className="text-[11px] text-[#49372C]/65">
+            {syncOverviewStats.latestSyncTriggerLabel || 'Chưa phát sinh lượt đồng bộ'}
+          </p>
+        </div>
+      </div>
+
+      {syncOverviewStats.failedRecords.length > 0 && (
+        <div className="rounded-2xl bg-[#8C1D2B]/8 border border-[#8C1D2B]/35 p-4 space-y-1.5 text-xs text-[#8C1D2B]">
+          <p className="font-bold">Chi tiết một số mục đang ở trạng thái thất bại:</p>
+          {syncOverviewStats.failedRecords.map((rec) => (
+            <p key={rec.syncKey} className="font-mono text-[11px] truncate">
+              {rec.syncKey}: {rec.lastError || 'Lỗi kết nối GA4 MP'}
+            </p>
+          ))}
+        </div>
+      )}
 
       {serverStatus && !serverStatus.secretConfigured && (
         <div className="rounded-2xl bg-[#FFFBF2] border border-[#C9A227]/75 p-4 flex items-start gap-3">
@@ -604,47 +692,113 @@ export function AdminGa4SyncTab({
         )}
       </div>
 
-      {/* GA4 Custom Dimensions & Metrics Reference */}
-      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-4">
+      {/* GA4 Custom Dimensions & Metrics + 5 Explorations Reference */}
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-5">
         <div>
           <h3 className="font-display text-lg font-bold text-[#49372C]">
-            Cấu hình Custom Definitions trên Google Analytics 4 Admin
+            Cấu hình Custom Definitions &amp; 5 GA4 Explorations
           </h3>
           <p className="text-xs text-[#49372C]/75 mt-0.5 leading-relaxed">
-            Để xem trực quan các chỉ số <code className="font-mono">fb_*</code> trong Explorations
-            của GA4, đăng ký các tham số sau tại{' '}
-            <strong>GA4 Admin → Data display → Custom definitions</strong>.
+            Đăng ký các tham số phi PII dưới đây tại{' '}
+            <strong>GA4 Admin → Data display → Custom definitions</strong> (phạm vi Event). Dữ liệu
+            chỉ đổ vào Custom Dimensions mới kể từ thời điểm tạo định nghĩa (24–48 giờ để hiển thị
+            trong Explorations); không gửi lại dữ liệu lịch sử đã đồng bộ.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-4 space-y-2">
-            <p className="font-bold text-[#49372C]">Custom Dimensions (Event-scoped)</p>
+            <p className="font-bold text-[#49372C]">Custom Dimensions (Event-scoped · Non-PII)</p>
             <p className="font-mono text-[11px] text-[#49372C]/85 leading-relaxed">
-              fb_entity_type, fb_data_date, fb_is_historical, fb_timeframe, fb_is_new_visitor,
-              fb_device, fb_last_path, fb_sync_seq, fb_snap_visitors_str, fb_snap_new_str,
-              fb_snap_ret_str, fb_snap_sessions_str
+              fb_entity_type, fb_data_date, fb_is_historical, fb_is_new_visitor, fb_device,
+              fb_last_path, fb_event_name, fb_event_label, fb_combo_line, fb_order_status,
+              fb_timeframe, fb_sync_seq, fb_snap_visitors_str, fb_snap_new_str, fb_snap_ret_str,
+              fb_snap_sessions_str
+            </p>
+            <p className="text-[11px] text-[#49372C]/70">
+              Không đăng ký <code className="font-mono">fb_visitor_id</code>,{' '}
+              <code className="font-mono">fb_session_id</code>,{' '}
+              <code className="font-mono">fb_event_id</code>,{' '}
+              <code className="font-mono">fb_order_code</code> hay mã QR để tránh giới hạn quota &amp;
+              rủi ro PII/high-cardinality.
             </p>
           </div>
           <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-4 space-y-2">
             <p className="font-bold text-[#49372C]">Custom Metrics (chỉ dành cho Delta events)</p>
             <p className="font-mono text-[11px] text-[#49372C]/85 leading-relaxed">
-              fb_session_delta, fb_active_sec_delta, fb_pages_delta, fb_visitors_delta,
-              fb_new_users_delta, fb_returning_users_delta, fb_sessions_delta, fb_order_total
+              fb_session_delta, fb_active_sec_delta, fb_pages_delta, fb_event_count_delta,
+              fb_order_total, fb_order_delta, fb_items_count, fb_visitors_delta, fb_new_users_delta,
+              fb_returning_users_delta, fb_sessions_delta
+            </p>
+            <p className="text-[11px] text-[#49372C]/70">
+              <code className="font-mono">fb_order_total</code> chọn Unit: Currency (VND); các chỉ
+              số còn lại chọn Unit: Standard.
             </p>
           </div>
         </div>
 
         <div className="rounded-xl bg-[#8E292E]/8 border border-[#8E292E]/30 px-4 py-3 text-xs text-[#8E292E]">
           <strong>Quy tắc chống cộng dồn sai snapshot:</strong> Chỉ tạo Custom Metrics cho các
-          trường kết thúc bằng <code className="font-mono">*_delta</code> hoặc{' '}
-          <code className="font-mono">fb_order_total</code>.{' '}
+          trường Delta &amp; đơn hàng.{' '}
           <strong>
-            KHÔNG tạo Custom Metric cho <code className="font-mono">fb_period_snapshot</code> và KHÔNG
-            SUM các snapshot lặp lại
+            KHÔNG tạo Custom Metric cho <code className="font-mono">fb_period_snapshot</code> hay{' '}
+            <code className="font-mono">fb_session_total_sec</code>
           </strong>{' '}
-          — các giá trị snapshot (<code className="font-mono">fb_snap_*_str</code>) được giữ ở dạng
-          chuỗi + <code className="font-mono">fb_sync_seq</code> để lọc bản mới nhất.
+          — snapshot tổng hợp (<code className="font-mono">fb_snap_*_str</code>) giữ ở dạng text +{' '}
+          <code className="font-mono">fb_sync_seq</code> để lọc bản mới nhất.
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 text-[11px]">
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3 space-y-1">
+            <p className="font-bold text-[#8E292E]">1. Người dùng &amp; Phiên</p>
+            <p className="text-[#49372C]/80">
+              Filter: <code className="font-mono">fb_daily_delta</code> · Rows:{' '}
+              <code className="font-mono">fb_data_date</code> · Values:{' '}
+              <code className="font-mono">fb_visitors_delta</code>,{' '}
+              <code className="font-mono">fb_new_users_delta</code>,{' '}
+              <code className="font-mono">fb_sessions_delta</code>.
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3 space-y-1">
+            <p className="font-bold text-[#8E292E]">2. Thời gian hoạt động</p>
+            <p className="text-[#49372C]/80">
+              Filter: <code className="font-mono">fb_session_tracked</code> · Rows:{' '}
+              <code className="font-mono">fb_device</code>,{' '}
+              <code className="font-mono">fb_last_path</code> · Values:{' '}
+              <code className="font-mono">fb_session_delta</code>,{' '}
+              <code className="font-mono">fb_active_sec_delta</code>,{' '}
+              <code className="font-mono">fb_pages_delta</code>.
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3 space-y-1">
+            <p className="font-bold text-[#8E292E]">3. Marketing &amp; Combo</p>
+            <p className="text-[#49372C]/80">
+              Filter: <code className="font-mono">fb_marketing_event</code> · Rows:{' '}
+              <code className="font-mono">fb_combo_line</code>,{' '}
+              <code className="font-mono">fb_event_label</code> · Cols:{' '}
+              <code className="font-mono">fb_event_name</code> · Values:{' '}
+              <code className="font-mono">fb_event_count_delta</code>.
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3 space-y-1">
+            <p className="font-bold text-[#8E292E]">4. Bán hàng COD</p>
+            <p className="text-[#49372C]/80">
+              Filter: <code className="font-mono">fb_order_cod</code> · Rows:{' '}
+              <code className="font-mono">fb_data_date</code>,{' '}
+              <code className="font-mono">fb_order_status</code> · Values:{' '}
+              <code className="font-mono">fb_order_delta</code>,{' '}
+              <code className="font-mono">fb_order_total</code>,{' '}
+              <code className="font-mono">fb_items_count</code>.
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3 space-y-1">
+            <p className="font-bold text-[#8E292E]">5. Trải nghiệm Tết &amp; QR</p>
+            <p className="text-[#49372C]/80">
+              Filter: <code className="font-mono">fb_marketing_event</code> + event cây đào/thư
+              pháp/xin quẻ/QR · Rows: <code className="font-mono">fb_event_name</code>,{' '}
+              <code className="font-mono">fb_event_label</code>.
+            </p>
+          </div>
         </div>
       </div>
     </div>

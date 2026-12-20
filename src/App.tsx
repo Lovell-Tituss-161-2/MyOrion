@@ -359,6 +359,43 @@ function AppContent() {
     setEnvelopeAnchors(anchors);
   }, []);
 
+  const handleProductSaved = useCallback((saved: Product) => {
+    setProducts((prev) => {
+      const idx = prev.findIndex((item) => item.id === saved.id);
+      if (idx === -1) return [...prev, saved];
+      const next = [...prev];
+      next[idx] = saved;
+      return next;
+    });
+    setDetailSelection((prev) =>
+      prev && prev.type === 'product' && prev.item.id === saved.id
+        ? { type: 'product', item: saved }
+        : prev
+    );
+  }, []);
+
+  const handleProductDeleted = useCallback((productId: string) => {
+    setProducts((prev) => prev.filter((item) => item.id !== productId));
+    setDetailSelection((prev) =>
+      prev && prev.type === 'product' && prev.item.id === productId ? null : prev
+    );
+  }, []);
+
+  const handleComboSaved = useCallback((saved: Combo) => {
+    setCombos((prev) => {
+      const idx = prev.findIndex((item) => item.id === saved.id);
+      if (idx === -1) return [...prev, saved];
+      const next = [...prev];
+      next[idx] = saved;
+      return next;
+    });
+    setDetailSelection((prev) =>
+      prev && prev.type === 'combo' && prev.item.id === saved.id
+        ? { type: 'combo', item: saved }
+        : prev
+    );
+  }, []);
+
   // Persist guest favorites locally until signed in
   useEffect(() => {
     try {
@@ -1152,6 +1189,9 @@ function AppContent() {
             fortuneItems={fortuneItems}
             settings={settings}
             onRefreshData={loadCatalogData}
+            onProductSaved={handleProductSaved}
+            onProductDeleted={handleProductDeleted}
+            onComboSaved={handleComboSaved}
             onOpenPersonalHub={() => navigate('account', 'orders')}
           />
         )}

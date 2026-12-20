@@ -76,7 +76,7 @@ export async function syncGaClientIdentityLink(): Promise<void> {
 
 export async function bossFetchGa4SyncStates(): Promise<Map<string, Ga4SyncStateRecord>> {
   try {
-    const snap = await getDocs(query(collection(db, 'ga4SyncState'), limit(1000)));
+    const snap = await getDocs(query(collection(db, 'ga4SyncState'), limit(2000)));
     const map = new Map<string, Ga4SyncStateRecord>();
     for (const d of snap.docs) {
       const data = d.data() as Ga4SyncStateRecord;
@@ -203,14 +203,21 @@ export function buildPlanFromBossDashboardData(params: {
 }
 
 export async function runGa4DebugValidation(
-  sampleItem?: Ga4SyncPayloadItem
+  sampleOrSamples?: Ga4SyncPayloadItem | Ga4SyncPayloadItem[]
 ): Promise<Ga4SyncExecutionResult> {
+  const sampleItems = Array.isArray(sampleOrSamples)
+    ? sampleOrSamples
+    : sampleOrSamples
+      ? [sampleOrSamples]
+      : undefined;
   const res = await fetchWithBossAuth('/api/ga4-sync/debug', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ sampleItem }),
+    body: JSON.stringify({
+      ...(sampleItems ? { sampleItems, sampleItem: sampleItems[0] } : {}),
+    }),
   });
   const data = (await res.json().catch(() => ({}))) as Ga4SyncExecutionResult & { error?: string };
   if (!res.ok && !data.logId) {
@@ -219,21 +226,77 @@ export async function runGa4DebugValidation(
   return data;
 }
 
+const MAX_ITEMS_PER_EXECUTE_CHUNK = 400;
+
 export async function executeGa4SyncBatch(params: {
   triggerMode: Exclude<Ga4SyncTriggerMode, 'debug_check'>;
   items: Ga4SyncPayloadItem[];
   clientSkippedDuplicates: number;
 }): Promise<Ga4SyncExecutionResult> {
-  const res = await fetchWithBossAuth('/api/ga4-sync/execute', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(params),
-  });
-  const data = (await res.json().catch(() => ({}))) as Ga4SyncExecutionResult & { error?: string };
-  if (!res.ok && !data.logId) {
-    throw new Error(data.errorDetails || data.error || 'Đồng bộ GA4 thất bại.');
+  const chunks: Ga4SyncPayloadItem[][] = [];
+  if (params.items.length === 0) {
+    chunks.push([]);
+  } else {
+    for (let i = 0; i < params.items.length; i += MAX_ITEMS_PER_EXECUTE_CHUNK) {
+      chunks.push(params.items.slice(i, i + MAX_ITEMS_PER_EXECUTE_CHUNK));
+    }
   }
-  return data;
+
+  let totalAttempted = 0;
+  let sentCount = 0;
+  let skippedDuplicateCount = 0;
+  let failedCount = 0;
+  let retryCount = 0;
+  let persistedIdempotency = true;
+  let lastLogId = '';
+  const errorNotes: string[] = [];
+
+  for (let idx = 0; idx < chunks.length; idx += 1) {
+    const chunk = chunks[idx];
+    const res = await fetchWithBossAuth('/api/ga4-sync/execute', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        triggerMode: params.triggerMode,
+        items: chunk,
+        clientSkippedDuplicates: idx === 0 ? params.clientSkippedDuplicates : 0,
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as Ga4SyncExecutionResult & { error?: string };
+    if (!res.ok && !data.logId) {
+      throw new Error(data.errorDetails || data.error || 'Đồng bộ GA4 thất bại.');
+    }
+    lastLogId = data.logId || lastLogId;
+    totalAttempted += data.totalAttempted || 0;
+    sentCount += data.sentCount || 0;
+    skippedDuplicateCount += data.skippedDuplicateCount || 0;
+    failedCount += data.failedCount || 0;
+    retryCount += data.retryCount || 0;
+    persistedIdempotency = persistedIdempotency && Boolean(data.persistedIdempotency);
+    if (data.errorDetails) {
+      errorNotes.push(data.errorDetails);
+    }
+  }
+
+  const status: 'success' | 'partial' | 'failed' =
+    failedCount === 0 && persistedIdempotency
+      ? 'success'
+      : sentCount > 0
+        ? 'partial'
+        : 'failed';
+
+  return {
+    ok: failedCount === 0 && persistedIdempotency,
+    logId: lastLogId,
+    status,
+    totalAttempted,
+    sentCount,
+    skippedDuplicateCount,
+    failedCount,
+    retryCount,
+    persistedIdempotency,
+    ...(errorNotes.length > 0 ? { errorDetails: errorNotes.slice(0, 3).join(' | ').slice(0, 480) } : {}),
+  };
 }

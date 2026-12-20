@@ -75,6 +75,12 @@ import {
   SHORT_TOKEN_PREFIX,
 } from '../utils/logic';
 import { USER_TRACKING_PATH } from '../utils/userTrackingStats';
+import {
+  mergeProductsWithCatalog,
+  normalizeProductImageState,
+  stripUndefinedFields,
+  validateDirectImageUrl,
+} from '../utils/imageUpload';
 
 const SESSION_KEY = 'orion_tet_2027_session_id';
 
@@ -120,14 +126,11 @@ export async function fetchProducts(): Promise<Product[]> {
     if (snap.empty) {
       return REAL_PRODUCT_CATALOG;
     }
-    const docs = snap.docs.map((d) => d.data() as Product);
-    const hasVerifiedCatalog =
-      docs.some((p) => p.category === 'thuc-uong') &&
-      docs.every((p) => Boolean((p.image || p.imageStatus) && p.priceVerifiedDate));
-    if (!hasVerifiedCatalog) {
-      return REAL_PRODUCT_CATALOG;
-    }
-    return docs;
+    const docs = snap.docs.map((d) => ({
+      ...(d.data() as Product),
+      id: (d.data() as Product).id || d.id,
+    }));
+    return mergeProductsWithCatalog(docs, REAL_PRODUCT_CATALOG);
   } catch (error) {
     console.warn('Fallback to local REAL_PRODUCT_CATALOG:', error);
     return REAL_PRODUCT_CATALOG;
@@ -767,23 +770,28 @@ export async function adminSyncSeedData(actorEmail?: string): Promise<void> {
 export async function adminSaveCombo(
   combo: Combo,
   actor?: { email: string; role: AdminRole }
-): Promise<void> {
+): Promise<Combo> {
+  const cleanCombo = stripUndefinedFields({
+    ...combo,
+    image: combo.image.trim().slice(0, 800),
+  });
   try {
-    await setDoc(doc(db, 'combos', combo.id), {
-      ...combo,
+    await setDoc(doc(db, 'combos', cleanCombo.id), {
+      ...cleanCombo,
       updatedAt: serverTimestamp(),
     });
     if (actor) {
       await writeAuditLog({
         actorEmail: actor.email,
         actorRole: actor.role,
-        action: `Cập nhật combo "${combo.name}" (${combo.price.toLocaleString('vi-VN')} VNĐ)`,
+        action: `Cập nhật combo "${cleanCombo.name}" (${cleanCombo.price.toLocaleString('vi-VN')} VNĐ)`,
         targetType: 'combo',
-        targetId: combo.id,
+        targetId: cleanCombo.id,
       });
     }
+    return cleanCombo;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `combos/${combo.id}`);
+    handleFirestoreError(error, OperationType.WRITE, `combos/${cleanCombo.id}`);
   }
 }
 
@@ -793,20 +801,32 @@ export async function adminUpdateComboPriceOrImage(params: {
   image: string;
   actorEmail: string;
   actorRole: AdminRole;
-}): Promise<void> {
+}): Promise<Combo> {
   const refDoc = doc(db, 'combos', params.combo.id);
   const cleanPrice = Math.max(0, Math.round(params.price));
-  const cleanImage = params.image.trim().slice(0, 800);
+  const rawImage = params.image.trim();
+  if (!rawImage) {
+    throw new Error('Combo cần có đường dẫn ảnh hợp lệ.');
+  }
+  const checked = validateDirectImageUrl(rawImage);
+  if (!checked.ok) {
+    throw new Error(checked.error);
+  }
+  const cleanImage = checked.url;
+
   try {
     const snap = await getDoc(refDoc);
     if (!snap.exists()) {
       if (params.actorRole === 'boss') {
-        await setDoc(refDoc, {
-          ...params.combo,
-          price: cleanPrice,
-          image: cleanImage,
-          updatedAt: serverTimestamp(),
-        });
+        await setDoc(
+          refDoc,
+          stripUndefinedFields({
+            ...params.combo,
+            price: cleanPrice,
+            image: cleanImage,
+            updatedAt: serverTimestamp(),
+          })
+        );
       } else {
         throw new Error(
           'Combo này chưa được đồng bộ lên Firestore. Vui lòng nhờ Boss bấm "Đồng bộ dữ liệu mẫu" trước.'
@@ -826,7 +846,7 @@ export async function adminUpdateComboPriceOrImage(params: {
       );
     }
     if (cleanImage !== params.combo.image) {
-      changes.push('cập nhật ảnh WebP');
+      changes.push('cập nhật ảnh');
     }
     await writeAuditLog({
       actorEmail: params.actorEmail,
@@ -835,6 +855,11 @@ export async function adminUpdateComboPriceOrImage(params: {
       targetType: 'combo',
       targetId: params.combo.id,
     });
+    return {
+      ...params.combo,
+      price: cleanPrice,
+      image: cleanImage,
+    };
   } catch (error) {
     if (error instanceof Error && error.message.includes('chưa được đồng bộ')) throw error;
     handleFirestoreError(error, OperationType.UPDATE, `combos/${params.combo.id}`);
@@ -845,23 +870,43 @@ export async function adminSaveProduct(
   product: Product,
   actor?: { email: string; role: AdminRole },
   isCreate = false
-): Promise<void> {
-  try {
-    await setDoc(doc(db, 'products', product.id), {
+): Promise<Product> {
+  const rawImage = product.image?.trim() || '';
+  if (rawImage) {
+    const checked = validateDirectImageUrl(rawImage);
+    if (!checked.ok) {
+      throw new Error(checked.error);
+    }
+  }
+  const cleanImage = rawImage ? (validateDirectImageUrl(rawImage) as { ok: true; url: string }).url : '';
+  const normalizedProduct = stripUndefinedFields(
+    normalizeProductImageState({
       ...product,
+      image: cleanImage,
+      imageStatus: cleanImage ? ('verified' as const) : ('missing_real_image' as const),
+      imageNote: cleanImage
+        ? 'Đã cập nhật ảnh sản phẩm chính thức'
+        : 'Thiếu ảnh thật – chờ bổ sung',
+    })
+  );
+
+  try {
+    await setDoc(doc(db, 'products', normalizedProduct.id), {
+      ...normalizedProduct,
       updatedAt: serverTimestamp(),
     });
     if (actor) {
       await writeAuditLog({
         actorEmail: actor.email,
         actorRole: actor.role,
-        action: `${isCreate ? 'Thêm sản phẩm mới' : 'Cập nhật sản phẩm'} "${product.name}" (${product.price.toLocaleString('vi-VN')} VNĐ)`,
+        action: `${isCreate ? 'Thêm sản phẩm mới' : 'Cập nhật sản phẩm'} "${normalizedProduct.name}" (${normalizedProduct.price.toLocaleString('vi-VN')} VNĐ)`,
         targetType: 'product',
-        targetId: product.id,
+        targetId: normalizedProduct.id,
       });
     }
+    return normalizedProduct;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `products/${product.id}`);
+    handleFirestoreError(error, OperationType.WRITE, `products/${normalizedProduct.id}`);
   }
 }
 
@@ -871,10 +916,19 @@ export async function adminUpdateProductPriceOrImage(params: {
   image?: string;
   actorEmail: string;
   actorRole: AdminRole;
-}): Promise<void> {
+}): Promise<Product> {
   const refDoc = doc(db, 'products', params.product.id);
   const cleanPrice = Math.max(0, Math.round(params.price));
-  const cleanImage = params.image?.trim().slice(0, 800) || '';
+  const rawImage = params.image?.trim() || '';
+  let cleanImage = '';
+  if (rawImage) {
+    const checked = validateDirectImageUrl(rawImage);
+    if (!checked.ok) {
+      throw new Error(checked.error);
+    }
+    cleanImage = checked.url;
+  }
+
   const imageFields = cleanImage
     ? {
         image: cleanImage,
@@ -891,12 +945,15 @@ export async function adminUpdateProductPriceOrImage(params: {
     const snap = await getDoc(refDoc);
     if (!snap.exists()) {
       if (params.actorRole === 'boss') {
-        await setDoc(refDoc, {
-          ...params.product,
-          price: cleanPrice,
-          ...imageFields,
-          updatedAt: serverTimestamp(),
-        });
+        await setDoc(
+          refDoc,
+          stripUndefinedFields({
+            ...params.product,
+            price: cleanPrice,
+            ...imageFields,
+            updatedAt: serverTimestamp(),
+          })
+        );
       } else {
         throw new Error(
           'Sản phẩm này chưa được đồng bộ lên Firestore. Vui lòng nhờ Boss bấm "Đồng bộ dữ liệu mẫu" trước.'
@@ -925,6 +982,12 @@ export async function adminUpdateProductPriceOrImage(params: {
       action: `Chỉnh sửa "${params.product.name}" (${changes.join(', ') || 'lưu giá & ảnh'})`,
       targetType: 'product',
       targetId: params.product.id,
+    });
+
+    return normalizeProductImageState({
+      ...params.product,
+      price: cleanPrice,
+      ...imageFields,
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes('chưa được đồng bộ')) throw error;

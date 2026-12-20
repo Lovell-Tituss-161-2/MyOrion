@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sendEmailVerification, signOut, type User } from 'firebase/auth';
 import {
   Activity,
@@ -11,6 +11,7 @@ import {
   ExternalLink,
   History,
   ImageOff,
+  Loader2,
   LogOut,
   MailCheck,
   Package,
@@ -107,6 +108,9 @@ interface AdminDashboardViewProps {
   fortuneItems: FortuneContentItem[];
   settings: CampaignSettings;
   onRefreshData: () => Promise<void>;
+  onProductSaved?: (saved: Product) => void;
+  onProductDeleted?: (productId: string) => void;
+  onComboSaved?: (saved: Combo) => void;
   onOpenPersonalHub?: () => void;
 }
 
@@ -142,6 +146,123 @@ function formatDateTime(ts: unknown): string {
   });
 }
 
+function AdminProductListRow({
+  product,
+  isBoss,
+  onQuickEdit,
+  onFullEdit,
+  onDelete,
+}: {
+  product: Product;
+  isBoss: boolean;
+  onQuickEdit: () => void;
+  onFullEdit: () => void;
+  onDelete: () => void;
+}) {
+  const cleanUrl = product.image?.trim() || '';
+  const [imgStatus, setImgStatus] = useState<'loading' | 'loaded' | 'error'>(
+    cleanUrl ? 'loading' : 'loaded'
+  );
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (!cleanUrl) {
+      setImgStatus('loaded');
+      return;
+    }
+    const imgEl = imgRef.current;
+    if (imgEl && imgEl.complete) {
+      setImgStatus(imgEl.naturalWidth > 0 ? 'loaded' : 'error');
+    } else {
+      setImgStatus('loading');
+    }
+  }, [cleanUrl]);
+
+  return (
+    <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="relative w-14 h-14 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/45 overflow-hidden shrink-0 flex items-center justify-center">
+          {cleanUrl && imgStatus !== 'error' ? (
+            <>
+              <img
+                ref={imgRef}
+                src={cleanUrl}
+                alt={product.name}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onLoad={() => setImgStatus('loaded')}
+                onError={() => setImgStatus('error')}
+                className={`w-full h-full object-cover transition-opacity duration-200 ${
+                  imgStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+              {imgStatus === 'loading' && (
+                <Loader2 className="w-4 h-4 text-[#8E292E] animate-spin absolute" />
+              )}
+            </>
+          ) : (
+            <ImageOff
+              className={`w-4 h-4 ${
+                cleanUrl ? 'text-[#9A5B13]' : 'text-[#8E292E]/55'
+              }`}
+            />
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="text-[11px] text-[#49372C]/70">
+            {CATEGORY_LABELS[product.category]} · {product.brandLine}
+            {!cleanUrl ? (
+              <span className="ml-2 text-[#9A5B13] font-medium">· Thiếu ảnh thật</span>
+            ) : imgStatus === 'error' ? (
+              <span className="ml-2 text-[#8C1D2B] font-medium">
+                · Đã có URL nhưng không tải được ảnh
+              </span>
+            ) : imgStatus === 'loading' ? (
+              <span className="ml-2 text-[#49372C]/65 font-medium">· Đang tải ảnh...</span>
+            ) : null}
+          </p>
+          <p className="font-semibold text-sm text-[#49372C] truncate">{product.name}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <span className="text-sm font-bold text-[#8E292E] tabular-nums mr-1">
+          {formatVND(product.price)}
+        </span>
+        <button
+          type="button"
+          onClick={onQuickEdit}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F8EFDF] border border-[#CFA75B]/60 text-xs font-semibold text-[#49372C] hover:border-[#8E292E] cursor-pointer"
+        >
+          <Pencil className="w-3 h-3" />
+          <span>Sửa giá &amp; ảnh</span>
+        </button>
+
+        {isBoss && (
+          <>
+            <button
+              type="button"
+              onClick={onFullEdit}
+              className="px-3 py-1.5 rounded-lg bg-[#315B48]/10 border border-[#315B48]/30 text-xs font-semibold text-[#315B48] hover:bg-[#315B48] hover:text-[#FFFBF2] cursor-pointer"
+            >
+              Sửa đầy đủ
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label={`Xóa ${product.name}`}
+              className="p-2 rounded-lg text-[#49372C]/65 hover:text-[#8E292E] hover:bg-[#8E292E]/8 cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function AdminDashboardView({
   user,
   combos,
@@ -150,6 +271,9 @@ export function AdminDashboardView({
   fortuneItems,
   settings,
   onRefreshData,
+  onProductSaved,
+  onProductDeleted,
+  onComboSaved,
   onOpenPersonalHub,
 }: AdminDashboardViewProps) {
   const [role, setRole] = useState<AdminRole | null>(null);
@@ -232,6 +356,10 @@ export function AdminDashboardView({
     | { kind: 'product'; product: Product; price: string; image: string }
     | null
   >(null);
+  const [quickImageUrlError, setQuickImageUrlError] = useState<string | null>(null);
+  const [fullComboUrlError, setFullComboUrlError] = useState<string | null>(null);
+  const [fullProductUrlError, setFullProductUrlError] = useState<string | null>(null);
+  const [newProductUrlError, setNewProductUrlError] = useState<string | null>(null);
 
   // Editable settings form
   const [settingsDraft, setSettingsDraft] = useState<CampaignSettings>(settings);
@@ -514,6 +642,10 @@ export function AdminDashboardView({
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProdName.trim() || !newProdBrand.trim() || !newProdDesc.trim()) return;
+    if (newProductUrlError) {
+      notifyError(new Error(newProductUrlError), 'Đường dẫn ảnh không hợp lệ.');
+      return;
+    }
     setBusy(true);
     try {
       const slug = newProdName
@@ -525,7 +657,7 @@ export function AdminDashboardView({
         .slice(0, 60);
       const id = `${slug || 'sp'}-${Date.now().toString().slice(-5)}`;
       const cleanImg = newProdImage.trim();
-      await adminSaveProduct(
+      const saved = await adminSaveProduct(
         {
           id,
           slug: id,
@@ -533,7 +665,7 @@ export function AdminDashboardView({
           brandLine: newProdBrand.trim(),
           category: newProdCat,
           price: Math.max(0, Number(newProdPrice) || 0),
-          weight: newProdWeight.trim() || undefined,
+          ...(newProdWeight.trim() ? { weight: newProdWeight.trim() } : {}),
           description: newProdDesc.trim(),
           image: cleanImg,
           imageStatus: cleanImg ? 'verified' : 'missing_real_image',
@@ -546,14 +678,18 @@ export function AdminDashboardView({
         { email: actorEmail, role: 'boss' },
         true
       );
+      if (onProductSaved) {
+        onProductSaved(saved);
+      } else {
+        await onRefreshData();
+      }
       setNewProdName('');
       setNewProdBrand('');
       setNewProdWeight('');
       setNewProdDesc('');
       setNewProdImage('');
+      setNewProductUrlError(null);
       setShowAddProductForm(false);
-      await onRefreshData();
-      await loadBossData();
       notifySuccess('Đã thêm sản phẩm mới vào danh mục.');
     } catch (err) {
       notifyError(err, 'Lỗi thêm sản phẩm.');
@@ -565,13 +701,21 @@ export function AdminDashboardView({
   const handleSaveComboFull = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingComboFull) return;
+    if (fullComboUrlError) {
+      notifyError(new Error(fullComboUrlError), 'Đường dẫn ảnh combo không hợp lệ.');
+      return;
+    }
     setBusy(true);
     try {
-      await adminSaveCombo(editingComboFull, { email: actorEmail, role: 'boss' });
-      await onRefreshData();
-      await loadBossData();
+      const saved = await adminSaveCombo(editingComboFull, { email: actorEmail, role: 'boss' });
+      if (onComboSaved) {
+        onComboSaved(saved);
+      } else {
+        await onRefreshData();
+      }
       setEditingComboFull(null);
-      notifySuccess(`Đã lưu thay đổi cho ${editingComboFull.name}.`);
+      setFullComboUrlError(null);
+      notifySuccess(`Đã lưu thay đổi cho ${saved.name}.`);
     } catch (err) {
       notifyError(err, 'Lỗi lưu combo.');
     } finally {
@@ -582,10 +726,14 @@ export function AdminDashboardView({
   const handleSaveProductFull = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProductFull) return;
+    if (fullProductUrlError) {
+      notifyError(new Error(fullProductUrlError), 'Đường dẫn ảnh sản phẩm không hợp lệ.');
+      return;
+    }
     setBusy(true);
     try {
       const cleanImg = editingProductFull.image?.trim() || '';
-      await adminSaveProduct(
+      const saved = await adminSaveProduct(
         {
           ...editingProductFull,
           image: cleanImg,
@@ -597,10 +745,14 @@ export function AdminDashboardView({
         { email: actorEmail, role: 'boss' },
         false
       );
-      await onRefreshData();
-      await loadBossData();
+      if (onProductSaved) {
+        onProductSaved(saved);
+      } else {
+        await onRefreshData();
+      }
       setEditingProductFull(null);
-      notifySuccess(`Đã cập nhật ${editingProductFull.name}.`);
+      setFullProductUrlError(null);
+      notifySuccess(`Đã cập nhật ${saved.name}.`);
     } catch (err) {
       notifyError(err, 'Lỗi lưu sản phẩm.');
     } finally {
@@ -611,36 +763,48 @@ export function AdminDashboardView({
   const handleSaveQuickPriceAndImage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickEditTarget || !role) return;
+    if (quickImageUrlError) {
+      notifyError(new Error(quickImageUrlError), 'Đường dẫn ảnh không hợp lệ.');
+      return;
+    }
     setBusy(true);
     try {
       const numericPrice = Math.max(0, Number(quickEditTarget.price) || 0);
+      let targetName = '';
       if (quickEditTarget.kind === 'combo') {
-        await adminUpdateComboPriceOrImage({
+        const savedCombo = await adminUpdateComboPriceOrImage({
           combo: quickEditTarget.combo,
           price: numericPrice,
           image: quickEditTarget.image,
           actorEmail,
           actorRole: role,
         });
+        targetName = savedCombo.name;
+        if (onComboSaved) {
+          onComboSaved(savedCombo);
+        } else {
+          await onRefreshData();
+        }
       } else {
-        await adminUpdateProductPriceOrImage({
+        const savedProduct = await adminUpdateProductPriceOrImage({
           product: quickEditTarget.product,
           price: numericPrice,
           image: quickEditTarget.image,
           actorEmail,
           actorRole: role,
         });
+        targetName = savedProduct.name;
+        if (onProductSaved) {
+          onProductSaved(savedProduct);
+        } else {
+          await onRefreshData();
+        }
       }
-      await onRefreshData();
-      if (role === 'boss') await loadBossData();
-      const targetName =
-        quickEditTarget.kind === 'combo'
-          ? quickEditTarget.combo.name
-          : quickEditTarget.product.name;
       setQuickEditTarget(null);
-      notifySuccess(`Đã lưu giá & ảnh cho "${targetName}".`);
+      setQuickImageUrlError(null);
+      notifySuccess(`Đã lưu giá & ảnh vào Firestore cho "${targetName}".`);
     } catch (err) {
-      notifyError(err, 'Không thể lưu giá & ảnh.');
+      notifyError(err, 'Không thể lưu giá & ảnh lên Firestore.');
     } finally {
       setBusy(false);
     }
@@ -654,8 +818,11 @@ export function AdminDashboardView({
         role: 'boss',
         productName: product.name,
       });
-      await onRefreshData();
-      await loadBossData();
+      if (onProductDeleted) {
+        onProductDeleted(product.id);
+      } else {
+        await onRefreshData();
+      }
       notifySuccess(`Đã xóa sản phẩm "${product.name}".`);
     } catch (err) {
       notifyError(err, 'Lỗi xóa sản phẩm.');
@@ -1599,13 +1766,15 @@ export function AdminDashboardView({
                     }
                     currentImage={quickEditTarget.image}
                     onImageUploaded={(url) =>
-                      setQuickEditTarget({ ...quickEditTarget, image: url })
+                      setQuickEditTarget((prev) => (prev ? { ...prev, image: url } : null))
                     }
                     onClearImage={
                       quickEditTarget.kind === 'product'
-                        ? () => setQuickEditTarget({ ...quickEditTarget, image: '' })
+                        ? () =>
+                            setQuickEditTarget((prev) => (prev ? { ...prev, image: '' } : null))
                         : undefined
                     }
+                    onPendingUrlError={setQuickImageUrlError}
                   />
                 </div>
               </div>
@@ -1672,8 +1841,9 @@ export function AdminDashboardView({
                 itemId={editingComboFull.id}
                 currentImage={editingComboFull.image}
                 onImageUploaded={(url) =>
-                  setEditingComboFull({ ...editingComboFull, image: url })
+                  setEditingComboFull((prev) => (prev ? { ...prev, image: url } : null))
                 }
+                onPendingUrlError={setFullComboUrlError}
               />
               <div>
                 <label className="block text-xs font-semibold mb-1">Ý nghĩa ngắn</label>
@@ -1788,9 +1958,12 @@ export function AdminDashboardView({
                 itemId={editingProductFull.id}
                 currentImage={editingProductFull.image}
                 onImageUploaded={(url) =>
-                  setEditingProductFull({ ...editingProductFull, image: url })
+                  setEditingProductFull((prev) => (prev ? { ...prev, image: url } : null))
                 }
-                onClearImage={() => setEditingProductFull({ ...editingProductFull, image: '' })}
+                onClearImage={() =>
+                  setEditingProductFull((prev) => (prev ? { ...prev, image: '' } : null))
+                }
+                onPendingUrlError={setFullProductUrlError}
               />
               <div>
                 <label className="block text-xs font-semibold mb-1">Mô tả sản phẩm</label>
@@ -1940,6 +2113,7 @@ export function AdminDashboardView({
                   currentImage={newProdImage}
                   onImageUploaded={(url) => setNewProdImage(url)}
                   onClearImage={() => setNewProdImage('')}
+                  onPendingUrlError={setNewProductUrlError}
                 />
                 <button
                   type="submit"
@@ -2032,83 +2206,29 @@ export function AdminDashboardView({
               </h2>
               <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 divide-y divide-[#CFA75B]/30">
                 {filteredProducts.map((p) => (
-                  <div
+                  <AdminProductListRow
                     key={p.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-14 h-14 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/45 overflow-hidden shrink-0 flex items-center justify-center">
-                        {p.image ? (
-                          <img
-                            src={p.image}
-                            alt={p.name}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <ImageOff className="w-4 h-4 text-[#8E292E]/55" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[11px] text-[#49372C]/70">
-                          {CATEGORY_LABELS[p.category]} · {p.brandLine}
-                          {!p.image && (
-                            <span className="ml-2 text-[#9A5B13] font-medium">
-                              · Thiếu ảnh thật
-                            </span>
-                          )}
-                        </p>
-                        <p className="font-semibold text-sm text-[#49372C] truncate">{p.name}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <span className="text-sm font-bold text-[#8E292E] tabular-nums mr-1">
-                        {formatVND(p.price)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingComboFull(null);
-                          setEditingProductFull(null);
-                          setQuickEditTarget({
-                            kind: 'product',
-                            product: p,
-                            price: String(p.price),
-                            image: p.image || '',
-                          });
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F8EFDF] border border-[#CFA75B]/60 text-xs font-semibold text-[#49372C] hover:border-[#8E292E] cursor-pointer"
-                      >
-                        <Pencil className="w-3 h-3" />
-                        <span>Sửa giá &amp; ảnh</span>
-                      </button>
-
-                      {isBoss && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setQuickEditTarget(null);
-                              setEditingComboFull(null);
-                              setEditingProductFull(p);
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-[#315B48]/10 border border-[#315B48]/30 text-xs font-semibold text-[#315B48] hover:bg-[#315B48] hover:text-[#FFFBF2] cursor-pointer"
-                          >
-                            Sửa đầy đủ
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProduct(p)}
-                            aria-label={`Xóa ${p.name}`}
-                            className="p-2 rounded-lg text-[#49372C]/65 hover:text-[#8E292E] hover:bg-[#8E292E]/8 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
+                    product={p}
+                    isBoss={isBoss}
+                    onQuickEdit={() => {
+                      setEditingComboFull(null);
+                      setEditingProductFull(null);
+                      setQuickImageUrlError(null);
+                      setQuickEditTarget({
+                        kind: 'product',
+                        product: p,
+                        price: String(p.price),
+                        image: p.image || '',
+                      });
+                    }}
+                    onFullEdit={() => {
+                      setQuickEditTarget(null);
+                      setEditingComboFull(null);
+                      setFullProductUrlError(null);
+                      setEditingProductFull(p);
+                    }}
+                    onDelete={() => handleDeleteProduct(p)}
+                  />
                 ))}
               </div>
             </div>

@@ -274,3 +274,109 @@ test('historical data older than 70h omits timestampMicros and tags fb_is_histor
   assert.equal(recentOrder.event.params.userEmail, undefined);
   assert.equal(recentOrder.event.params.phone, undefined);
 });
+
+test('masks raw QR tokens on create_greeting/share_greeting and derives fb_combo_line for Phuc/Loc/Tho', () => {
+  const nowMs = Date.parse('2026-12-20T15:00:00+07:00');
+  const marketingEvents: AnalyticsEvent[] = [
+    {
+      id: 'evt_create_greet',
+      eventName: 'create_greeting',
+      path: '/gui-loi-chuc',
+      label: 'GIFT-SECRET-998877',
+      createdAt: nowMs - 1000,
+    },
+    {
+      id: 'evt_share_greet',
+      eventName: 'share_greeting',
+      path: '/qua-tang/GIFT-SECRET-998877',
+      label: 'GIFT-SECRET-998877',
+      createdAt: nowMs - 900,
+    },
+    {
+      id: 'evt_combo_phuc',
+      eventName: 'view_combo',
+      path: '/combo/phuc-vien-man',
+      label: 'Phúc Viên Mãn',
+      createdAt: nowMs - 800,
+    },
+    {
+      id: 'evt_combo_loc',
+      eventName: 'scan_gift_qr',
+      path: '/qua-tang/loc',
+      label: 'loc-an-khang',
+      createdAt: nowMs - 700,
+    },
+    {
+      id: 'evt_combo_tho',
+      eventName: 'add_to_cart',
+      path: '/san-pham',
+      label: 'Combo Thọ Trường Xuân',
+      createdAt: nowMs - 600,
+    },
+  ];
+
+  const plan = buildGa4SyncPlan({
+    sessions: [],
+    marketingEvents,
+    orders: [],
+    dailySeries: [],
+    periodSummary: makeSummary({ uniqueVisitors: 0, newUsers: 0, totalSessions: 0 }),
+    syncStates: new Map(),
+    identityLinks: new Map(),
+    includePeriodSnapshot: false,
+    nowMs,
+  });
+
+  const createEvt = plan.items.find((i) => i.syncKey === 'evt_evt_create_greet');
+  const shareEvt = plan.items.find((i) => i.syncKey === 'evt_evt_share_greet');
+  assert.equal(createEvt?.event.params.fb_event_label, 'qr_greeting_card');
+  assert.equal(shareEvt?.event.params.fb_event_label, 'qr_greeting_card');
+  assert.equal(shareEvt?.event.params.fb_last_path, '/qua-tang/[token]');
+
+  const phucEvt = plan.items.find((i) => i.syncKey === 'evt_evt_combo_phuc');
+  const locEvt = plan.items.find((i) => i.syncKey === 'evt_evt_combo_loc');
+  const thoEvt = plan.items.find((i) => i.syncKey === 'evt_evt_combo_tho');
+  assert.equal(phucEvt?.event.params.fb_combo_line, 'phuc');
+  assert.equal(locEvt?.event.params.fb_combo_line, 'loc');
+  assert.equal(thoEvt?.event.params.fb_combo_line, 'tho');
+});
+
+test('327 already-synced historical records produce 0 pending items and 327 skipped duplicates', () => {
+  const nowMs = Date.parse('2026-12-20T16:00:00+07:00');
+  const syncStates = new Map<string, Ga4SyncStateRecord>();
+  const marketingEvents: AnalyticsEvent[] = [];
+
+  for (let i = 1; i <= 327; i += 1) {
+    const id = `hist_evt_${i}`;
+    marketingEvents.push({
+      id,
+      eventName: 'view_combo',
+      path: '/combo/phuc-sum-vay',
+      label: 'Phúc Sum Vầy',
+      createdAt: nowMs - 10 * 3600_000,
+    });
+    syncStates.set(`evt_${id}`, {
+      syncKey: `evt_${id}`,
+      kind: 'marketing_event',
+      status: 'synced',
+      syncSeq: 1,
+      attemptCount: 1,
+    });
+  }
+
+  const plan = buildGa4SyncPlan({
+    sessions: [],
+    marketingEvents,
+    orders: [],
+    dailySeries: [],
+    periodSummary: makeSummary({ uniqueVisitors: 0, newUsers: 0, totalSessions: 0 }),
+    syncStates,
+    identityLinks: new Map(),
+    includePeriodSnapshot: false,
+    nowMs,
+  });
+
+  assert.equal(plan.items.length, 0);
+  assert.equal(plan.skippedDuplicates, 327);
+});
+

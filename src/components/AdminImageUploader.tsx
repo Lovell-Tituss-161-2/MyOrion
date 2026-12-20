@@ -12,6 +12,7 @@ interface AdminImageUploaderProps {
   currentImage?: string;
   onImageUploaded: (downloadUrl: string, stats?: ProcessedImageUpload) => void;
   onClearImage?: () => void;
+  onPendingUrlError?: (error: string | null) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -26,77 +27,104 @@ export function AdminImageUploader({
   currentImage,
   onImageUploaded,
   onClearImage,
+  onPendingUrlError,
 }: AdminImageUploaderProps) {
   const [mode, setMode] = useState<'url' | 'file'>('url');
-  const [externalUrl, setExternalUrl] = useState('');
+  const [externalUrl, setExternalUrl] = useState(() => currentImage?.trim() || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successNote, setSuccessNote] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const lastAppliedUrlRef = useRef<string>('');
+  const previewImgRef = useRef<HTMLImageElement | null>(null);
+  const prevItemIdRef = useRef<string>(itemId);
 
+  // Reset draft input & messages when switching to a different product/combo
   useEffect(() => {
+    if (prevItemIdRef.current !== itemId) {
+      prevItemIdRef.current = itemId;
+      setExternalUrl(currentImage?.trim() || '');
+      setError(null);
+      setSuccessNote(null);
+      setPreviewFailed(false);
+      onPendingUrlError?.(null);
+    }
+  }, [itemId, currentImage, onPendingUrlError]);
+
+  // Keep preview loading/error status accurate whenever currentImage changes
+  useEffect(() => {
+    const clean = currentImage?.trim() || '';
+    if (!clean) {
+      setPreviewLoading(false);
+      setPreviewFailed(false);
+      return;
+    }
     setPreviewFailed(false);
+    const imgEl = previewImgRef.current;
+    if (imgEl && imgEl.complete) {
+      setPreviewLoading(false);
+      if (imgEl.naturalWidth === 0) {
+        setPreviewFailed(true);
+      }
+    } else {
+      setPreviewLoading(true);
+    }
   }, [currentImage]);
 
-  const applyDirectUrl = (rawValue: string, showValidationError = true) => {
+  const applyDirectUrl = (rawValue: string, showEmptyError = true) => {
     const trimmed = rawValue.trim();
     if (!trimmed) {
-      if (showValidationError) {
-        setError('Vui lòng dán đường dẫn URL hình ảnh.');
+      setSuccessNote(null);
+      if (onClearImage) {
+        setError(null);
+        onPendingUrlError?.(null);
+        onClearImage();
+      } else if (showEmptyError) {
+        const msg = 'Vui lòng dán đường dẫn URL hình ảnh.';
+        setError(msg);
+        onPendingUrlError?.(msg);
       }
       return;
     }
 
     const checked = validateDirectImageUrl(trimmed);
     if (!checked.ok) {
-      if (showValidationError) {
-        setError(checked.error);
-        setSuccessNote(null);
-      }
+      setError(checked.error);
+      setSuccessNote(null);
+      onPendingUrlError?.(checked.error);
       return;
     }
 
-    if (checked.url === lastAppliedUrlRef.current && checked.url === currentImage) {
-      return;
-    }
-
-    lastAppliedUrlRef.current = checked.url;
     setError(null);
-    setPreviewFailed(false);
-    onImageUploaded(checked.url);
-    setSuccessNote('Đã áp dụng trực tiếp link ảnh! Bấm Lưu để cập nhật sản phẩm.');
+    onPendingUrlError?.(null);
+    if (checked.url !== (currentImage?.trim() || '')) {
+      setPreviewFailed(false);
+      setPreviewLoading(true);
+      onImageUploaded(checked.url);
+    }
+    setSuccessNote('URL hợp lệ – đang xem trước. Bấm Lưu để ghi vào Firestore.');
   };
 
-  // Auto-apply valid external image URL shortly after user finishes typing/pasting
-  useEffect(() => {
-    if (mode !== 'url' || busy) return;
-    const trimmed = externalUrl.trim();
-    if (!trimmed) return;
-    const checked = validateDirectImageUrl(trimmed);
-    if (!checked.ok) return;
-
-    const timer = window.setTimeout(() => {
-      applyDirectUrl(trimmed, false);
-    }, 350);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [externalUrl, mode, busy]);
+  const handleExternalUrlChange = (nextVal: string) => {
+    setExternalUrl(nextVal);
+    applyDirectUrl(nextVal, false);
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
+    onPendingUrlError?.(null);
     setSuccessNote(null);
     setPreviewFailed(false);
     setBusy(true);
     try {
       const result = await uploadImageFileCompressed(itemId, file);
-      lastAppliedUrlRef.current = result.downloadUrl;
+      setExternalUrl(result.downloadUrl);
       onImageUploaded(result.downloadUrl, result);
       setSuccessNote(
-        `Đã nén ${result.formatLabel} (${result.width}×${result.height}px · ${formatBytes(result.originalBytes)} → ${formatBytes(result.compressedBytes)}) và lưu ảnh.`
+        `Đã nén ${result.formatLabel} (${result.width}×${result.height}px · ${formatBytes(result.originalBytes)} → ${formatBytes(result.compressedBytes)}). Bấm Lưu để hoàn tất.`
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải ảnh từ thiết bị.');
@@ -110,22 +138,22 @@ export function AdminImageUploader({
     const checked = validateDirectImageUrl(externalUrl);
     if (!checked.ok) {
       setError(checked.error);
+      onPendingUrlError?.(checked.error);
       return;
     }
     setError(null);
+    onPendingUrlError?.(null);
     setSuccessNote(null);
     setPreviewFailed(false);
     setBusy(true);
     try {
       const result = await uploadImageUrlCompressed(itemId, checked.url);
-      lastAppliedUrlRef.current = result.downloadUrl;
+      setExternalUrl(result.downloadUrl);
       onImageUploaded(result.downloadUrl, result);
-      setExternalUrl('');
       setSuccessNote(
-        `Đã tải về, nén ${result.formatLabel} (${result.width}×${result.height}px · ${formatBytes(result.originalBytes)} → ${formatBytes(result.compressedBytes)}) và lưu máy chủ.`
+        `Đã tải về, nén ${result.formatLabel} (${result.width}×${result.height}px · ${formatBytes(result.originalBytes)} → ${formatBytes(result.compressedBytes)}). Bấm Lưu để cập nhật.`
       );
     } catch (err) {
-      // Fall back clearly to suggesting direct URL usage
       const detail = err instanceof Error ? err.message : 'Không thể tải ảnh từ URL này.';
       setError(`${detail} Bạn vẫn có thể giữ link gốc trực tiếp nếu ảnh xem trước hiển thị tốt.`);
     } finally {
@@ -133,22 +161,25 @@ export function AdminImageUploader({
     }
   };
 
+  const cleanCurrentImage = currentImage?.trim() || '';
+
   return (
     <div className="rounded-2xl bg-[#F8EFDF] border border-[#CFA75B]/55 p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-[#49372C]">
-          Ảnh sản phẩm (dán link trực tiếp hoặc tải ảnh nén lên máy chủ)
+          Ảnh sản phẩm (ưu tiên dán URL ảnh trực tiếp từ nguồn ngoài)
         </p>
-        {currentImage && onClearImage && (
+        {(cleanCurrentImage || externalUrl) && onClearImage && (
           <button
             type="button"
             disabled={busy}
             onClick={() => {
-              lastAppliedUrlRef.current = '';
               setExternalUrl('');
               setError(null);
+              onPendingUrlError?.(null);
               setSuccessNote(null);
               setPreviewFailed(false);
+              setPreviewLoading(false);
               onClearImage();
             }}
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8E292E] hover:underline cursor-pointer"
@@ -160,21 +191,40 @@ export function AdminImageUploader({
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-        <div className="w-24 h-24 rounded-xl border border-[#CFA75B]/60 bg-[#FFFBF2] overflow-hidden shrink-0 flex items-center justify-center">
-          {currentImage && !previewFailed ? (
-            <img
-              src={currentImage}
-              alt="Xem trước ảnh sản phẩm"
-              referrerPolicy="no-referrer"
-              onError={() => setPreviewFailed(true)}
-              onLoad={() => setPreviewFailed(false)}
-              className="w-full h-full object-cover"
-            />
+        <div className="relative w-24 h-24 rounded-xl border border-[#CFA75B]/60 bg-[#FFFBF2] overflow-hidden shrink-0 flex items-center justify-center">
+          {cleanCurrentImage && !previewFailed ? (
+            <>
+              <img
+                ref={previewImgRef}
+                src={cleanCurrentImage}
+                alt="Xem trước ảnh sản phẩm"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => {
+                  setPreviewLoading(false);
+                  setPreviewFailed(true);
+                }}
+                onLoad={() => {
+                  setPreviewLoading(false);
+                  setPreviewFailed(false);
+                }}
+                className={`w-full h-full object-cover transition-opacity duration-200 ${
+                  previewLoading ? 'opacity-0' : 'opacity-100'
+                }`}
+              />
+              {previewLoading && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-1 bg-[#FFFBF2]">
+                  <Loader2 className="w-4 h-4 text-[#8E292E] animate-spin" />
+                  <p className="mt-1 text-[10px] text-[#49372C]/70">Đang tải...</p>
+                </div>
+              )}
+            </>
           ) : (
             <div className="text-center px-2">
               <ImageOff className="w-5 h-5 text-[#8E292E]/60 mx-auto" />
-              <p className="mt-1 text-[10px] leading-tight text-[#49372C]/65">
-                {previewFailed ? 'Link lỗi / chặn hiển thị' : 'Chưa có ảnh'}
+              <p className="mt-1 text-[10px] leading-tight text-[#49372C]/70">
+                {previewFailed ? 'Đã có URL nhưng không tải được' : 'Chưa có URL ảnh'}
               </p>
             </div>
           )}
@@ -202,6 +252,7 @@ export function AdminImageUploader({
               onClick={() => {
                 setMode('file');
                 setError(null);
+                onPendingUrlError?.(null);
               }}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                 mode === 'file'
@@ -221,14 +272,14 @@ export function AdminImageUploader({
                   type="url"
                   value={externalUrl}
                   disabled={busy}
-                  onChange={(e) => {
-                    setExternalUrl(e.target.value);
-                    setError(null);
-                  }}
+                  onChange={(e) => handleExternalUrlChange(e.target.value)}
                   onPaste={(e) => {
                     const pasted = e.clipboardData.getData('text');
                     if (pasted && pasted.trim()) {
-                      window.setTimeout(() => applyDirectUrl(pasted, true), 0);
+                      window.setTimeout(() => {
+                        setExternalUrl(pasted);
+                        applyDirectUrl(pasted, true);
+                      }, 0);
                     }
                   }}
                   onKeyDown={(e) => {
@@ -263,7 +314,7 @@ export function AdminImageUploader({
                 </div>
               </div>
               <p className="text-[10px] text-[#49372C]/70 leading-snug">
-                Mẹo: Dán link ảnh trực tiếp (HTTPS) sẽ tự động hiện ngay ở khung xem trước bên trái mà không cần nén lại.
+                Trình duyệt tải ảnh trực tiếp từ URL nguồn (không tốn băng thông máy chủ, không lưu Base64 vào Firestore).
               </p>
             </div>
           ) : (
@@ -279,7 +330,7 @@ export function AdminImageUploader({
                 />
               </div>
               <p className="text-[10px] text-[#49372C]/70 leading-snug">
-                Tự nén sang WebP/JPEG (tối đa 960px) và lưu lên máy chủ. Nếu máy chủ hosting không giữ tệp tạm, hãy ưu tiên tab &ldquo;Dán link ảnh&rdquo;.
+                Tự nén sang WebP/JPEG (tối đa 960px). Nếu hosting không giữ tệp tạm, hãy ưu tiên tab &ldquo;Dán link ảnh&rdquo;.
               </p>
             </div>
           )}
@@ -290,12 +341,12 @@ export function AdminImageUploader({
               <span>Đang nén ảnh và tải lên máy chủ...</span>
             </p>
           )}
-          {previewFailed && currentImage && (
-            <p role="alert" className="text-[11px] text-[#8E292E] font-medium">
-              Trình duyệt không tải được ảnh từ đường dẫn này. Hãy chắc chắn bạn copy đúng link trực tiếp của tệp ảnh (không phải link trang web).
+          {previewFailed && cleanCurrentImage && (
+            <p role="alert" className="text-[11px] text-[#9A5B13] font-medium">
+              URL hợp lệ nhưng trình duyệt không tải được ảnh từ nguồn này (có thể do link sai tệp ảnh hoặc máy chủ nguồn chặn truy cập trực tiếp). Bạn vẫn có thể lưu URL hoặc đổi sang link ảnh khác.
             </p>
           )}
-          {successNote && !previewFailed && (
+          {successNote && !previewFailed && !previewLoading && cleanCurrentImage && (
             <p className="text-[11px] text-[#315B48] font-medium">{successNote}</p>
           )}
           {error && (

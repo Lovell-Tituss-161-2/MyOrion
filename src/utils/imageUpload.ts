@@ -1,11 +1,25 @@
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { auth, storage } from '../firebase/client';
+import {
+  MAX_IMAGE_URL_LENGTH,
+  validateDirectImageUrl,
+  stripUndefinedFields,
+  normalizeProductImageState,
+  mergeProductsWithCatalog,
+} from './productImageHelpers';
+
+export {
+  MAX_IMAGE_URL_LENGTH,
+  validateDirectImageUrl,
+  stripUndefinedFields,
+  normalizeProductImageState,
+  mergeProductsWithCatalog,
+};
 
 const MAX_DIMENSION = 960;
 const WEBP_QUALITY = 0.82;
 const JPEG_FALLBACK_QUALITY = 0.84;
 const MAX_INPUT_FILE_BYTES = 12 * 1024 * 1024; // 12 MB client file limit before compression
-export const MAX_IMAGE_URL_LENGTH = 800; // Matches Firestore rules limit for combos/products
 
 const VALID_IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif|avif|bmp)$/i;
 
@@ -16,35 +30,6 @@ export interface ProcessedImageUpload {
   width: number;
   height: number;
   formatLabel: string;
-}
-
-/**
- * Kiểm tra an toàn URL ảnh trực tiếp trước khi gán vào sản phẩm/combo.
- * Chỉ chấp nhận đường dẫn http/https (hoặc đường dẫn nội bộ /...) và giới hạn <= 800 ký tự.
- */
-export function validateDirectImageUrl(raw: string): { ok: true; url: string } | { ok: false; error: string } {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return { ok: false, error: 'Vui lòng dán đường dẫn URL hình ảnh.' };
-  }
-  if (trimmed.length > MAX_IMAGE_URL_LENGTH) {
-    return {
-      ok: false,
-      error: `Đường dẫn ảnh quá dài (tối đa ${MAX_IMAGE_URL_LENGTH} ký tự). Hãy dùng link ảnh gốc ngắn hơn.`,
-    };
-  }
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-    return { ok: true, url: trimmed };
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return { ok: false, error: 'Chỉ hỗ trợ liên kết HTTP hoặc HTTPS.' };
-    }
-    return { ok: true, url: parsed.toString() };
-  } catch {
-    return { ok: false, error: 'Đường dẫn ảnh không đúng định dạng (ví dụ https://.../anh.jpg).' };
-  }
 }
 
 function isLikelyImageFile(file: File): boolean {

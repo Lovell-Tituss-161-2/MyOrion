@@ -1297,42 +1297,96 @@ async function startServer() {
       return;
     }
 
-    const body = req.body as { sampleItem?: IncomingMpItem } | undefined;
-    const sample = body?.sampleItem;
-    const payload = sample
-      ? {
-          client_id: sample.clientId,
-          ...(sample.timestampMicros ? { timestamp_micros: sample.timestampMicros } : {}),
-          events: [sample.event],
-        }
-      : {
-          client_id: '9999999999.0000000001',
-          events: [
+    const body = req.body as
+      | { sampleItems?: IncomingMpItem[]; sampleItem?: IncomingMpItem }
+      | undefined;
+
+    const rawSamples: IncomingMpItem[] = Array.isArray(body?.sampleItems) && body.sampleItems.length > 0
+      ? body.sampleItems.filter((it) => Boolean(it && it.clientId && it.event?.name)).slice(0, 5)
+      : body?.sampleItem && body.sampleItem.clientId && body.sampleItem.event?.name
+        ? [body.sampleItem]
+        : [];
+
+    const payloads =
+      rawSamples.length > 0
+        ? rawSamples.map((sample) => ({
+            eventName: sample.event.name,
+            body: {
+              client_id: sample.clientId,
+              ...(sample.timestampMicros ? { timestamp_micros: sample.timestampMicros } : {}),
+              events: [sample.event],
+            },
+          }))
+        : [
             {
-              name: 'fb_sync_debug_check',
-              params: {
-                fb_entity_type: 'debug_check',
-                fb_source_of_truth: 'firebase',
+              eventName: 'fb_sync_debug_check',
+              body: {
+                client_id: '9999999999.0000000001',
+                events: [
+                  {
+                    name: 'fb_sync_debug_check',
+                    params: {
+                      fb_entity_type: 'debug_check',
+                      fb_source_of_truth: 'firebase',
+                    },
+                  },
+                ],
               },
             },
-          ],
-        };
+          ];
 
-    const debugResult = await postGa4MeasurementProtocolWithRetry({
-      endpoint: GA4_DEBUG_URL,
-      measurementId,
-      apiSecret,
-      body: payload,
-      maxRetries: 1,
-    });
-
-    const validationMessages = (debugResult.validationMessages ?? []) as Array<{
+    const validationMessages: Array<{
       fieldPath?: string;
       description?: string;
       validationCode?: string;
-    }>;
-    const valid = debugResult.ok && validationMessages.length === 0;
+    }> = [];
+    let sentCount = 0;
+    let failedCount = 0;
+    let retryCount = 0;
+    const errorNotes: string[] = [];
+
+    for (const item of payloads) {
+      const debugResult = await postGa4MeasurementProtocolWithRetry({
+        endpoint: GA4_DEBUG_URL,
+        measurementId,
+        apiSecret,
+        body: item.body,
+        maxRetries: 1,
+      });
+      retryCount += debugResult.retriesUsed;
+
+      const msgs = (debugResult.validationMessages ?? []) as Array<{
+        fieldPath?: string;
+        description?: string;
+        validationCode?: string;
+      }>;
+      for (const m of msgs) {
+        validationMessages.push({
+          ...m,
+          fieldPath: m.fieldPath ? `${item.eventName}.${m.fieldPath}` : item.eventName,
+        });
+      }
+
+      if (debugResult.ok && msgs.length === 0) {
+        sentCount += 1;
+      } else {
+        failedCount += 1;
+        if (debugResult.errorText) {
+          errorNotes.push(`${item.eventName}: ${debugResult.errorText}`);
+        }
+      }
+    }
+
+    const totalAttempted = payloads.length;
+    const valid = failedCount === 0 && validationMessages.length === 0;
     const logId = `sync_dbg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const checkedNames = payloads.map((p) => p.eventName).join(', ');
+    const errorDetails =
+      validationMessages.length > 0
+        ? JSON.stringify(validationMessages).slice(0, 480)
+        : errorNotes.length > 0
+          ? errorNotes.join(' | ').slice(0, 480)
+          : undefined;
 
     try {
       await commitGa4SyncStatesAndLog({
@@ -1341,20 +1395,18 @@ async function startServer() {
         logRecord: {
           id: logId,
           triggerMode: 'debug_check',
-          status: valid ? 'success' : 'failed',
-          totalAttempted: 1,
-          sentCount: valid ? 1 : 0,
+          status: valid ? 'success' : sentCount > 0 ? 'partial' : 'failed',
+          totalAttempted,
+          sentCount,
           skippedDuplicateCount: 0,
-          failedCount: valid ? 0 : 1,
-          retryCount: debugResult.retriesUsed,
+          failedCount,
+          retryCount,
           persistedIdempotency: true,
           actorEmail: bossEmail,
           summaryNote: valid
-            ? 'Kiểm tra /debug/mp/collect hợp lệ (0 cảnh báo)'
-            : `Phát hiện ${validationMessages.length} cảnh báo payload`,
-          ...(validationMessages.length > 0
-            ? { errorDetails: JSON.stringify(validationMessages).slice(0, 480) }
-            : {}),
+            ? `Kiểm tra /debug/mp/collect ${totalAttempted} schema (${checkedNames}) hợp lệ (0 cảnh báo)`.slice(0, 300)
+            : `Phát hiện ${validationMessages.length} cảnh báo / ${failedCount} lỗi trên ${checkedNames}`.slice(0, 300),
+          ...(errorDetails ? { errorDetails } : {}),
         },
       });
     } catch {
@@ -1364,14 +1416,15 @@ async function startServer() {
     res.status(200).json({
       ok: valid,
       logId,
-      status: valid ? 'success' : 'failed',
+      status: valid ? 'success' : sentCount > 0 ? 'partial' : 'failed',
       validationMessages,
-      totalAttempted: 1,
-      sentCount: valid ? 1 : 0,
+      totalAttempted,
+      sentCount,
       skippedDuplicateCount: 0,
-      failedCount: valid ? 0 : 1,
-      retryCount: debugResult.retriesUsed,
+      failedCount,
+      retryCount,
       persistedIdempotency: true,
+      ...(errorDetails ? { errorDetails } : {}),
     });
   });
 

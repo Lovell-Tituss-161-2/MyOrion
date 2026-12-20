@@ -122,6 +122,33 @@ export function buildTimestampMetadata(
   };
 }
 
+export function sanitizeMarketingLabel(eventName: AnalyticsEvent['eventName'], label?: string): string {
+  if (eventName === 'create_greeting' || eventName === 'share_greeting') {
+    return 'qr_greeting_card';
+  }
+  return label || '';
+}
+
+export function sanitizeGaPath(path?: string): string {
+  const raw = (path || '/').trim() || '/';
+  return raw
+    .replace(/(\/(?:qua-tang|q)\/)[^/?#]+/gi, '$1[token]')
+    .replace(/GIFT-[A-Za-z0-9_-]+/gi, '[token]');
+}
+
+export function deriveComboLine(path: string, label?: string): 'phuc' | 'loc' | 'tho' | undefined {
+  const normalized = `${path} ${label ?? ''}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+  if (/(^|[^a-z])phuc([^a-z]|$)/.test(normalized)) return 'phuc';
+  if (/(^|[^a-z])loc([^a-z]|$)/.test(normalized)) return 'loc';
+  if (/(^|[^a-z])tho([^a-z]|$)/.test(normalized)) return 'tho';
+  return undefined;
+}
+
 export interface BuildGa4SyncPlanInput {
   sessions: SessionSummaryRow[];
   marketingEvents: AnalyticsEvent[];
@@ -178,8 +205,9 @@ export function buildGa4SyncPlan(input: BuildGa4SyncPlanInput): BuildGa4SyncPlan
       input.identityLinks.get(session.visitorId)
     );
     const nextSeq = (prev?.syncSeq ?? 0) + 1;
+    const safePath = sanitizeGaPath(session.lastPath);
     const payloadHash = computeStableHash(
-      `${session.visitorId}|${session.sessionId}|${session.activeSec}|${session.pagesCount}|${session.lastPath}`
+      `${session.visitorId}|${session.sessionId}|${session.activeSec}|${session.pagesCount}|${safePath}`
     );
 
     const event: Ga4MeasurementEvent = {
@@ -190,7 +218,7 @@ export function buildGa4SyncPlan(input: BuildGa4SyncPlanInput): BuildGa4SyncPlan
         fb_session_id: session.sessionId,
         fb_is_new_visitor: session.isNew ? 'true' : 'false',
         fb_device: session.device,
-        fb_last_path: session.lastPath || '/',
+        fb_last_path: safePath,
         fb_session_delta: sessionDelta,
         fb_active_sec_delta: activeSecDelta,
         fb_pages_delta: pagesDelta,
@@ -238,15 +266,19 @@ export function buildGa4SyncPlan(input: BuildGa4SyncPlanInput): BuildGa4SyncPlan
       continue;
     }
 
-    const payloadHash = computeStableHash(`${evt.id}|${evt.eventName}|${evt.path}|${evt.label ?? ''}`);
+    const safeLabel = sanitizeMarketingLabel(evt.eventName, evt.label);
+    const safePath = sanitizeGaPath(evt.path);
+    const comboLine = deriveComboLine(evt.path || '', evt.label);
+    const payloadHash = computeStableHash(`${evt.id}|${evt.eventName}|${safePath}|${safeLabel}`);
     const event: Ga4MeasurementEvent = {
       name: 'fb_marketing_event',
       params: sanitizeMpParams({
         fb_entity_type: 'delta_event',
         fb_event_id: evt.id,
         fb_event_name: evt.eventName,
-        fb_last_path: evt.path || '/',
-        fb_event_label: evt.label || '',
+        fb_last_path: safePath,
+        fb_event_label: safeLabel,
+        ...(comboLine ? { fb_combo_line: comboLine } : {}),
         fb_event_count_delta: 1,
         fb_data_date: tsMeta.dataDateVn,
         fb_sent_at: tsMeta.sentAtVn,

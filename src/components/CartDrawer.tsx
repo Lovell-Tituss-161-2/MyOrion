@@ -73,6 +73,8 @@ export function CartDrawer({
                   <img
                     src={item.image}
                     alt={item.name}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-20 h-20 rounded-xl object-cover shrink-0 bg-[#EEDFC5]"
                   />
