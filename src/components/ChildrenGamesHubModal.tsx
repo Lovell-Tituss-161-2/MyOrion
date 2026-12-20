@@ -60,16 +60,24 @@ function WhackGoatIllustrationSvg() {
     <svg viewBox="0 0 120 88" className="w-full h-full select-none pointer-events-none" fill="none" aria-hidden="true">
       <rect x="6" y="6" width="108" height="76" rx="12" fill="#FFF6E5" stroke="#D4AF37" strokeOpacity="0.45" strokeWidth="1.2" />
       {/* Miệng ụ đất */}
-      <ellipse cx="48" cy="60" rx="28" ry="8" fill="#560D1A" />
-      {/* Đầu và thân chú dê nhỏ nhô lên */}
-      <path d="M31 59C31 44 38 38 48 38C58 38 65 44 65 59H31Z" fill="#E8CA68" stroke="#8E6914" strokeWidth="1.8" />
-      <path d="M36 42C41 46 55 46 60 42L57 54C52 57 44 57 39 54L36 42Z" fill="#C82132" stroke="#D4AF37" strokeWidth="1.6" />
-      <path d="M39 20C36 13 30 13 29 18" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M57 20C60 13 66 13 67 18" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1.8" strokeLinecap="round" />
-      <ellipse cx="48" cy="31" rx="15" ry="13" fill="#F5DE93" stroke="#8E6914" strokeWidth="1.8" />
-      <circle cx="42" cy="29" r="2.6" fill="#3E2822" />
-      <circle cx="54" cy="29" r="2.6" fill="#3E2822" />
-      <ellipse cx="48" cy="36" rx="7" ry="4.5" fill="#FFFDF8" />
+      <ellipse cx="48" cy="61" rx="28" ry="8" fill="#560D1A" />
+      {/* Vai và cổ áo Tết nhô lên */}
+      <path d="M31 60C32 45 38 39 48 39C58 39 64 45 65 60H31Z" fill="#E8CA68" stroke="#8E6914" strokeWidth="1.7" />
+      <path d="M37 42C42 46 54 46 59 42L56 54C52 57 44 57 40 54L37 42Z" fill="#C82132" stroke="#D4AF37" strokeWidth="1.5" />
+      <circle cx="48" cy="53" r="2.8" fill="#D4AF37" stroke="#8E6914" strokeWidth="0.9" />
+      {/* Tai lá & sừng cong có ngấn */}
+      <path d="M36 26C29 25 25 29 25 34C29 34 33 32 36 29Z" fill="#E8CA68" stroke="#8E6914" strokeWidth="1.4" />
+      <path d="M60 26C67 25 71 29 71 34C67 34 63 32 60 29Z" fill="#E8CA68" stroke="#8E6914" strokeWidth="1.4" />
+      <path d="M41 21C39 14 35 10 29 12C32 15 35 17 37 22Z" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M55 21C57 14 61 10 67 12C64 15 61 17 59 22Z" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1.5" strokeLinejoin="round" />
+      {/* Đầu dê thon gọn có sống mũi trắng & râu dê */}
+      <path d="M36 23C37 19 43 17 48 17C53 17 59 19 60 23C61 29 59 35 54 40C52 43 50 44 48 44C46 44 44 43 42 40C37 35 35 29 36 23Z" fill="#F5DE93" stroke="#8E6914" strokeWidth="1.7" />
+      <path d="M45 20H51L53 35C53 38 51 42 48 42C45 42 43 38 43 35L45 20Z" fill="#FFFDF8" />
+      <path d="M45 43L47 48L48.5 46L50 48L51 43Z" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1.1" />
+      <ellipse cx="41.5" cy="29" rx="2.3" ry="1.9" fill="#FFFDF8" stroke="#3E2822" strokeWidth="1" />
+      <circle cx="41.8" cy="29" r="1.4" fill="#3E2822" />
+      <ellipse cx="54.5" cy="29" rx="2.3" ry="1.9" fill="#FFFDF8" stroke="#3E2822" strokeWidth="1" />
+      <circle cx="54.2" cy="29" r="1.4" fill="#3E2822" />
       {/* Viền ụ đất phía trước & cỏ xanh */}
       <path d="M18 66C18 59 31 56 48 56C65 56 78 59 78 66C78 73 65 75 48 75C31 75 18 73 18 66Z" fill="#8E6914" stroke="#3E2822" strokeWidth="1.8" />
       <path d="M22 65C21 60 25 58 27 63M72 65C71 60 75 58 77 63" stroke="#2B6B46" strokeWidth="2.2" strokeLinecap="round" />
@@ -129,14 +137,15 @@ function HurdleRunIllustrationSvg() {
       <rect x="6" y="64" width="108" height="5" fill="#2B6B46" />
       {/* Vạch tốc độ nhảy */}
       <path d="M16 42H28M13 49H24" stroke="#D4AF37" strokeWidth="1.8" strokeLinecap="round" />
-      {/* Chú dê đang nhảy co chân */}
-      <g transform="translate(26, 17) rotate(-8 20 18)">
-        <path d="M10 24L6 29L10 31M27 24L32 28L28 31" stroke="#E8CA68" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-        <ellipse cx="19" cy="20" rx="12" ry="8" fill="#F5DE93" stroke="#8E6914" strokeWidth="1.6" />
+      {/* Chú dê đang nhảy co chân thanh thoát */}
+      <g transform="translate(24, 16) rotate(-8 20 18)">
+        <path d="M10 24L6 29L10 31M27 24L33 27L30 31" stroke="#E8CA68" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M9 21C9 15 15 13 22 14C25 11 27 8 30 8L33 17C31 23 28 26 22 26C14 27 9 24 9 21Z" fill="#F5DE93" stroke="#8E6914" strokeWidth="1.6" />
         <path d="M24 14L31 14L29 22H23Z" fill="#C82132" stroke="#D4AF37" strokeWidth="1.2" />
-        <path d="M28 7C27 3 23 3 22 6M32 7C33 3 37 3 37 6" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1.5" strokeLinecap="round" />
-        <circle cx="30" cy="12" r="7.5" fill="#FFF6E5" stroke="#8E6914" strokeWidth="1.6" />
-        <circle cx="32" cy="11" r="1.8" fill="#3E2822" />
+        <path d="M29 6C27 2 22 1 18 4C21 5 24 6 26 9Z" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M28 8C30 5 34 6 37 9L41 13C42 15 41 17 38 17H32C29 17 27 13 28 8Z" fill="#FFF6E5" stroke="#8E6914" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M33 17L32.5 21L35 19L36 17Z" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1" />
+        <ellipse cx="34" cy="11" rx="1.8" ry="1.4" fill="#3E2822" />
       </g>
       {/* Chướng ngại vật lồng đèn đỏ trên mặt cỏ */}
       <g transform="translate(74, 34)">
@@ -161,7 +170,7 @@ const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'whack',
     title: 'Trò Đập Dê Lanh Lẹ',
-    description: 'Chú dê Đinh Mùi tinh nghịch né búa khi lại gần — đoán lỗ & gõ thật chuẩn.',
+    description: 'Chú dê Đinh Mùi thoắt ẩn thoắt hiện bất ngờ — đoán lỗ và gõ thật chuẩn.',
     meta: '4 / 6 / 9 lỗ · 1 hoặc 2 dê',
     renderIllustration: () => <WhackGoatIllustrationSvg />,
   },

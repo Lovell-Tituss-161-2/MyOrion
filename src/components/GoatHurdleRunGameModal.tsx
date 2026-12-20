@@ -116,9 +116,10 @@ function createInitialPetals(): FloatingPetal[] {
 }
 
 /**
- * Minh họa SVG chú dê con Đinh Mùi 2027 chi tiết có màu sắc:
- * lông vàng be kèm đốm nâu nhỏ, sừng xoắn kem, mắt to đen, dải yếm đỏ viền vàng.
- * Hai trạng thái: đang chạy (2 khung chân xen kẽ) và đang nhảy (chân co lại).
+ * Minh họa SVG chú dê con Đinh Mùi 2027 góc nghiêng chi tiết và cân đối:
+ * cổ thon, sống mũi dốc tự nhiên, cặp sừng cong ra sau có ngấn, chòm râu dê,
+ * mắt hạnh nhân có ánh sáng, lông vàng be kèm đốm nâu, yếm đỏ viền vàng và móng guốc chẽ.
+ * Hai trạng thái: đang chạy (2 khung chân xen kẽ) và đang nhảy (chân co gọn).
  */
 function RunnerGoatSvg({
   x,
@@ -131,150 +132,155 @@ function RunnerGoatSvg({
   isAirborne: boolean;
   legFrame: 0 | 1;
 }) {
-  const tiltDeg = isAirborne ? -7 : 0;
+  const tiltDeg = isAirborne ? -8 : 0;
 
   return (
     <g transform={`translate(${x}, ${y}) rotate(${tiltDeg} ${GOAT_WIDTH / 2} ${GOAT_HEIGHT / 2})`}>
-      {/* Đuôi nhỏ vểnh vui mắt */}
+      {/* Đuôi dê nhỏ dựng nhẹ có chỏm lông */}
       <path
-        d="M11 30C6 27 5 22 9 21C13 20 15 24 14 29"
+        d="M12 29C7 25 6 20 10 19C14 19 16 24 15 29"
         fill="#FFF6E5"
+        stroke="#8E6914"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+
+      {/* Chân dê theo 2 trạng thái: đang nhảy (co khớp chân) hoặc đang chạy (2 khung chân xen kẽ) */}
+      {isAirborne ? (
+        <g>
+          {/* Hai chân sau co gọn theo dáng nhảy vọt */}
+          <path
+            d="M18 39L12 46L17 50"
+            stroke="#E8CA68"
+            strokeWidth="4.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M16 49L19 51L17 52.5Z" fill="#3E2822" />
+          <path
+            d="M22 40L16 47L21 51"
+            stroke="#F5DE93"
+            strokeWidth="4.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M20 50L23 52L21 53.5Z" fill="#3E2822" />
+          {/* Hai chân trước co gọn hướng lên */}
+          <path
+            d="M38 39L46 43L43 49"
+            stroke="#E8CA68"
+            strokeWidth="4.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M41.5 48.5L45 50L42.5 51.5Z" fill="#3E2822" />
+          <path
+            d="M42 38L50 42L47 48"
+            stroke="#F5DE93"
+            strokeWidth="4.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M45.5 47.5L49 49L46.5 50.5Z" fill="#3E2822" />
+        </g>
+      ) : legFrame === 0 ? (
+        <g>
+          {/* Khung chân 1: dáng phi nước đại vươn rộng */}
+          <path d="M18 39L13 46L10 53.5" stroke="#E8CA68" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M8.5 53.5H12.5L11 56H8.5Z" fill="#3E2822" />
+          <path d="M23 40L24 47L24 53.5" stroke="#F5DE93" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M22.5 53.5H26.5L25 56H22.5Z" fill="#3E2822" />
+          <path d="M37 40L35 47L33 53.5" stroke="#E8CA68" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M31.5 53.5H35.5L34 56H31.5Z" fill="#3E2822" />
+          <path d="M41 39L46 46L50 52.5" stroke="#F5DE93" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M48.5 52.5H52.5L51 55H48.5Z" fill="#3E2822" />
+        </g>
+      ) : (
+        <g>
+          {/* Khung chân 2: đổi nhịp thu chân giữa bước */}
+          <path d="M19 39L22 47L24 53.5" stroke="#E8CA68" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M22.5 53.5H26.5L25 56H22.5Z" fill="#3E2822" />
+          <path d="M22 40L17 46L14 52" stroke="#F5DE93" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M12.5 52H16.5L15 54.5H12.5Z" fill="#3E2822" />
+          <path d="M38 40L42 47L44 53.5" stroke="#E8CA68" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M42.5 53.5H46.5L45 56H42.5Z" fill="#3E2822" />
+          <path d="M40 39L37 46L34 52.5" stroke="#F5DE93" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M32.5 52.5H36.5L35 55H32.5Z" fill="#3E2822" />
+        </g>
+      )}
+
+      {/* Thân dê & phần cổ vươn cao thanh thoát */}
+      <path
+        d="M14 34C14 26 22 23 33 24C37 20 40 16 44 15L49 27C47 35 45 41 37 42C24 44 14 40 14 34Z"
+        fill="#F5DE93"
+        stroke="#8E6914"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* Mảng bụng sáng & các đốm nâu tự nhiên */}
+      <path d="M19 38C25 41 34 41 39 38" stroke="#FFFDF8" strokeWidth="2.4" strokeLinecap="round" opacity="0.7" />
+      <ellipse cx="22" cy="30" rx="4.2" ry="2.8" fill="#8E6914" fillOpacity="0.42" />
+      <circle cx="30" cy="34" r="2.4" fill="#8E6914" fillOpacity="0.36" />
+      <circle cx="18" cy="35" r="1.9" fill="#8E6914" fillOpacity="0.32" />
+
+      {/* Dải yếm đỏ thêu chỉ vàng kim quanh cổ kèm chuông đồng */}
+      <path
+        d="M36 23C40 26 46 26 49 22L47 36C43 38 38 37 35 33L36 23Z"
+        fill="#C82132"
+        stroke="#D4AF37"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M38 27C41 29 45 29 47.5 26.5" stroke="#F5DE93" strokeWidth="1.2" strokeLinecap="round" />
+      <circle cx="44" cy="34.5" r="2.8" fill="#D4AF37" stroke="#8E6914" strokeWidth="1" />
+
+      {/* Cặp sừng cong lướt về sau có ngấn sừng */}
+      <path
+        d="M44 12C41 5 33 3 27 8C32 9 36 11 40 15Z"
+        fill="#FFFDF8"
         stroke="#8E6914"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
-
-      {/* Chân dê theo 2 trạng thái: đang nhảy (co chân) hoặc đang chạy (2 khung chân xen kẽ) */}
-      {isAirborne ? (
-        <g>
-          {/* Hai chân sau co gọn */}
-          <path
-            d="M19 41L13 48L18 51"
-            stroke="#E8CA68"
-            strokeWidth="5.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="18" cy="51" r="2.4" fill="#3E2822" />
-          {/* Hai chân trước co gọn */}
-          <path
-            d="M39 41L46 47L41 51"
-            stroke="#F5DE93"
-            strokeWidth="5.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="41" cy="51" r="2.4" fill="#3E2822" />
-        </g>
-      ) : legFrame === 0 ? (
-        <g>
-          {/* Khung chân 1: chân sau duỗi về sau, chân trước bước lên */}
-          <path d="M18 40L12 53" stroke="#E8CA68" strokeWidth="5.2" strokeLinecap="round" />
-          <ellipse cx="11.5" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
-          <path d="M24 41L25 53" stroke="#F5DE93" strokeWidth="5.2" strokeLinecap="round" />
-          <ellipse cx="25" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
-          <path d="M37 41L34 53" stroke="#E8CA68" strokeWidth="5.2" strokeLinecap="round" />
-          <ellipse cx="34" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
-          <path d="M41 40L48 52" stroke="#F5DE93" strokeWidth="5.2" strokeLinecap="round" />
-          <ellipse cx="48.5" cy="53.5" rx="3" ry="2.2" fill="#3E2822" />
-        </g>
-      ) : (
-        <g>
-          {/* Khung chân 2: đổi nhịp chân sau co lên, chân trước thu vào */}
-          <path d="M19 40L24 53" stroke="#E8CA68" strokeWidth="5.2" strokeLinecap="round" />
-          <ellipse cx="24" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
-          <path d="M23 41L15 51" stroke="#F5DE93" strokeWidth="5.2" strokeLinecap="round" />
-          <ellipse cx="14.5" cy="52.5" rx="3" ry="2.2" fill="#3E2822" />
-          <path d="M38 40L44 53" stroke="#E8CA68" strokeWidth="5.2" strokeLinecap="round" />
-          <ellipse cx="44" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
-          <path d="M40 41L35 52" stroke="#F5DE93" strokeWidth="5.2" strokeLinecap="round" />
-          <ellipse cx="35" cy="53.5" rx="3" ry="2.2" fill="#3E2822" />
-        </g>
-      )}
-
-      {/* Thân dê lông vàng be mềm mại */}
-      <ellipse
-        cx="29"
-        cy="34"
-        rx="18"
-        ry="12.5"
-        fill="#F5DE93"
-        stroke="#8E6914"
-        strokeWidth="2"
-      />
-      {/* Các đốm nâu nhỏ đặc trưng trên thân dê */}
-      <ellipse cx="22" cy="31" rx="4.2" ry="3" fill="#8E6914" fillOpacity="0.45" />
-      <circle cx="31" cy="37" r="2.6" fill="#8E6914" fillOpacity="0.38" />
-      <circle cx="17" cy="36" r="2" fill="#8E6914" fillOpacity="0.35" />
-
-      {/* Dải yếm đỏ viền vàng kim quanh cổ */}
+      <path d="M38 11L40 8.5M34 8.5L36 6.5" stroke="#8E6914" strokeWidth="1.1" strokeLinecap="round" />
       <path
-        d="M36 25C41 28 47 28 50 24L47 38C43 40 37 39 34 35L36 25Z"
-        fill="#C82132"
-        stroke="#D4AF37"
-        strokeWidth="1.9"
-        strokeLinejoin="round"
-      />
-      <circle cx="43" cy="36" r="2.8" fill="#D4AF37" stroke="#8E6914" strokeWidth="1" />
-
-      {/* Tai vểnh hướng ra sau */}
-      <ellipse
-        cx="37"
-        cy="17"
-        rx="6"
-        ry="3.2"
-        transform="rotate(-26 37 17)"
-        fill="#E8CA68"
-        stroke="#8E6914"
-        strokeWidth="1.6"
-      />
-
-      {/* Sừng xoắn nhỏ màu kem */}
-      <path
-        d="M42 11C40 4 33 4 32 9C31.5 12 35 13 37 10.5"
-        fill="#FFFDF8"
-        stroke="#8E6914"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M48 10C49 4 55 4 56 8.5C56.5 11 53 12 51.5 10"
-        fill="#FFFDF8"
-        stroke="#8E6914"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Đầu chú dê */}
-      <ellipse
-        cx="47"
-        cy="20"
-        rx="12.5"
-        ry="11"
+        d="M47 11C45 5 39 2 33 5C37 6.5 41 9 43 13Z"
         fill="#FFF6E5"
         stroke="#8E6914"
-        strokeWidth="2"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
       />
-      {/* Chỏm lông vàng nhạt trên trán */}
-      <path
-        d="M42 10C44 7.5 47 7.5 49 10"
-        fill="#F5DE93"
-        stroke="#8E6914"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      {/* Mõm sáng và chòm râu nhỏ dễ thương */}
-      <ellipse cx="54" cy="23" rx="6" ry="4.5" fill="#FFFDF8" stroke="#E8CA68" strokeWidth="1.2" />
-      <path d="M53 27.5L51.5 31L55 29" fill="#FFF6E5" stroke="#8E6914" strokeWidth="1.2" strokeLinejoin="round" />
 
-      {/* Má hồng và mắt to đen lanh lợi */}
-      <ellipse cx="45.5" cy="23" rx="2.6" ry="1.6" fill="#C82132" fillOpacity="0.3" />
-      <circle cx="49" cy="18" r="2.9" fill="#3E2822" />
-      <circle cx="50" cy="17" r="1" fill="#FFFDF8" />
-      <circle cx="57.5" cy="21.5" r="1.3" fill="#8C1D2B" />
-      <path d="M53 24.5C54.5 26 56.5 25.5 57.5 24" stroke="#3E2822" strokeWidth="1.4" strokeLinecap="round" />
+      {/* Tai dê dáng lá hướng nhẹ ra sau */}
+      <path
+        d="M41 15C34 14 29 18 30 22C34 22 39 20 42 17Z"
+        fill="#E8CA68"
+        stroke="#8E6914"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+
+      {/* Đầu dê góc nghiêng có sống mũi dốc thanh lịch & chòm râu mềm */}
+      <path
+        d="M42 14C45 10 51 11 55 15L61 20C63 22 62 25 58 26L50 26C45 26 41 21 42 14Z"
+        fill="#FFF6E5"
+        stroke="#8E6914"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      {/* Chỏm lông trán và vùng mõm trắng kem */}
+      <path d="M44 12C46 9.5 49 9.5 51 12" fill="#F5DE93" stroke="#8E6914" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M53 18L60 21C61 22.5 60 24.5 57 25L52 24Z" fill="#FFFDF8" />
+      {/* Chòm râu dê thanh mảnh dưới cằm */}
+      <path d="M51 26L50 32L53.5 29L55 32.5L56 26Z" fill="#FFFDF8" stroke="#8E6914" strokeWidth="1.3" strokeLinejoin="round" />
+
+      {/* Mắt hạnh nhân lanh lợi, mí mắt & nụ cười */}
+      <path d="M48 15C50 13.8 52.5 14 53.5 15.2" stroke="#8E6914" strokeWidth="1.2" strokeLinecap="round" />
+      <ellipse cx="50.5" cy="17.5" rx="2.8" ry="2.2" fill="#FFFDF8" stroke="#3E2822" strokeWidth="1.1" />
+      <circle cx="51" cy="17.5" r="1.6" fill="#3E2822" />
+      <circle cx="51.6" cy="16.9" r="0.6" fill="#FFFDF8" />
+      <circle cx="59.5" cy="21.5" r="1.1" fill="#8C1D2B" />
+      <path d="M55 24C56.8 25 58.5 24.5 59.5 23.5" stroke="#3E2822" strokeWidth="1.2" strokeLinecap="round" />
     </g>
   );
 }

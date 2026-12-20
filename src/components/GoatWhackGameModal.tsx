@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   Clock,
@@ -28,13 +28,13 @@ export interface GoatWhackGameModalProps {
 type HoleCountOption = 4 | 6 | 9;
 type GoatCountOption = 1 | 2;
 type GamePhase = 'setup' | 'playing' | 'won';
-type GoatStatus = 'up' | 'dodging' | 'hit' | 'caught';
+type GoatStatus = 'hidden' | 'up' | 'hit' | 'caught';
 
 interface GoatEntity {
   id: number;
   holeIndex: number | null;
+  lastHoleIndex: number | null;
   status: GoatStatus;
-  dodgeRadius: number;
 }
 
 interface HoleFeedback {
@@ -50,13 +50,14 @@ const HOLE_OPTIONS: Array<{ count: HoleCountOption; label: string; gridText: str
 ];
 
 const GOAT_OPTIONS: Array<{ count: GoatCountOption; label: string; hint: string }> = [
-  { count: 1, label: '1 chú dê', hint: 'Nhịp vừa phải' },
-  { count: 2, label: '2 chú dê', hint: 'Cùng lúc lanh lẹ' },
+  { count: 1, label: '1 chú dê', hint: 'Thoát ẩn thoát hiện' },
+  { count: 2, label: '2 chú dê', hint: 'Nhộn nhịp song hành' },
 ];
 
 /**
- * Minh họa SVG chú dê con linh vật Đinh Mùi 2027 phong cách flat dễ thương.
- * Hai trạng thái: 'happy' (đang ngoi lên vui vẻ) và 'bonked' (vừa bị đập trúng kèm sao quay).
+ * Minh họa SVG chú dê con linh vật Đinh Mùi 2027 được trau chuốt tỉ lệ tự nhiên:
+ * gương mặt thanh thoát có sống mũi trắng kem, sừng cong có ngấn sừng, tai cụp nhẹ,
+ * mắt hạnh nhân có mí và ánh sáng, chòm râu dê mềm và dải yếm đỏ thêu vàng kèm chuông đồng.
  */
 function CuteTetGoatSvg({
   mood,
@@ -72,187 +73,209 @@ function CuteTetGoatSvg({
       fill="none"
       aria-hidden="true"
     >
-      {/* Ngôi sao quay quanh đầu khi vừa bị đập trúng */}
+      {/* Ngôi sao quay quanh đầu khi vừa bị gõ trúng */}
       {mood === 'bonked' && (
-        <g className={reducedMotion ? undefined : 'origin-[60px_22px] animate-spin'} style={{ animationDuration: '1.6s' }}>
+        <g
+          className={reducedMotion ? undefined : 'origin-[60px_20px] animate-spin'}
+          style={{ animationDuration: '1.6s' }}
+        >
           <path
-            d="M32 18L34.2 22.8L39.4 23.4L35.5 27L36.5 32.1L32 29.6L27.5 32.1L28.5 27L24.6 23.4L29.8 22.8L32 18Z"
+            d="M28 16L30.2 20.8L35.4 21.4L31.5 25L32.5 30.1L28 27.6L23.5 30.1L24.5 25L20.6 21.4L25.8 20.8L28 16Z"
             fill="#D4AF37"
             stroke="#8E6914"
             strokeWidth="1.2"
           />
           <path
-            d="M88 18L90.2 22.8L95.4 23.4L91.5 27L92.5 32.1L88 29.6L83.5 32.1L84.5 27L80.6 23.4L85.8 22.8L88 18Z"
+            d="M92 16L94.2 20.8L99.4 21.4L95.5 25L96.5 30.1L92 27.6L87.5 30.1L88.5 25L84.6 21.4L89.8 20.8L92 16Z"
             fill="#F5DE93"
             stroke="#8E6914"
             strokeWidth="1.2"
           />
-          <circle cx="60" cy="11" r="3.4" fill="#D4AF37" stroke="#8E6914" strokeWidth="1" />
+          <circle cx="60" cy="9" r="3" fill="#D4AF37" stroke="#8E6914" strokeWidth="1" />
         </g>
       )}
 
-      {/* Thân dê tròn nhô lên khỏi ụ đất */}
+      {/* Phần vai và cổ vững chãi nhô lên khỏi ụ đất */}
       <path
-        d="M32 106C32 82 43 70 60 70C77 70 88 82 88 106H32Z"
+        d="M31 108C32 86 41 72 60 72C79 72 88 86 89 108H31Z"
         fill="#E8CA68"
         stroke="#8E6914"
-        strokeWidth="2.4"
+        strokeWidth="2.2"
+      />
+      {/* Mảng lông ngực sáng tạo khối tự nhiên */}
+      <path
+        d="M42 108C43 90 50 82 60 82C70 82 77 90 78 108H42Z"
+        fill="#F5DE93"
+        fillOpacity="0.65"
       />
 
-      {/* Dải yếm đỏ viền vàng kim quanh cổ đón Tết */}
+      {/* Cổ áo / yếm đỏ Tết thêu chỉ vàng kim và chuông đồng */}
       <path
-        d="M39 74C46 80 74 80 81 74L77 95C69 100 51 100 43 95L39 74Z"
+        d="M40 73C47 80 73 80 80 73L76 92C68 97 52 97 44 92L40 73Z"
         fill="#C82132"
         stroke="#D4AF37"
-        strokeWidth="2.4"
-        strokeLinejoin="round"
-      />
-      <path d="M44 79C52 84 68 84 76 79" stroke="#F5DE93" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="60" cy="88" r="4.6" fill="#D4AF37" stroke="#8E6914" strokeWidth="1.4" />
-      <circle cx="60" cy="88" r="1.4" fill="#8C1D2B" />
-
-      {/* Hai tai vểnh dễ thương */}
-      <ellipse
-        cx="29"
-        cy="50"
-        rx="10"
-        ry="5.5"
-        transform="rotate(-24 29 50)"
-        fill="#E8CA68"
-        stroke="#8E6914"
         strokeWidth="2.2"
-      />
-      <ellipse
-        cx="29.5"
-        cy="50.5"
-        rx="5.5"
-        ry="2.6"
-        transform="rotate(-24 29.5 50.5)"
-        fill="#FFF6E5"
-      />
-      <ellipse
-        cx="91"
-        cy="50"
-        rx="10"
-        ry="5.5"
-        transform="rotate(24 91 50)"
-        fill="#E8CA68"
-        stroke="#8E6914"
-        strokeWidth="2.2"
-      />
-      <ellipse
-        cx="90.5"
-        cy="50.5"
-        rx="5.5"
-        ry="2.6"
-        transform="rotate(24 90.5 50.5)"
-        fill="#FFF6E5"
-      />
-
-      {/* Sừng xoắn nhỏ màu kem */}
-      <path
-        d="M46 33C42 21 31 19 29 27C28 32 34 35 37 31"
-        fill="#FFFDF8"
-        stroke="#8E6914"
-        strokeWidth="2.4"
-        strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M74 33C78 21 89 19 91 27C92 32 86 35 83 31"
+        d="M45 78C52 83 68 83 75 78"
+        stroke="#F5DE93"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M48 87C54 90.5 66 90.5 72 87"
+        stroke="#D4AF37"
+        strokeWidth="1.2"
+        strokeDasharray="2.5 2.5"
+        strokeLinecap="round"
+      />
+      <circle cx="60" cy="91" r="4.8" fill="#D4AF37" stroke="#8E6914" strokeWidth="1.3" />
+      <circle cx="58.8" cy="89.5" r="1.4" fill="#FFFDF8" fillOpacity="0.7" />
+      <path d="M58.5 92.2H61.5M60 91V94.5" stroke="#731422" strokeWidth="1.1" strokeLinecap="round" />
+
+      {/* Hai tai dê dáng lá thuôn hơi cụp tự nhiên */}
+      <path
+        d="M39 41C28 38 19 45 18 55C23 56 32 53 38 47Z"
+        fill="#E8CA68"
+        stroke="#8E6914"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M36 43C29 42 23 46 22 52C26 52 32 49 36 46Z"
+        fill="#FFF6E5"
+      />
+      <path
+        d="M81 41C92 38 101 45 102 55C97 56 88 53 82 47Z"
+        fill="#E8CA68"
+        stroke="#8E6914"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M84 43C91 42 97 46 98 52C94 52 88 49 84 46Z"
+        fill="#FFF6E5"
+      />
+
+      {/* Cặp sừng cong vút có ngấn sừng tự nhiên */}
+      <path
+        d="M47 33C44 21 37 13 26 15C31 20 36 25 40 35Z"
         fill="#FFFDF8"
         stroke="#8E6914"
-        strokeWidth="2.4"
-        strokeLinecap="round"
+        strokeWidth="2.1"
+        strokeLinejoin="round"
+      />
+      <path d="M41 28L44 25M37 22L41 20M33 18L36 16.5" stroke="#8E6914" strokeWidth="1.3" strokeLinecap="round" />
+
+      <path
+        d="M73 33C76 21 83 13 94 15C89 20 84 25 80 35Z"
+        fill="#FFFDF8"
+        stroke="#8E6914"
+        strokeWidth="2.1"
+        strokeLinejoin="round"
+      />
+      <path d="M79 28L76 25M83 22L79 20M87 18L84 16.5" stroke="#8E6914" strokeWidth="1.3" strokeLinecap="round" />
+
+      {/* Chòm râu dê thanh mảnh dưới cằm */}
+      <path
+        d="M54 71L57 81L60 76L63 82L66 71Z"
+        fill="#FFFDF8"
+        stroke="#8E6914"
+        strokeWidth="1.6"
         strokeLinejoin="round"
       />
 
-      {/* Đầu chú dê màu vàng nghệ nhạt */}
-      <ellipse
-        cx="60"
-        cy="54"
-        rx="26"
-        ry="23"
+      {/* Đường nét đầu dê thon gọn từ trán xuống mõm */}
+      <path
+        d="M40 37C41 29 50 26 60 26C70 26 79 29 80 37C82 46 79 56 72 64C68 69 64 72 60 72C56 72 52 69 48 64C41 56 38 46 40 37Z"
         fill="#F5DE93"
         stroke="#8E6914"
-        strokeWidth="2.5"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
       />
 
-      {/* Chỏm tóc tơ mềm trên đỉnh trán */}
+      {/* Vùng bóng má hai bên tạo chiều sâu gương mặt */}
       <path
-        d="M54 32C56 26 62 25 65 30C67 27 70 29 68 33"
+        d="M41 43C42 50 45 57 50 61L52 50C49 46 45 43 41 43Z"
+        fill="#E8CA68"
+        fillOpacity="0.65"
+      />
+      <path
+        d="M79 43C78 50 75 57 70 61L68 50C71 46 75 43 79 43Z"
+        fill="#E8CA68"
+        fillOpacity="0.65"
+      />
+
+      {/* Vệt sống mũi và mõm màu trắng kem thanh lịch */}
+      <path
+        d="M55 31C57 29.5 63 29.5 65 31L68 55C70 59 68 68 60 69C52 68 50 59 52 55L55 31Z"
+        fill="#FFFDF8"
+      />
+
+      {/* Chỏm lông trán mềm tự nhiên */}
+      <path
+        d="M52 29C54 24 58 24 60 28C62 23.5 66 24.5 68 29"
         fill="#FFF6E5"
         stroke="#8E6914"
-        strokeWidth="1.8"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
-      {/* Cục u nhỏ đáng yêu khi bị gõ trúng */}
+      {/* Cục u nhỏ đáng yêu khi vừa bị gõ trúng */}
       {mood === 'bonked' && (
         <ellipse
           cx="60"
-          cy="28"
-          rx="6.5"
-          ry="4.5"
+          cy="24.5"
+          rx="6"
+          ry="4"
           fill="#C82132"
-          stroke="#8C1D2B"
-          strokeWidth="1.6"
+          stroke="#731422"
+          strokeWidth="1.5"
         />
       )}
 
-      {/* Vùng mõm sáng màu kem */}
-      <ellipse
-        cx="60"
-        cy="64"
-        rx="14"
-        ry="9.5"
-        fill="#FFFDF8"
-        stroke="#E8CA68"
-        strokeWidth="1.5"
-      />
-
-      {/* Má hồng rạng rỡ */}
-      <ellipse cx="42" cy="59" rx="4.5" ry="2.6" fill="#C82132" fillOpacity="0.28" />
-      <ellipse cx="78" cy="59" rx="4.5" ry="2.6" fill="#C82132" fillOpacity="0.28" />
-
-      {/* Biểu cảm mắt và miệng theo trạng thái */}
+      {/* Biểu cảm mắt và mũi theo trạng thái */}
       {mood === 'happy' ? (
         <>
-          <circle cx="48" cy="50" r="4.6" fill="#3E2822" />
-          <circle cx="49.5" cy="48.4" r="1.6" fill="#FFFDF8" />
-          <circle cx="72" cy="50" r="4.6" fill="#3E2822" />
-          <circle cx="73.5" cy="48.4" r="1.6" fill="#FFFDF8" />
-          <path d="M58 61H62L60 64L58 61Z" fill="#9E1928" />
-          <path
-            d="M54 66C56.2 69 63.8 69 66 66"
-            stroke="#3E2822"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-          />
+          {/* Cung mày nhẹ */}
+          <path d="M43 41.5C45.5 39.5 49.5 39.5 52 41.5" stroke="#8E6914" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M68 41.5C70.5 39.5 74.5 39.5 77 41.5" stroke="#8E6914" strokeWidth="1.4" strokeLinecap="round" />
+          {/* Mắt trái hạnh nhân có tròng mắt & ánh sáng */}
+          <ellipse cx="47.5" cy="46.5" rx="4.4" ry="3.8" fill="#FFFDF8" stroke="#3E2822" strokeWidth="1.4" />
+          <circle cx="48" cy="46.6" r="2.7" fill="#3E2822" />
+          <circle cx="49" cy="45.4" r="1" fill="#FFFDF8" />
+          {/* Mắt phải */}
+          <ellipse cx="72.5" cy="46.5" rx="4.4" ry="3.8" fill="#FFFDF8" stroke="#3E2822" strokeWidth="1.4" />
+          <circle cx="72" cy="46.6" r="2.7" fill="#3E2822" />
+          <circle cx="73" cy="45.4" r="1" fill="#FFFDF8" />
+          {/* Lỗ mũi chữ V thanh mảnh và nụ cười hiền */}
+          <path d="M56.5 60.5L59 62.5M63.5 60.5L61 62.5" stroke="#8C1D2B" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M55.5 65C57.5 67 62.5 67 64.5 65" stroke="#3E2822" strokeWidth="1.7" strokeLinecap="round" />
         </>
       ) : (
         <>
-          {/* Mắt nhắm tít > < */}
+          {/* Mắt nhắm tít > < khi bị gõ */}
           <path
-            d="M43 46L51 50L43 54"
+            d="M43 43.5L51 47L43 50.5"
             stroke="#3E2822"
-            strokeWidth="2.5"
+            strokeWidth="2.3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
-            d="M77 46L69 50L77 54"
+            d="M77 43.5L69 47L77 50.5"
             stroke="#3E2822"
-            strokeWidth="2.5"
+            strokeWidth="2.3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path d="M58 61H62L60 64L58 61Z" fill="#9E1928" />
+          <path d="M56.5 60.5L59 62.5M63.5 60.5L61 62.5" stroke="#8C1D2B" strokeWidth="1.6" strokeLinecap="round" />
           <path
-            d="M55 67C57 65 59 69 61 66C63 64 65 67 66 66"
+            d="M55.5 65.5C57.2 64 59 67 60.8 65C62.2 63.5 63.8 66 65 65"
             stroke="#3E2822"
-            strokeWidth="2"
+            strokeWidth="1.7"
             strokeLinecap="round"
           />
         </>
@@ -272,7 +295,6 @@ function WoodenHammerCursorSvg() {
       fill="none"
       aria-hidden="true"
     >
-      {/* Tay cầm gỗ nâu */}
       <rect
         x="30"
         y="24"
@@ -284,7 +306,6 @@ function WoodenHammerCursorSvg() {
         stroke="#3E2822"
         strokeWidth="2.2"
       />
-      {/* Điểm nhấn vân gỗ sáng trên tay cầm */}
       <path
         d="M34 34L40 49"
         stroke="#E8CA68"
@@ -292,7 +313,6 @@ function WoodenHammerCursorSvg() {
         strokeLinecap="round"
         opacity="0.7"
       />
-      {/* Đầu búa vàng kim viền đỏ đô */}
       <g transform="rotate(-24 27 21)">
         <rect
           x="10"
@@ -313,7 +333,7 @@ function WoodenHammerCursorSvg() {
 }
 
 /**
- * Chọn một lỗ trống ngẫu nhiên không trùng các lỗ đang có dê khác hoặc lỗ vừa né.
+ * Chọn một lỗ trống ngẫu nhiên (ưu tiên khác lỗ vừa xuất hiện trước đó).
  */
 function pickFreeHoleIndex(
   totalHoles: number,
@@ -334,16 +354,14 @@ function pickFreeHoleIndex(
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+/** Thời gian dê đứng trên lỗ trước khi chui xuống (1.4s - 2.3s, đủ vừa tay để gõ trúng) */
 function getRandomUpDurationMs(): number {
-  return 1500 + Math.random() * 1500; // 1.5s đến 3s
+  return 1400 + Math.random() * 900;
 }
 
-function getRandomDodgeRespawnMs(): number {
-  return 250 + Math.random() * 150; // 250ms đến 400ms
-}
-
-function getRandomDodgeRadiusPx(): number {
-  return 70 + Math.random() * 20; // 70px đến 90px
+/** Thời gian dê ẩn dưới đất trước khi bất thình lình trồi lên ở lỗ ngẫu nhiên (0.4s - 1.05s) */
+function getRandomHiddenPauseMs(): number {
+  return 400 + Math.random() * 650;
 }
 
 interface GoatWhackGameContentProps {
@@ -363,47 +381,44 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
   const [feedbacks, setFeedbacks] = useState<HoleFeedback[]>([]);
   const [burstKey, setBurstKey] = useState(0);
 
-  // Con trỏ búa gỗ tùy chỉnh
-  const [pointerPos, setPointerPos] = useState<{ x: number; y: number; visible: boolean }>({
-    x: 0,
-    y: 0,
-    visible: false,
-  });
+  // Chỉ lưu boolean hiện/ẩn búa trong state, còn tọa độ di chuyển cập nhật trực tiếp DOM để mượt 60-120fps
+  const [pointerVisible, setPointerVisible] = useState(false);
   const [hammerSwinging, setHammerSwinging] = useState(false);
 
-  // Tham chiếu DOM và danh sách timer để dọn dẹp an toàn
   const boardRef = useRef<HTMLDivElement | null>(null);
-  const holeRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const hammerPosRef = useRef<HTMLDivElement | null>(null);
   const goatsRef = useRef<GoatEntity[]>([]);
-  const lastMousePosRef = useRef<{ x: number; y: number } | null>(null);
   const goatTimerMapRef = useRef<Map<number, number>>(new Map());
   const auxTimersRef = useRef<number[]>([]);
+  const swingTimerRef = useRef<number | null>(null);
   const feedbackSeqRef = useRef(0);
 
-  // Luôn đồng bộ goatsRef để xử lý né và click chính xác tại thời điểm sự kiện xảy ra
   goatsRef.current = goats;
 
-  const clearGoatTimer = (goatId: number) => {
+  const clearGoatTimer = useCallback((goatId: number) => {
     const existing = goatTimerMapRef.current.get(goatId);
     if (existing !== undefined) {
       window.clearTimeout(existing);
       goatTimerMapRef.current.delete(goatId);
     }
-  };
+  }, []);
 
-  const clearAllTimers = () => {
+  const clearAllTimers = useCallback(() => {
     goatTimerMapRef.current.forEach((timerId) => window.clearTimeout(timerId));
     goatTimerMapRef.current.clear();
     auxTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
     auxTimersRef.current = [];
-  };
+    if (swingTimerRef.current !== null) {
+      window.clearTimeout(swingTimerRef.current);
+      swingTimerRef.current = null;
+    }
+  }, []);
 
-  // Dọn dẹp toàn bộ timer khi component unmount
   useEffect(() => {
     return () => {
       clearAllTimers();
     };
-  }, []);
+  }, [clearAllTimers]);
 
   // Bộ đếm thời gian chơi tính bằng giây
   useEffect(() => {
@@ -414,56 +429,91 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
     return () => window.clearInterval(intervalId);
   }, [phase]);
 
-  // Lên lịch tự thụt xuống và chuyển lỗ sau 1.5 - 3 giây cho từng chú dê đang ngoi
-  const scheduleRelocateTimer = (goatId: number, currentHole: number, totalHoles: number) => {
-    clearGoatTimer(goatId);
-    const delay = getRandomUpDurationMs();
-    const timerId = window.setTimeout(() => {
-      setGoats((prev) => {
-        const target = prev.find((g) => g.id === goatId);
-        if (!target || target.status !== 'up') return prev;
+  // Nhịp xuất hiện bất thình lình và chui xuống lỗ tự nhiên cho từng chú dê
+  const scheduleGoatCycle = useCallback(
+    (goatId: number, currentStatus: 'up' | 'hidden', totalHoles: number, customDelayMs?: number) => {
+      clearGoatTimer(goatId);
+
+      if (currentStatus === 'up') {
+        const stayUpMs = customDelayMs ?? getRandomUpDurationMs();
+        const timerId = window.setTimeout(() => {
+          const currentList = goatsRef.current;
+          const target = currentList.find((g) => g.id === goatId);
+          if (!target || target.status !== 'up') return;
+
+          const nextList: GoatEntity[] = currentList.map((g) =>
+            g.id === goatId
+              ? {
+                  ...g,
+                  lastHoleIndex: g.holeIndex,
+                  holeIndex: null,
+                  status: 'hidden',
+                }
+              : g
+          );
+          goatsRef.current = nextList;
+          setGoats(nextList);
+          scheduleGoatCycle(goatId, 'hidden', totalHoles);
+        }, stayUpMs);
+        goatTimerMapRef.current.set(goatId, timerId);
+        return;
+      }
+
+      // Đang ẩn dưới lỗ -> chờ một khoảng ngẫu nhiên rồi bất ngờ trồi lên lỗ trống khác
+      const hidePauseMs = customDelayMs ?? getRandomHiddenPauseMs();
+      const timerId = window.setTimeout(() => {
+        const currentList = goatsRef.current;
+        const target = currentList.find((g) => g.id === goatId);
+        if (!target || target.status !== 'hidden') return;
 
         const occupied = new Set<number>();
-        prev.forEach((g) => {
+        currentList.forEach((g) => {
           if (g.id !== goatId && g.holeIndex !== null) {
             occupied.add(g.holeIndex);
           }
         });
 
-        const nextHole = pickFreeHoleIndex(totalHoles, occupied, currentHole);
-        scheduleRelocateTimer(goatId, nextHole, totalHoles);
-
-        return prev.map((g) =>
+        const nextHole = pickFreeHoleIndex(totalHoles, occupied, target.lastHoleIndex);
+        const nextList: GoatEntity[] = currentList.map((g) =>
           g.id === goatId
             ? {
                 ...g,
                 holeIndex: nextHole,
                 status: 'up',
-                dodgeRadius: getRandomDodgeRadiusPx(),
               }
             : g
         );
-      });
-    }, delay);
+        goatsRef.current = nextList;
+        setGoats(nextList);
+        scheduleGoatCycle(goatId, 'up', totalHoles);
+      }, hidePauseMs);
+      goatTimerMapRef.current.set(goatId, timerId);
+    },
+    [clearGoatTimer]
+  );
 
-    goatTimerMapRef.current.set(goatId, timerId);
-  };
-
-  // Bắt đầu hoặc chơi lại một ván mới với bộ N lỗ và K dê
+  // Bắt đầu hoặc chơi lại một ván mới
   const startNewRound = (holes: HoleCountOption, numGoats: GoatCountOption) => {
     clearAllTimers();
-    const available = Array.from({ length: holes }, (_, idx) => idx);
-    for (let i = available.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [available[i], available[j]] = [available[j], available[i]];
-    }
+    const firstHole = Math.floor(Math.random() * holes);
 
-    const initialGoats: GoatEntity[] = Array.from({ length: numGoats }, (_, id) => ({
-      id,
-      holeIndex: available[id],
-      status: 'up',
-      dodgeRadius: getRandomDodgeRadiusPx(),
-    }));
+    const initialGoats: GoatEntity[] = Array.from({ length: numGoats }, (_, id) => {
+      if (id === 0) {
+        return {
+          id,
+          holeIndex: firstHole,
+          lastHoleIndex: firstHole,
+          status: 'up',
+        };
+      }
+      // Chú dê thứ 2 bắt đầu ẩn để bất ngờ trồi lên lệch nhịp sau 0.45 - 0.8s
+      return {
+        id,
+        holeIndex: null,
+        lastHoleIndex: firstHole,
+        status: 'hidden',
+      };
+    });
 
     goatsRef.current = initialGoats;
     setGoats(initialGoats);
@@ -473,9 +523,11 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
     setHammerSwinging(false);
     setPhase('playing');
 
-    initialGoats.forEach((g) => {
-      if (g.holeIndex !== null) {
-        scheduleRelocateTimer(g.id, g.holeIndex, holes);
+    initialGoats.forEach((g, idx) => {
+      if (g.status === 'up') {
+        scheduleGoatCycle(g.id, 'up', holes);
+      } else {
+        scheduleGoatCycle(g.id, 'hidden', holes, 420 + idx * 350);
       }
     });
   };
@@ -487,109 +539,41 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
 
     const timerId = window.setTimeout(() => {
       setFeedbacks((prev) => prev.filter((item) => item.id !== fid));
-    }, 480);
+    }, 450);
     auxTimersRef.current.push(timerId);
   };
 
   const triggerHammerSwing = () => {
+    if (swingTimerRef.current !== null) {
+      window.clearTimeout(swingTimerRef.current);
+    }
     setHammerSwinging(true);
-    const timerId = window.setTimeout(() => {
+    swingTimerRef.current = window.setTimeout(() => {
       setHammerSwinging(false);
-    }, 150);
-    auxTimersRef.current.push(timerId);
+      swingTimerRef.current = null;
+    }, 120);
   };
 
-  // Cơ chế né thông minh dựa trên khoảng cách con trỏ chuột (bán kính 70–90px)
+  // Cập nhật vị trí con trỏ búa trực tiếp vào DOM bằng translate3d để bám chuột tức thì 1:1
   const handleBoardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (phase !== 'playing') return;
-    if (e.pointerType === 'touch') return;
+    if (phase !== 'playing' || e.pointerType === 'touch') return;
+    const boardEl = boardRef.current;
+    if (!boardEl) return;
 
-    const boardRect = boardRef.current?.getBoundingClientRect();
-    if (boardRect) {
-      setPointerPos({
-        x: e.clientX - boardRect.left,
-        y: e.clientY - boardRect.top,
-        visible: true,
-      });
+    const rect = boardEl.getBoundingClientRect();
+    const localX = e.clientX - rect.left;
+    const localY = e.clientY - rect.top;
+
+    if (hammerPosRef.current) {
+      hammerPosRef.current.style.transform = `translate3d(${localX - 18}px, ${localY - 36}px, 0)`;
     }
-
-    // Lọc rung nhẹ < 2px khi tay chuẩn bị bấm chuột
-    const prevPos = lastMousePosRef.current;
-    lastMousePosRef.current = { x: e.clientX, y: e.clientY };
-    if (prevPos) {
-      const stepDist = Math.hypot(e.clientX - prevPos.x, e.clientY - prevPos.y);
-      if (stepDist < 2) return;
+    if (!pointerVisible) {
+      setPointerVisible(true);
     }
-
-    const activeGoats = goatsRef.current;
-    const toDodge: Array<{ goatId: number; oldHole: number }> = [];
-
-    for (const goat of activeGoats) {
-      if (goat.status !== 'up' || goat.holeIndex === null) continue;
-      const holeEl = holeRefs.current[goat.holeIndex];
-      if (!holeEl) continue;
-
-      const rect = holeEl.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const dist = Math.hypot(e.clientX - centerX, e.clientY - centerY);
-
-      if (dist <= goat.dodgeRadius) {
-        toDodge.push({ goatId: goat.id, oldHole: goat.holeIndex });
-      }
-    }
-
-    if (toDodge.length === 0) return;
-
-    const dodgingIds = new Set(toDodge.map((d) => d.goatId));
-    setGoats((prev) =>
-      prev.map((g) =>
-        dodgingIds.has(g.id) && g.status === 'up'
-          ? { ...g, status: 'dodging', holeIndex: null }
-          : g
-      )
-    );
-
-    toDodge.forEach(({ goatId, oldHole }) => {
-      clearGoatTimer(goatId);
-      const respawnDelay = getRandomDodgeRespawnMs();
-
-      const respawnTimer = window.setTimeout(() => {
-        setGoats((prev) => {
-          const target = prev.find((g) => g.id === goatId);
-          if (!target || target.status !== 'dodging') return prev;
-
-          const occupied = new Set<number>();
-          prev.forEach((g) => {
-            if (g.id !== goatId && g.holeIndex !== null) {
-              occupied.add(g.holeIndex);
-            }
-          });
-
-          const nextHole = pickFreeHoleIndex(holeCount, occupied, oldHole);
-          scheduleRelocateTimer(goatId, nextHole, holeCount);
-
-          return prev.map((g) =>
-            g.id === goatId
-              ? {
-                  ...g,
-                  holeIndex: nextHole,
-                  status: 'up',
-                  dodgeRadius: getRandomDodgeRadiusPx(),
-                }
-              : g
-          );
-        });
-      }, respawnDelay);
-
-      goatTimerMapRef.current.set(goatId, respawnTimer);
-    });
   };
 
-  // Xử lý khi người chơi click vào một lỗ (ưu tiên trúng nếu dê đang còn ở lỗ lúc onClick)
   const handleHoleClick = (holeIndex: number) => {
     if (phase !== 'playing') return;
-    triggerHammerSwing();
 
     const hitGoat = goatsRef.current.find(
       (g) => g.holeIndex === holeIndex && g.status === 'up'
@@ -602,7 +586,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
       return;
     }
 
-    // Đã đập trúng dê: dừng timer của chú dê đó và loại vĩnh viễn khỏi vòng xoay
+    // Đập trúng chú dê: dừng chu kỳ hiện/ẩn của chú dê này và loại khỏi vòng xoay
     clearGoatTimer(hitGoat.id);
     playFirecrackerPopSfx();
     pushHoleFeedback(holeIndex, 'hit');
@@ -617,7 +601,6 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
       (g) => g.status === 'hit' || g.status === 'caught'
     ).length;
 
-    // Ẩn chú dê vĩnh viễn sau khi chạy xong hiệu ứng choáng
     const finishHitTimer = window.setTimeout(() => {
       setGoats((prev) =>
         prev.map((g) =>
@@ -627,7 +610,6 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
     }, 420);
     auxTimersRef.current.push(finishHitTimer);
 
-    // Nếu đã bắt đủ K chú dê khác nhau -> thắng ván!
     if (totalCaptured >= goatCount) {
       clearAllTimers();
       const winTimer = window.setTimeout(() => {
@@ -652,7 +634,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#24060B]/85 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
     >
       <GoldCrimsonConfettiBurst burstKey={burstKey} />
 
@@ -662,7 +644,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
         transition={{ duration: shouldReduceMotion ? 0.12 : 0.36, ease: [0.16, 1, 0.3, 1] }}
         className="relative w-full max-w-2xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col"
       >
-        {/* Tiêu đề modal phong cách đỏ đô - vàng kim */}
+        {/* Tiêu đề modal */}
         <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-5 sm:px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/70 shrink-0">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
@@ -682,22 +664,22 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
           </button>
         </div>
 
-        {/* Nội dung chính theo từng giai đoạn */}
+        {/* Nội dung chính */}
         <div className="p-4 sm:p-6 overflow-y-auto text-[#3E2822]">
           {phase === 'setup' && (
             <div className="space-y-6">
-              {/* Giới thiệu nhân vật Dê con Đinh Mùi */}
+              {/* Giới thiệu chú dê Đinh Mùi */}
               <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
                 <div className="w-24 h-24 shrink-0 rounded-2xl bg-[#FFF6E5] border border-[#D4AF37]/70 p-1.5">
                   <CuteTetGoatSvg mood="happy" reducedMotion={Boolean(shouldReduceMotion)} />
                 </div>
                 <div className="space-y-1.5">
                   <h3 className="font-display text-xl font-bold text-[#560D1A]">
-                    Bắt chú dê con lanh lợi đầu xuân!
+                    Bắt chú dê con Đinh Mùi đầu xuân!
                   </h3>
                   <p className="text-sm text-[#3E2822]/85 leading-relaxed">
-                    Những chú dê Đinh Mùi cực kỳ thính nhạy — cứ rê chuột chậm tới gần là chúng thụt
-                    ngay xuống lỗ để né! Hãy phán đoán điểm xuất hiện và gõ búa thật dứt khoát nhé.
+                    Những chú dê sẽ thoắt ẩn thoắt hiện bất ngờ từ các ụ đất ngẫu nhiên — hãy quan
+                    sát nhanh và gõ búa ngay khi chú dê vừa trồi lên nhé!
                   </p>
                 </div>
               </div>
@@ -804,19 +786,28 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                   </span>
                 </div>
                 <span className="text-[11px] font-medium text-[#8C1D2B]/85">
-                  Đoán trước lỗ &amp; bấm dứt khoát!
+                  Canh lúc dê vừa trồi lên &amp; gõ ngay!
                 </span>
               </div>
 
-              {/* Sân chơi gồm N ụ đất tròn + con trỏ búa gỗ SVG */}
+              {/* Sân chơi gồm N ụ đất tròn + con trỏ búa gỗ bám chuột tức thì */}
               <div
                 ref={boardRef}
                 onPointerMove={handleBoardPointerMove}
-                onPointerLeave={() =>
-                  setPointerPos((prev) => ({ ...prev, visible: false }))
-                }
+                onPointerDown={(e) => {
+                  if (e.pointerType !== 'touch') {
+                    const boardEl = boardRef.current;
+                    if (boardEl && hammerPosRef.current) {
+                      const rect = boardEl.getBoundingClientRect();
+                      hammerPosRef.current.style.transform = `translate3d(${e.clientX - rect.left - 18}px, ${e.clientY - rect.top - 36}px, 0)`;
+                    }
+                    if (!pointerVisible) setPointerVisible(true);
+                  }
+                  triggerHammerSwing();
+                }}
+                onPointerLeave={() => setPointerVisible(false)}
                 className={`relative rounded-2xl bg-gradient-to-b from-[#FFFDF8] to-[#F5DE93]/35 border border-[#D4AF37]/65 p-4 sm:p-6 overflow-hidden ${
-                  pointerPos.visible ? 'cursor-none' : ''
+                  pointerVisible ? 'cursor-none' : ''
                 }`}
               >
                 <div className={`grid ${holeConfig.gridClass} gap-4 sm:gap-6 mx-auto`}>
@@ -835,9 +826,6 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                     return (
                       <button
                         key={holeIndex}
-                        ref={(el) => {
-                          holeRefs.current[holeIndex] = el;
-                        }}
                         type="button"
                         data-sfx="custom"
                         onClick={() => handleHoleClick(holeIndex)}
@@ -849,10 +837,9 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                               : `Lỗ đất trống số ${holeIndex + 1}`
                         }
                         className={`group relative aspect-square w-full rounded-2xl flex flex-col items-center justify-end p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${
-                          pointerPos.visible ? 'cursor-none' : 'cursor-pointer'
+                          pointerVisible ? 'cursor-none' : 'cursor-pointer'
                         }`}
                       >
-                        {/* Hiệu ứng pop nhỏ quanh lỗ khi vừa bắt trúng hoặc báo hụt nhẹ */}
                         {latestFeedback?.kind === 'hit' && (
                           <>
                             <motion.span
@@ -860,7 +847,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                               aria-hidden="true"
                               initial={shouldReduceMotion ? { opacity: 0.7 } : { scale: 0.45, opacity: 0.95 }}
                               animate={shouldReduceMotion ? { opacity: 0 } : { scale: 1.25, opacity: 0 }}
-                              transition={{ duration: shouldReduceMotion ? 0.15 : 0.42 }}
+                              transition={{ duration: shouldReduceMotion ? 0.15 : 0.4 }}
                               className="absolute inset-2 rounded-full border-4 border-[#D4AF37] pointer-events-none z-20"
                             />
                             <span className="absolute top-1 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-md bg-[#2B6B46] text-[#FFFDF8] text-[11px] font-bold shadow-xs pointer-events-none">
@@ -884,8 +871,8 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                                 shouldReduceMotion
                                   ? { opacity: 0.85 }
                                   : isGoatHit
-                                    ? { y: 0, scale: 1.06 }
-                                    : { y: '68%', scale: 0.9 }
+                                    ? { y: 0, scale: 1.05 }
+                                    : { y: '72%', scale: 0.92 }
                               }
                               animate={
                                 shouldReduceMotion
@@ -915,9 +902,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                           fill="none"
                           aria-hidden="true"
                         >
-                          {/* Miệng hố đất tối bên trong */}
                           <ellipse cx="70" cy="20" rx="54" ry="13" fill="#560D1A" />
-                          {/* Viền đất nâu phía trước che phần chân dê */}
                           <path
                             d="M10 34C10 21 37 16 70 16C103 16 130 21 130 34C130 45 103 49 70 49C37 49 10 45 10 34Z"
                             fill="#8E6914"
@@ -925,7 +910,6 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                             strokeWidth="2.5"
                           />
                           <ellipse cx="70" cy="21" rx="50" ry="10.5" fill="#731422" stroke="#D4AF37" strokeWidth="1.6" />
-                          {/* Cụm cỏ xanh lộc trang trí quanh ụ đất */}
                           <path
                             d="M18 33C16 25 22 22 25 29C27 23 32 25 30 33"
                             fill="#2B6B46"
@@ -946,21 +930,31 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                   })}
                 </div>
 
-                {/* Con trỏ búa gỗ tùy chỉnh bám sát chuột và xoay nhẹ 18 độ khi click */}
-                {pointerPos.visible && (
+                {/* Con trỏ búa gỗ: lớp ngoài di chuyển trực tiếp không delay, lớp trong xoay gõ mượt */}
+                <div
+                  ref={hammerPosRef}
+                  aria-hidden="true"
+                  style={{
+                    opacity: pointerVisible ? 1 : 0,
+                    willChange: 'transform',
+                  }}
+                  className="pointer-events-none absolute top-0 left-0 z-40 transition-opacity duration-75"
+                >
                   <div
-                    aria-hidden="true"
                     style={{
-                      transform: `translate3d(${pointerPos.x - 16}px, ${pointerPos.y - 34}px, 0) rotate(${
-                        !shouldReduceMotion && hammerSwinging ? '-18deg' : '0deg'
-                      })`,
-                      transition: shouldReduceMotion ? 'none' : 'transform 150ms cubic-bezier(0.22, 1, 0.36, 1)',
+                      transform:
+                        !shouldReduceMotion && hammerSwinging
+                          ? 'rotate(-30deg) scale(0.94)'
+                          : 'rotate(0deg) scale(1)',
+                      transition: shouldReduceMotion
+                        ? 'none'
+                        : 'transform 110ms cubic-bezier(0.22, 1, 0.36, 1)',
                     }}
-                    className="pointer-events-none absolute top-0 left-0 z-40 origin-[70%_75%]"
+                    className="origin-[72%_78%]"
                   >
                     <WoodenHammerCursorSvg />
                   </div>
-                )}
+                </div>
               </div>
             </div>
           )}
