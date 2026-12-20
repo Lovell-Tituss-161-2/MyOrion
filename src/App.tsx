@@ -86,11 +86,13 @@ import { GreetingModal } from './components/GreetingModal';
 import { Header, type AppRoute } from './components/Header';
 import type { CharacterOriginRect } from './components/hero/GrandpaScholarDiorama';
 import { HeroStage } from './components/hero/HeroStage';
+import { LiXiQuizModal } from './components/LiXiQuizModal';
 import { MyAccountHubView, type PersonalHubTab } from './components/MyAccountHubView';
 import { PeachBranchScrollProgress } from './components/PeachBranchScrollProgress';
 import { ProductDetailView, type DetailSelection } from './components/ProductDetailView';
 import { SearchModal } from './components/SearchModal';
 import { AIChatWidget } from './components/AIChatWidget';
+import { TetMemoryGameModal } from './components/TetMemoryGameModal';
 import { TetMusicPlayer } from './components/TetMusicPlayer';
 import { ZodiacGoatMotif } from './components/ZodiacGoatMotif';
 
@@ -226,6 +228,10 @@ function AppContent() {
   const [calligraphyOrigin, setCalligraphyOrigin] = useState<CharacterOriginRect | null>(null);
   const [fortuneOpen, setFortuneOpen] = useState(false);
   const [fortuneOrigin, setFortuneOrigin] = useState<CharacterOriginRect | null>(null);
+  const [isLiXiQuizOpen, setIsLiXiQuizOpen] = useState(false);
+  const [liXiQuizOrigin, setLiXiQuizOrigin] = useState<CharacterOriginRect | null>(null);
+  const [isMemoryGameOpen, setIsMemoryGameOpen] = useState(false);
+  const [memoryGameOrigin, setMemoryGameOrigin] = useState<CharacterOriginRect | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -1011,6 +1017,14 @@ function AppContent() {
                 setFortuneOrigin(origin ?? null);
                 setFortuneOpen(true);
               }}
+              onOpenFamilyEnvelope={(origin) => {
+                setLiXiQuizOrigin(origin ?? null);
+                setIsLiXiQuizOpen(true);
+              }}
+              onOpenChildrenPlay={(origin) => {
+                setMemoryGameOrigin(origin ?? null);
+                setIsMemoryGameOpen(true);
+              }}
               onOpenCreateGreeting={() => {
                 setClaimTokenForCreator(undefined);
                 setInitialCreatorSlot(undefined);
@@ -1270,6 +1284,34 @@ function AppContent() {
           });
           setSavedItems((prev) => [rec, ...prev]);
           showToast('Đã lưu lá số Luận Xuân 2027 vào Không gian cá nhân');
+        }}
+      />
+
+      <LiXiQuizModal
+        isOpen={isLiXiQuizOpen}
+        originRect={liXiQuizOrigin}
+        onClose={() => setIsLiXiQuizOpen(false)}
+        onOpenCreateGreeting={() => {
+          setIsLiXiQuizOpen(false);
+          setClaimTokenForCreator(undefined);
+          setInitialCreatorSlot(undefined);
+          setInitialReceiverPrefill(undefined);
+          setInitialMessagePrefill(undefined);
+          navigate('create-greeting');
+        }}
+      />
+
+      <TetMemoryGameModal
+        isOpen={isMemoryGameOpen}
+        originRect={memoryGameOrigin}
+        onClose={() => setIsMemoryGameOpen(false)}
+        onOpenCreateGreeting={() => {
+          setIsMemoryGameOpen(false);
+          setClaimTokenForCreator(undefined);
+          setInitialCreatorSlot(undefined);
+          setInitialReceiverPrefill(undefined);
+          setInitialMessagePrefill(undefined);
+          navigate('create-greeting');
         }}
       />
 

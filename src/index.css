@@ -276,6 +276,95 @@
   will-change: transform, opacity;
 }
 
+@keyframes tetCardFlipPop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tetCardFlipPopLite {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.022);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tetCardMatchGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.72), 0 0 12px rgba(212, 175, 55, 0.45);
+  }
+  45% {
+    box-shadow: 0 0 0 8px rgba(212, 175, 55, 0.3), 0 0 20px rgba(212, 175, 55, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(212, 175, 55, 0), 0 0 0 rgba(212, 175, 55, 0);
+  }
+}
+
+@keyframes tetCardMatchGlowLite {
+  0% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(212, 175, 55, 0.25);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgba(212, 175, 55, 0);
+  }
+}
+
+@keyframes tetCardMismatchShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-4px);
+  }
+  36% {
+    transform: translateX(4px);
+  }
+  54% {
+    transform: translateX(-3px);
+  }
+  72% {
+    transform: translateX(3px);
+  }
+  88% {
+    transform: translateX(-1.5px);
+  }
+}
+
+.tet-card-flip-pop {
+  animation: tetCardFlipPop 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tet-card-flip-pop-lite {
+  animation: tetCardFlipPopLite 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tet-card-match-glow {
+  animation: tetCardMatchGlow 0.6s ease-out forwards;
+}
+
+.tet-card-match-glow-lite {
+  animation: tetCardMatchGlowLite 0.55s ease-out forwards;
+}
+
+.tet-card-mismatch-shake {
+  animation: tetCardMismatchShake 0.3s ease-in-out 0.14s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -286,7 +375,12 @@
   .tet-breath-gold-mid,
   .tet-breath-gold-slow,
   .tet-site-petal,
-  .tet-confetti-piece {
+  .tet-confetti-piece,
+  .tet-card-flip-pop,
+  .tet-card-flip-pop-lite,
+  .tet-card-match-glow,
+  .tet-card-match-glow-lite,
+  .tet-card-mismatch-shake {
     animation: none;
   }
 

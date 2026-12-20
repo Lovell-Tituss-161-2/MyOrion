@@ -3,8 +3,10 @@ import { Gift, QrCode, Sparkles, Wind } from 'lucide-react';
 import { CAMPAIGN_COUPLETS } from '../../data/couplets';
 import type { EnvelopeAnchor } from '../../types/campaign';
 import { CameraController } from './CameraController';
+import { ChildrenPlayDiorama } from './ChildrenPlayDiorama';
 import { CoupletBanner } from './CoupletBanner';
 import { FallingPetals } from './FallingPetals';
+import { FamilyEnvelopeDiorama } from './FamilyEnvelopeDiorama';
 import { FortuneTellerDiorama } from './FortuneTellerDiorama';
 import { GrandpaScholarDiorama, type CharacterOriginRect } from './GrandpaScholarDiorama';
 import { LuckyEnvelopes } from './LuckyEnvelopes';
@@ -26,6 +28,8 @@ interface HeroStageProps {
   onSelectEnvelope: (anchor: EnvelopeAnchor) => void;
   onOpenCalligraphy: (origin?: CharacterOriginRect) => void;
   onOpenFortune: (origin?: CharacterOriginRect) => void;
+  onOpenFamilyEnvelope?: (origin?: CharacterOriginRect) => void;
+  onOpenChildrenPlay?: (origin?: CharacterOriginRect) => void;
   onOpenCreateGreeting: () => void;
   onLookupToken: (token: string) => void;
   lookupLoading?: boolean;
@@ -44,6 +48,8 @@ export function HeroStage({
   onSelectEnvelope,
   onOpenCalligraphy,
   onOpenFortune,
+  onOpenFamilyEnvelope,
+  onOpenChildrenPlay,
   onOpenCreateGreeting,
   onLookupToken,
   lookupLoading,
@@ -160,6 +166,24 @@ export function HeroStage({
               {/* Transient Wind Gust Ribbon */}
               <WindGustOverlay active={isWindGusting} />
 
+              {/* Two secondary recessed dioramas placed symmetrically closer to the trunk axis, lower & behind elders/envelopes (sm+ only) */}
+              <div className="hidden sm:flex justify-center absolute left-[37%] md:left-[38%] -translate-x-1/2 bottom-0 pointer-events-none z-[15] opacity-90">
+                <FamilyEnvelopeDiorama
+                  onClick={(origin) => {
+                    playModalOpenSfx();
+                    onOpenFamilyEnvelope?.(origin);
+                  }}
+                />
+              </div>
+              <div className="hidden sm:flex justify-center absolute right-[37%] md:right-[38%] translate-x-1/2 bottom-0 pointer-events-none z-[15] opacity-90">
+                <ChildrenPlayDiorama
+                  onClick={(origin) => {
+                    playModalOpenSfx();
+                    onOpenChildrenPlay?.(origin);
+                  }}
+                />
+              </div>
+
               {/* Layer 2: Interactive Lucky Envelopes anchored by % */}
               <LuckyEnvelopes
                 anchors={anchors}
@@ -186,7 +210,7 @@ export function HeroStage({
               </div>
             </CameraController>
 
-            {/* Compact mobile-only diorama row directly under scene matched to seamless burgundy vignette */}
+            {/* Compact mobile-only diorama row directly under scene (keeps the 2 primary elders spacious on small screens) */}
             <div className="flex sm:hidden items-end justify-around py-3 px-2 bg-[#480915] border-t border-[#D4AF37]/25">
               <GrandpaScholarDiorama
                 onClick={(origin) => {
