@@ -21,6 +21,10 @@
    - `update` and `delete` are unconditionally denied (`if false`).
 5. **Private Greetings, Gift Tokens, Cultural & Analytics**:
    - All existing invariants for `giftTokens`, `greetings`, `calligraphy`, `fortuneContent`, `campaignSettings`, `analyticsEvents`, `envelopeAnchors`, `calligraphyHistory`, `fortuneHistory` remain strictly enforced with admin ops scoped to `isBoss()`.
+6. **GA4 Measurement Protocol Sync Layer (`ga4SyncState`, `ga4SyncLogs`, `visitorIdentityLinks`)**:
+   - `ga4SyncState/{syncKey}` is strictly Boss-only (`isBoss()`) for read/write/delete; public and moderator access is denied.
+   - `ga4SyncLogs/{logId}` is strictly Boss-only (`isBoss()`) for read/create with `createdAt == request.time`, and immutable (`update, delete: if false`).
+   - `visitorIdentityLinks/{visitorId}` stores zero PII (only regex-verified `visitorId` and numeric `_ga` `client_id`), readable only by `isBoss()`.
 
 ## 2. The "Dirty Dozen" Payloads (Must Return PERMISSION_DENIED)
 1. Unauthenticated `create` on `/orders/{orderId}` bypassing sign-in.

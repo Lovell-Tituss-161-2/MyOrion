@@ -771,6 +771,715 @@ async function startServer() {
     }
   });
 
+  // --- Server-Side Firebase -> GA4 Measurement Protocol Sync Routes (Boss Only) ---
+
+  const GA_MEASUREMENT_ID_RE = /^(G|GT)-[A-Z0-9]{6,16}$/;
+  const GA4_COLLECT_URL = 'https://www.google-analytics.com/mp/collect';
+  const GA4_DEBUG_URL = 'https://www.google-analytics.com/debug/mp/collect';
+
+  async function verifyAuthorizedBossToken(idToken: string): Promise<string> {
+    const { apiKey, projectId, firestoreDatabaseId } = FIREBASE_APPLET_CONFIG;
+    if (!apiKey || !projectId || !firestoreDatabaseId) {
+      throw new Error('Cấu hình Firebase máy chủ chưa sẵn sàng.');
+    }
+
+    const authRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    if (!authRes.ok) {
+      throw new Error('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+    }
+
+    const authJson = (await authRes.json()) as {
+      users?: Array<{ email?: string; emailVerified?: boolean }>;
+    };
+    const user = authJson.users?.[0];
+    const email = (user?.email || '').trim().toLowerCase();
+    if (!email || !user?.emailVerified) {
+      throw new Error('Tài khoản cần được xác minh email trước khi đồng bộ GA4.');
+    }
+
+    if (BOOTSTRAP_BOSS_EMAILS.has(email)) {
+      return email;
+    }
+
+    const adminDocRes = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/admins/${encodeURIComponent(email)}`,
+      {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${idToken}` },
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    if (!adminDocRes.ok) {
+      throw new Error('Chỉ tài khoản Boss mới được phép đồng bộ GA4.');
+    }
+    const adminDoc = (await adminDocRes.json()) as {
+      fields?: { role?: { stringValue?: string } };
+    };
+    if (adminDoc.fields?.role?.stringValue !== 'boss') {
+      throw new Error('Quyền Kiểm duyệt viên không thể chạy đồng bộ GA4.');
+    }
+    return email;
+  }
+
+  async function resolveActiveGaMeasurementId(idToken: string): Promise<string | null> {
+    const { projectId, firestoreDatabaseId } = FIREBASE_APPLET_CONFIG;
+    if (projectId && firestoreDatabaseId) {
+      try {
+        const res = await fetch(
+          `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/campaignSettings/main`,
+          {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${idToken}` },
+            signal: AbortSignal.timeout(6000),
+          }
+        );
+        if (res.ok) {
+          const docJson = (await res.json()) as {
+            fields?: { gaMeasurementId?: { stringValue?: string } };
+          };
+          const fromSettings = (docJson.fields?.gaMeasurementId?.stringValue || '').trim().toUpperCase();
+          if (GA_MEASUREMENT_ID_RE.test(fromSettings)) return fromSettings;
+        }
+      } catch {
+        // Fallback to env below
+      }
+    }
+    const fromEnv = (process.env.VITE_GA_MEASUREMENT_ID || '').trim().toUpperCase();
+    return GA_MEASUREMENT_ID_RE.test(fromEnv) ? fromEnv : null;
+  }
+
+  interface RestSyncStateSnapshot {
+    status?: string;
+    lastSyncedActiveSec?: number;
+    lastSyncedPagesCount?: number;
+    payloadHash?: string;
+  }
+
+  async function fetchServerGa4SyncStates(
+    idToken: string
+  ): Promise<Map<string, RestSyncStateSnapshot>> {
+    const { projectId, firestoreDatabaseId } = FIREBASE_APPLET_CONFIG;
+    const map = new Map<string, RestSyncStateSnapshot>();
+    if (!projectId || !firestoreDatabaseId) return map;
+
+    let pageToken = '';
+    for (let page = 0; page < 10; page += 1) {
+      const qs = new URLSearchParams({ pageSize: '500' });
+      if (pageToken) qs.set('pageToken', pageToken);
+      const res = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/ga4SyncState?${qs.toString()}`,
+        {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${idToken}` },
+          signal: AbortSignal.timeout(8000),
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`Không đọc được trạng thái ga4SyncState từ Firestore (HTTP ${res.status}).`);
+      }
+      const data = (await res.json()) as {
+        documents?: Array<{
+          name?: string;
+          fields?: Record<string, { stringValue?: string; integerValue?: string }>;
+        }>;
+        nextPageToken?: string;
+      };
+      for (const d of data.documents ?? []) {
+        const docId = d.name?.split('/').pop();
+        if (!docId || !d.fields) continue;
+        map.set(docId, {
+          status: d.fields.status?.stringValue,
+          lastSyncedActiveSec:
+            d.fields.lastSyncedActiveSec?.integerValue !== undefined
+              ? Number(d.fields.lastSyncedActiveSec.integerValue)
+              : undefined,
+          lastSyncedPagesCount:
+            d.fields.lastSyncedPagesCount?.integerValue !== undefined
+              ? Number(d.fields.lastSyncedPagesCount.integerValue)
+              : undefined,
+          payloadHash: d.fields.payloadHash?.stringValue,
+        });
+      }
+      if (!data.nextPageToken) break;
+      pageToken = data.nextPageToken;
+    }
+    return map;
+  }
+
+  function toFirestoreFieldValue(val: unknown): Record<string, unknown> | null {
+    if (typeof val === 'string') return { stringValue: val };
+    if (typeof val === 'boolean') return { booleanValue: val };
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return { integerValue: String(Math.round(val)) };
+    }
+    return null;
+  }
+
+  async function commitGa4SyncStatesAndLog(params: {
+    idToken: string;
+    stateRecords: Array<Record<string, unknown>>;
+    logRecord: Record<string, unknown>;
+  }): Promise<void> {
+    const { projectId, firestoreDatabaseId } = FIREBASE_APPLET_CONFIG;
+    if (!projectId || !firestoreDatabaseId) {
+      throw new Error('Thiếu thông tin dự án Firestore.');
+    }
+
+    const baseDocPath = `projects/${projectId}/databases/${firestoreDatabaseId}/documents`;
+    const writes: Array<Record<string, unknown>> = [];
+
+    for (const rec of params.stateRecords) {
+      const syncKey = typeof rec.syncKey === 'string' ? rec.syncKey : '';
+      if (!syncKey) continue;
+      const fields: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(rec)) {
+        if (k === 'updatedAt') continue;
+        const fv = toFirestoreFieldValue(v);
+        if (fv) fields[k] = fv;
+      }
+      writes.push({
+        update: {
+          name: `${baseDocPath}/ga4SyncState/${syncKey}`,
+          fields,
+        },
+        updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }],
+      });
+    }
+
+    const logId = typeof params.logRecord.id === 'string' ? params.logRecord.id : `log_${Date.now()}`;
+    const logFields: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(params.logRecord)) {
+      if (k === 'createdAt') continue;
+      const fv = toFirestoreFieldValue(v);
+      if (fv) logFields[k] = fv;
+    }
+    writes.push({
+      update: {
+        name: `${baseDocPath}/ga4SyncLogs/${logId}`,
+        fields: logFields,
+      },
+      updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+    });
+
+    // Firestore commit max 500 writes per transaction; chunk safely at 400
+    for (let i = 0; i < writes.length; i += 400) {
+      const chunk = writes.slice(i, i + 400);
+      const res = await fetch(
+        `https://firestore.googleapis.com/v1/${baseDocPath}:commit`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${params.idToken}`,
+          },
+          body: JSON.stringify({ writes: chunk }),
+          signal: AbortSignal.timeout(12_000),
+        }
+      );
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`Không thể lưu ga4SyncState/ga4SyncLogs lên Firestore (HTTP ${res.status}): ${errText.slice(0, 180)}`);
+      }
+    }
+  }
+
+  interface IncomingMpItem {
+    syncKey: string;
+    kind: 'session' | 'marketing_event' | 'order' | 'daily_summary' | 'period_snapshot';
+    clientId: string;
+    timestampMicros?: string;
+    event: {
+      name: string;
+      params: Record<string, string | number>;
+    };
+    nextState: Record<string, unknown>;
+  }
+
+  async function postGa4MeasurementProtocolWithRetry(params: {
+    endpoint: string;
+    measurementId: string;
+    apiSecret: string;
+    body: Record<string, unknown>;
+    maxRetries?: number;
+  }): Promise<{ ok: boolean; retriesUsed: number; status: number; validationMessages?: unknown[]; errorText?: string }> {
+    const maxRetries = params.maxRetries ?? 3;
+    const url = `${params.endpoint}?measurement_id=${encodeURIComponent(params.measurementId)}&api_secret=${encodeURIComponent(params.apiSecret)}`;
+    let retriesUsed = 0;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params.body),
+          signal: AbortSignal.timeout(10_000),
+        });
+
+        if (params.endpoint === GA4_DEBUG_URL) {
+          const debugJson = (await res.json().catch(() => ({}))) as {
+            validationMessages?: unknown[];
+          };
+          return {
+            ok: res.ok,
+            retriesUsed,
+            status: res.status,
+            validationMessages: debugJson.validationMessages ?? [],
+          };
+        }
+
+        if (res.ok) {
+          return { ok: true, retriesUsed, status: res.status };
+        }
+
+        const errText = await res.text().catch(() => '');
+        const retryable = res.status === 429 || res.status >= 500;
+        if (!retryable || attempt === maxRetries) {
+          return {
+            ok: false,
+            retriesUsed,
+            status: res.status,
+            errorText: errText.slice(0, 200) || `HTTP ${res.status}`,
+          };
+        }
+      } catch (err) {
+        if (attempt === maxRetries) {
+          return {
+            ok: false,
+            retriesUsed,
+            status: 0,
+            errorText: err instanceof Error ? err.message.slice(0, 200) : 'Network failure',
+          };
+        }
+      }
+
+      retriesUsed += 1;
+      const delayMs = Math.pow(3, attempt) * 1000; // 1s -> 3s -> 9s
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+
+    return { ok: false, retriesUsed, status: 0, errorText: 'Max retries exceeded' };
+  }
+
+  app.get('/api/ga4-sync/status', async (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!idToken) {
+      res.status(401).json({ error: 'Thiếu mã xác thực Boss.' });
+      return;
+    }
+    try {
+      await verifyAuthorizedBossToken(idToken);
+      const measurementId = await resolveActiveGaMeasurementId(idToken);
+      const secretConfigured = Boolean(process.env.GA4_MP_API_SECRET?.trim());
+      res.status(200).json({
+        secretConfigured,
+        measurementIdConfigured: Boolean(measurementId),
+        measurementId: measurementId || null,
+      });
+    } catch (err) {
+      res.status(403).json({
+        error: err instanceof Error ? err.message : 'Không có quyền xem cấu hình đồng bộ GA4.',
+      });
+    }
+  });
+
+  app.post('/api/ga4-sync/debug', express.json({ limit: '256kb' }), async (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!idToken) {
+      res.status(401).json({ error: 'Thiếu mã xác thực Boss.' });
+      return;
+    }
+
+    let bossEmail = '';
+    try {
+      bossEmail = await verifyAuthorizedBossToken(idToken);
+    } catch (err) {
+      res.status(403).json({ error: err instanceof Error ? err.message : 'Không có quyền Boss.' });
+      return;
+    }
+
+    const apiSecret = process.env.GA4_MP_API_SECRET?.trim();
+    if (!apiSecret) {
+      res.status(503).json({
+        error: 'Máy chủ chưa cấu hình biến môi trường GA4_MP_API_SECRET.',
+      });
+      return;
+    }
+
+    const measurementId = await resolveActiveGaMeasurementId(idToken);
+    if (!measurementId) {
+      res.status(400).json({ error: 'Chưa cấu hình GA4 Measurement ID (G-...).' });
+      return;
+    }
+
+    const body = req.body as { sampleItem?: IncomingMpItem } | undefined;
+    const sample = body?.sampleItem;
+    const payload = sample
+      ? {
+          client_id: sample.clientId,
+          ...(sample.timestampMicros ? { timestamp_micros: sample.timestampMicros } : {}),
+          events: [sample.event],
+        }
+      : {
+          client_id: '9999999999.0000000001',
+          events: [
+            {
+              name: 'fb_sync_debug_check',
+              params: {
+                fb_entity_type: 'debug_check',
+                fb_source_of_truth: 'firebase',
+              },
+            },
+          ],
+        };
+
+    const debugResult = await postGa4MeasurementProtocolWithRetry({
+      endpoint: GA4_DEBUG_URL,
+      measurementId,
+      apiSecret,
+      body: payload,
+      maxRetries: 1,
+    });
+
+    const validationMessages = (debugResult.validationMessages ?? []) as Array<{
+      fieldPath?: string;
+      description?: string;
+      validationCode?: string;
+    }>;
+    const valid = debugResult.ok && validationMessages.length === 0;
+    const logId = `sync_dbg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+    try {
+      await commitGa4SyncStatesAndLog({
+        idToken,
+        stateRecords: [],
+        logRecord: {
+          id: logId,
+          triggerMode: 'debug_check',
+          status: valid ? 'success' : 'failed',
+          totalAttempted: 1,
+          sentCount: valid ? 1 : 0,
+          skippedDuplicateCount: 0,
+          failedCount: valid ? 0 : 1,
+          retryCount: debugResult.retriesUsed,
+          persistedIdempotency: true,
+          actorEmail: bossEmail,
+          summaryNote: valid
+            ? 'Kiểm tra /debug/mp/collect hợp lệ (0 cảnh báo)'
+            : `Phát hiện ${validationMessages.length} cảnh báo payload`,
+          ...(validationMessages.length > 0
+            ? { errorDetails: JSON.stringify(validationMessages).slice(0, 480) }
+            : {}),
+        },
+      });
+    } catch {
+      // Debug log persistence failure should not obscure validation response
+    }
+
+    res.status(200).json({
+      ok: valid,
+      logId,
+      status: valid ? 'success' : 'failed',
+      validationMessages,
+      totalAttempted: 1,
+      sentCount: valid ? 1 : 0,
+      skippedDuplicateCount: 0,
+      failedCount: valid ? 0 : 1,
+      retryCount: debugResult.retriesUsed,
+      persistedIdempotency: true,
+    });
+  });
+
+  app.post('/api/ga4-sync/execute', express.json({ limit: '2mb' }), async (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!idToken) {
+      res.status(401).json({ error: 'Thiếu mã xác thực Boss.' });
+      return;
+    }
+
+    let bossEmail = '';
+    try {
+      bossEmail = await verifyAuthorizedBossToken(idToken);
+    } catch (err) {
+      res.status(403).json({ error: err instanceof Error ? err.message : 'Không có quyền Boss.' });
+      return;
+    }
+
+    const apiSecret = process.env.GA4_MP_API_SECRET?.trim();
+    if (!apiSecret) {
+      res.status(503).json({
+        error: 'Máy chủ chưa cấu hình biến môi trường GA4_MP_API_SECRET (Settings → Secrets).',
+      });
+      return;
+    }
+
+    const measurementId = await resolveActiveGaMeasurementId(idToken);
+    if (!measurementId) {
+      res.status(400).json({ error: 'Chưa cấu hình GA4 Measurement ID (G-...).' });
+      return;
+    }
+
+    const reqBody = req.body as {
+      triggerMode?: 'admin_delta' | 'periodic_summary' | 'manual_backfill';
+      items?: IncomingMpItem[];
+      clientSkippedDuplicates?: number;
+    };
+    const triggerMode =
+      reqBody?.triggerMode === 'periodic_summary' || reqBody?.triggerMode === 'manual_backfill'
+        ? reqBody.triggerMode
+        : 'admin_delta';
+    const rawItems = Array.isArray(reqBody?.items) ? reqBody.items.slice(0, 500) : [];
+
+    let serverStates: Map<string, RestSyncStateSnapshot>;
+    try {
+      serverStates = await fetchServerGa4SyncStates(idToken);
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        persistedIdempotency: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Không đọc được ga4SyncState trên Firestore để kiểm tra chống trùng.',
+      });
+      return;
+    }
+
+    // Authoritative server-side idempotency filter
+    let skippedDuplicateCount = Math.max(0, Number(reqBody?.clientSkippedDuplicates) || 0);
+    const pendingItems: IncomingMpItem[] = [];
+
+    for (const item of rawItems) {
+      if (
+        !item ||
+        typeof item.syncKey !== 'string' ||
+        typeof item.clientId !== 'string' ||
+        !item.event?.name
+      ) {
+        continue;
+      }
+      const existing = serverStates.get(item.syncKey);
+      if (existing?.status === 'synced') {
+        if (item.kind === 'marketing_event' || item.kind === 'order') {
+          skippedDuplicateCount += 1;
+          continue;
+        }
+        if (item.kind === 'session') {
+          const nextActive = Number(item.nextState?.lastSyncedActiveSec ?? 0);
+          const nextPages = Number(item.nextState?.lastSyncedPagesCount ?? 0);
+          if (
+            nextActive <= (existing.lastSyncedActiveSec ?? 0) &&
+            nextPages <= (existing.lastSyncedPagesCount ?? 0)
+          ) {
+            skippedDuplicateCount += 1;
+            continue;
+          }
+        }
+        if (item.kind === 'daily_summary' || item.kind === 'period_snapshot') {
+          if (existing.payloadHash && existing.payloadHash === item.nextState?.payloadHash) {
+            skippedDuplicateCount += 1;
+            continue;
+          }
+        }
+      }
+      pendingItems.push(item);
+    }
+
+    const logId = `sync_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+    if (pendingItems.length === 0) {
+      try {
+        await commitGa4SyncStatesAndLog({
+          idToken,
+          stateRecords: [],
+          logRecord: {
+            id: logId,
+            triggerMode,
+            status: 'success',
+            totalAttempted: 0,
+            sentCount: 0,
+            skippedDuplicateCount,
+            failedCount: 0,
+            retryCount: 0,
+            persistedIdempotency: true,
+            actorEmail: bossEmail,
+            summaryNote: `Không có dữ liệu mới cần gửi (đã bỏ qua ${skippedDuplicateCount} bản ghi trùng).`,
+          },
+        });
+        res.status(200).json({
+          ok: true,
+          logId,
+          status: 'success',
+          totalAttempted: 0,
+          sentCount: 0,
+          skippedDuplicateCount,
+          failedCount: 0,
+          retryCount: 0,
+          persistedIdempotency: true,
+        });
+      } catch (err) {
+        res.status(500).json({
+          ok: false,
+          logId,
+          status: 'failed',
+          totalAttempted: 0,
+          sentCount: 0,
+          skippedDuplicateCount,
+          failedCount: 0,
+          retryCount: 0,
+          persistedIdempotency: false,
+          errorDetails: err instanceof Error ? err.message : 'Không ghi được ga4SyncLogs.',
+        });
+      }
+      return;
+    }
+
+    // Group events sharing the same (clientId, timestampMicros) in chunks <= 25 events per MP POST
+    const groupedPayloads: Array<{
+      clientId: string;
+      timestampMicros?: string;
+      items: IncomingMpItem[];
+    }> = [];
+    const groupMap = new Map<string, number>();
+
+    for (const item of pendingItems) {
+      const groupKey = `${item.clientId}__${item.timestampMicros ?? 'now'}`;
+      const existingIdx = groupMap.get(groupKey);
+      if (existingIdx !== undefined && groupedPayloads[existingIdx].items.length < 25) {
+        groupedPayloads[existingIdx].items.push(item);
+      } else {
+        const nextIdx = groupedPayloads.length;
+        groupedPayloads.push({
+          clientId: item.clientId,
+          timestampMicros: item.timestampMicros,
+          items: [item],
+        });
+        groupMap.set(groupKey, nextIdx);
+      }
+    }
+
+    let sentCount = 0;
+    let failedCount = 0;
+    let retryCount = 0;
+    const errorNotes: string[] = [];
+    const stateRecordsToCommit: Array<Record<string, unknown>> = [];
+
+    // Execute batches with bounded concurrency (max 5 concurrent requests)
+    const CONCURRENCY = 5;
+    for (let i = 0; i < groupedPayloads.length; i += CONCURRENCY) {
+      const slice = groupedPayloads.slice(i, i + CONCURRENCY);
+      const results = await Promise.all(
+        slice.map(async (group) => {
+          const mpBody: Record<string, unknown> = {
+            client_id: group.clientId,
+            ...(group.timestampMicros ? { timestamp_micros: group.timestampMicros } : {}),
+            events: group.items.map((it) => it.event),
+          };
+          const outcome = await postGa4MeasurementProtocolWithRetry({
+            endpoint: GA4_COLLECT_URL,
+            measurementId,
+            apiSecret,
+            body: mpBody,
+            maxRetries: 3,
+          });
+          return { group, outcome };
+        })
+      );
+
+      for (const { group, outcome } of results) {
+        retryCount += outcome.retriesUsed;
+        if (outcome.ok) {
+          sentCount += group.items.length;
+          for (const it of group.items) {
+            stateRecordsToCommit.push({
+              ...it.nextState,
+              syncKey: it.syncKey,
+              kind: it.kind,
+              status: 'synced',
+            });
+          }
+        } else {
+          failedCount += group.items.length;
+          if (outcome.errorText) {
+            errorNotes.push(outcome.errorText);
+          }
+          for (const it of group.items) {
+            stateRecordsToCommit.push({
+              ...it.nextState,
+              syncKey: it.syncKey,
+              kind: it.kind,
+              status: 'failed',
+              lastError: (outcome.errorText || `HTTP ${outcome.status}`).slice(0, 280),
+            });
+          }
+        }
+      }
+    }
+
+    const overallStatus: 'success' | 'partial' | 'failed' =
+      failedCount === 0 ? 'success' : sentCount > 0 ? 'partial' : 'failed';
+    const errorDetails = errorNotes.length > 0 ? errorNotes.slice(0, 3).join(' | ').slice(0, 480) : undefined;
+
+    try {
+      await commitGa4SyncStatesAndLog({
+        idToken,
+        stateRecords: stateRecordsToCommit,
+        logRecord: {
+          id: logId,
+          triggerMode,
+          status: overallStatus,
+          totalAttempted: pendingItems.length,
+          sentCount,
+          skippedDuplicateCount,
+          failedCount,
+          retryCount,
+          persistedIdempotency: true,
+          actorEmail: bossEmail,
+          summaryNote: `Đã gửi ${sentCount}/${pendingItems.length} mục sang GA4 (bỏ qua trùng: ${skippedDuplicateCount}, retry: ${retryCount}).`,
+          ...(errorDetails ? { errorDetails } : {}),
+        },
+      });
+
+      res.status(200).json({
+        ok: failedCount === 0,
+        logId,
+        status: overallStatus,
+        totalAttempted: pendingItems.length,
+        sentCount,
+        skippedDuplicateCount,
+        failedCount,
+        retryCount,
+        persistedIdempotency: true,
+        ...(errorDetails ? { errorDetails } : {}),
+      });
+    } catch (commitErr) {
+      // Strictly never claim success if ga4SyncState persistence failed!
+      const msg = commitErr instanceof Error ? commitErr.message : 'Lỗi lưu trạng thái idempotency.';
+      res.status(500).json({
+        ok: false,
+        logId,
+        status: 'failed',
+        totalAttempted: pendingItems.length,
+        sentCount,
+        skippedDuplicateCount,
+        failedCount: pendingItems.length,
+        retryCount,
+        persistedIdempotency: false,
+        errorDetails: `GA4 đã nhận ${sentCount} mục nhưng CHƯA lưu được ga4SyncState trên Firestore: ${msg}`,
+      });
+    }
+  });
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

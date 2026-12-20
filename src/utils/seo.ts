@@ -5,9 +5,9 @@ import type { CampaignSettings, Combo } from '../types/campaign';
 export const SITE_ORIGIN = 'https://www.vingkemp.id.vn';
 export const SITE_NAME = 'MyOrion – Tết Đong Đầy Yêu Thương 2027';
 export const SITE_LOGO_URL = `${SITE_ORIGIN}/MyOrion.png`;
-export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/MyOrion.png`;
-export const DEFAULT_OG_IMAGE_WIDTH = '1254';
-export const DEFAULT_OG_IMAGE_HEIGHT = '1254';
+export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/Back-%20MyOrion.png`;
+export const DEFAULT_OG_IMAGE_WIDTH = '1672';
+export const DEFAULT_OG_IMAGE_HEIGHT = '941';
 export const DEFAULT_OG_IMAGE_TYPE = 'image/png';
 export const DEFAULT_OG_IMAGE_ALT = 'MyOrion – Tết Đong Đầy Yêu Thương 2027';
 
@@ -284,7 +284,7 @@ export function buildOrganizationJsonLd(settings?: CampaignSettings): Record<str
     '@type': 'Organization',
     name: 'MyOrion',
     url: SITE_ORIGIN,
-    image: SITE_LOGO_URL,
+    image: DEFAULT_OG_IMAGE,
     logo: SITE_LOGO_URL,
   };
 

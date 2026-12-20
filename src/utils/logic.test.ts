@@ -423,10 +423,10 @@ import {
   resolvePageSeoMeta,
 } from './seo';
 
-test('SEO metadata uses official absolute MyOrion.png URL and PNG dimensions across routes', () => {
-  assert.equal(DEFAULT_OG_IMAGE, 'https://www.vingkemp.id.vn/MyOrion.png');
-  assert.equal(DEFAULT_OG_IMAGE_WIDTH, '1254');
-  assert.equal(DEFAULT_OG_IMAGE_HEIGHT, '1254');
+test('SEO metadata uses official absolute Back-%20MyOrion.png URL and PNG dimensions across routes', () => {
+  assert.equal(DEFAULT_OG_IMAGE, 'https://www.vingkemp.id.vn/Back-%20MyOrion.png');
+  assert.equal(DEFAULT_OG_IMAGE_WIDTH, '1672');
+  assert.equal(DEFAULT_OG_IMAGE_HEIGHT, '941');
   assert.equal(DEFAULT_OG_IMAGE_TYPE, 'image/png');
 
   const homeMeta = resolvePageSeoMeta('home');
@@ -450,11 +450,11 @@ test('SEO metadata uses official absolute MyOrion.png URL and PNG dimensions acr
       order: 1,
     },
   });
-  assert.equal(comboMeta.ogImage, 'https://www.vingkemp.id.vn/MyOrion.png');
+  assert.equal(comboMeta.ogImage, 'https://www.vingkemp.id.vn/Back-%20MyOrion.png');
 
   const orgJsonLd = buildOrganizationJsonLd();
   assert.equal(orgJsonLd.logo, 'https://www.vingkemp.id.vn/MyOrion.png');
-  assert.equal(orgJsonLd.image, 'https://www.vingkemp.id.vn/MyOrion.png');
+  assert.equal(orgJsonLd.image, 'https://www.vingkemp.id.vn/Back-%20MyOrion.png');
 });
 
 

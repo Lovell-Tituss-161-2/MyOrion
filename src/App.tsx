@@ -26,6 +26,7 @@ import {
   trackCampaignEvent,
   upsertUserSavedItem,
 } from './services/firestoreService';
+import { syncGaClientIdentityLink } from './services/ga4SyncService';
 import type {
   AdminRole,
   CalligraphyItem,
@@ -378,7 +379,13 @@ function AppContent() {
     const activeId = initGoogleAnalytics(settings.gaMeasurementId);
     if (activeId) {
       trackGaPageView(window.location.pathname, document.title);
+      void syncGaClientIdentityLink();
+      const stitchTimer = window.setTimeout(() => {
+        void syncGaClientIdentityLink();
+      }, 1600);
+      return () => window.clearTimeout(stitchTimer);
     }
+    return undefined;
   }, [settings.gaMeasurementId]);
 
   const refreshSavedItems = useCallback(async () => {

@@ -116,14 +116,18 @@ export function AdminUserTrackingTab({
     <div className="space-y-6">
       {/* Header Controls */}
       <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#8E292E]/10 border border-[#8E292E]/25 text-[11px] font-bold text-[#8E292E]">
+            Firebase Verified Metrics · Nguồn chuẩn nội bộ (Source of Truth)
+          </span>
           <h2 className="font-display text-xl font-bold text-[#49372C] flex items-center gap-2">
             <Users className="w-5 h-5 text-[#8E292E]" />
             <span>Tracking người dùng &amp; Thời gian hoạt động</span>
           </h2>
-          <p className="text-xs text-[#49372C]/72 mt-1">
+          <p className="text-xs text-[#49372C]/72 mt-1 leading-relaxed">
             Theo dõi khách duy nhất, người dùng mới, quay lại, thiết bị và thời gian tương tác thực tế
-            (chỉ tính khi tab đang mở và có thao tác).
+            (chỉ tính khi tab đang mở và có thao tác). Chỉ số này đo trực tiếp trên Firestore, độc
+            lập với bộ đếm Marketing mở rộng của Google Analytics 4.
           </p>
         </div>
 

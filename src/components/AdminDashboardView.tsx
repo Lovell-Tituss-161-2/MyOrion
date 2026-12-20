@@ -61,6 +61,11 @@ import {
   timestampToMillis,
   type ExactDashboardMetrics,
 } from '../services/firestoreService';
+import {
+  bossFetchGa4SyncLogs,
+  bossFetchGa4SyncStates,
+  bossFetchVisitorIdentityLinks,
+} from '../services/ga4SyncService';
 import type {
   AdminRole,
   AdminUserRecord,
@@ -71,6 +76,8 @@ import type {
   CampaignSettings,
   Combo,
   FortuneContentItem,
+  Ga4SyncLogRecord,
+  Ga4SyncStateRecord,
   GiftToken,
   GiftTokenStatus,
   Greeting,
@@ -87,6 +94,7 @@ import {
 } from '../utils/analytics';
 import { formatVND, ORDER_STATUS_META } from '../utils/logic';
 import { computeUserTrackingSummary, formatDurationVi } from '../utils/userTrackingStats';
+import { AdminGa4SyncTab } from './AdminGa4SyncTab';
 import { AdminImageUploader } from './AdminImageUploader';
 import { AdminUserTrackingTab } from './AdminUserTrackingTab';
 import { AuthPanel } from './AuthModal';
@@ -105,6 +113,7 @@ interface AdminDashboardViewProps {
 type AdminTab =
   | 'overview'
   | 'user-tracking'
+  | 'ga4-sync'
   | 'orders'
   | 'products'
   | 'admins'
@@ -164,6 +173,14 @@ export function AdminDashboardView({
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const [admins, setAdmins] = useState<AdminUserRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [ga4SyncStates, setGa4SyncStates] = useState<Map<string, Ga4SyncStateRecord>>(
+    () => new Map()
+  );
+  const [ga4SyncLogs, setGa4SyncLogs] = useState<Ga4SyncLogRecord[]>([]);
+  const [visitorIdentityLinks, setVisitorIdentityLinks] = useState<Map<string, string>>(
+    () => new Map()
+  );
+  const [ga4SyncLoading, setGa4SyncLoading] = useState(false);
 
   const trackingSummary7d = useMemo(
     () => computeUserTrackingSummary(trackingEvents, '7d'),
@@ -238,18 +255,38 @@ export function AdminDashboardView({
     setErrorMessage(err instanceof Error ? err.message : fallback);
   };
 
+  const loadGa4SyncData = useCallback(async () => {
+    setGa4SyncLoading(true);
+    try {
+      const [states, syncLogList, links] = await Promise.all([
+        bossFetchGa4SyncStates().catch(() => new Map<string, Ga4SyncStateRecord>()),
+        bossFetchGa4SyncLogs().catch(() => [] as Ga4SyncLogRecord[]),
+        bossFetchVisitorIdentityLinks().catch(() => new Map<string, string>()),
+      ]);
+      setGa4SyncStates(states);
+      setGa4SyncLogs(syncLogList);
+      setVisitorIdentityLinks(links);
+    } finally {
+      setGa4SyncLoading(false);
+    }
+  }, []);
+
   const loadBossData = useCallback(async () => {
     setTrackingLoading(true);
     try {
-      const [tk, gr, metrics, ord, adm, logs, tracked] = await Promise.all([
-        adminFetchTokens(),
-        adminFetchGreetings(),
-        bossFetchExactMetrics(),
-        bossFetchAllOrders(),
-        bossFetchAdmins(),
-        bossFetchAuditLogs(),
-        adminFetchUserTrackingEvents(),
-      ]);
+      const [tk, gr, metrics, ord, adm, logs, tracked, states, syncLogList, links] =
+        await Promise.all([
+          adminFetchTokens(),
+          adminFetchGreetings(),
+          bossFetchExactMetrics(),
+          bossFetchAllOrders(),
+          bossFetchAdmins(),
+          bossFetchAuditLogs(),
+          adminFetchUserTrackingEvents(),
+          bossFetchGa4SyncStates().catch(() => new Map<string, Ga4SyncStateRecord>()),
+          bossFetchGa4SyncLogs().catch(() => [] as Ga4SyncLogRecord[]),
+          bossFetchVisitorIdentityLinks().catch(() => new Map<string, string>()),
+        ]);
       setTokens(tk);
       setGreetings(gr);
       setExactMetrics(metrics);
@@ -258,6 +295,9 @@ export function AdminDashboardView({
       setAuditLogs(logs);
       setTrackingEvents(tracked);
       setPendingOrdersCount(metrics.ordersPending);
+      setGa4SyncStates(states);
+      setGa4SyncLogs(syncLogList);
+      setVisitorIdentityLinks(links);
     } catch (err) {
       notifyError(err, 'Không thể tải đầy đủ dữ liệu quản trị.');
     } finally {
@@ -863,6 +903,7 @@ export function AdminDashboardView({
     ? [
         { id: 'overview', label: 'Tổng quan & Thống kê' },
         { id: 'user-tracking', label: 'Người dùng & Hoạt động' },
+        { id: 'ga4-sync', label: 'Đồng bộ GA4' },
         { id: 'orders', label: 'Đơn hàng', badge: pendingOrdersCount },
         { id: 'products', label: 'Quản lý sản phẩm' },
         { id: 'admins', label: 'Quản lý Admin' },
@@ -1031,6 +1072,16 @@ export function AdminDashboardView({
             </div>
           ) : (
             <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#8E292E]/10 border border-[#8E292E]/25 text-[11px] font-bold text-[#8E292E]">
+                    Firebase Verified Metrics · Nguồn chuẩn nội bộ (Source of Truth)
+                  </span>
+                  <span className="text-[11px] text-[#49372C]/70">
+                    Đo trực tiếp đơn COD, mã QR, lời chúc và phiên hoạt động thực tế trên Firestore.
+                  </span>
+                </div>
+              </div>
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
                 <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
                   <p className="text-xs text-[#49372C]/70">Đơn chờ xử lý</p>
@@ -1194,6 +1245,9 @@ export function AdminDashboardView({
                             <h2 className="font-display text-xl font-bold text-[#49372C]">
                               Kết nối Google Analytics 4 (GA4)
                             </h2>
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#315B48]/10 border border-[#315B48]/25 text-[#315B48]">
+                              GA4 Marketing &amp; Engagement
+                            </span>
                             <span
                               className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
                                 ga.configured
@@ -1205,22 +1259,39 @@ export function AdminDashboardView({
                             </span>
                           </div>
                           <p className="text-xs text-[#49372C]/75 mt-1 leading-relaxed">
-                            Website đã tích hợp sẵn bộ thu thập sự kiện chuẩn GA4 (page_view,
-                            view_item, add_to_cart, begin_checkout, purchase, add_to_wishlist và sự
-                            kiện Cây Đào). Nhập Measurement ID từ tài khoản Google Analytics để bắt
-                            đầu ghi nhận dữ liệu thực tế.
+                            GA4 đo độc lập lượt xem trang (<code className="font-mono">page_view</code>
+                            ), thời gian engagement, nguồn traffic và thiết bị (có thể cao hơn
+                            Firebase Verified Metrics do khác phương pháp đo). Dùng tab{' '}
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('ga4-sync')}
+                              className="font-semibold text-[#8E292E] underline cursor-pointer"
+                            >
+                              Đồng bộ GA4
+                            </button>{' '}
+                            để đẩy dữ liệu chuẩn <code className="font-mono">fb_*</code> một chiều
+                            từ Firebase sang GA4.
                           </p>
                         </div>
                       </div>
-                      <a
-                        href="https://analytics.google.com/"
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 text-xs font-semibold text-[#49372C] hover:border-[#315B48] whitespace-nowrap shrink-0"
-                      >
-                        <span>Mở Google Analytics</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('ga4-sync')}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold hover:bg-[#731F23] whitespace-nowrap cursor-pointer"
+                        >
+                          <span>Đồng bộ Firebase → GA4</span>
+                        </button>
+                        <a
+                          href="https://analytics.google.com/"
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 text-xs font-semibold text-[#49372C] hover:border-[#315B48] whitespace-nowrap"
+                        >
+                          <span>Mở Google Analytics</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
                     </div>
 
                     <form
@@ -1266,6 +1337,20 @@ export function AdminDashboardView({
           events={trackingEvents}
           onRefresh={loadBossData}
           refreshing={trackingLoading}
+        />
+      )}
+
+      {/* TAB 1C (Boss): Firebase -> GA4 Measurement Protocol Sync */}
+      {activeTab === 'ga4-sync' && isBoss && (
+        <AdminGa4SyncTab
+          trackingEvents={trackingEvents}
+          orders={orders}
+          syncStates={ga4SyncStates}
+          syncLogs={ga4SyncLogs}
+          identityLinks={visitorIdentityLinks}
+          configuredMeasurementId={settings.gaMeasurementId}
+          onRefreshSyncData={loadGa4SyncData}
+          refreshing={ga4SyncLoading}
         />
       )}
 

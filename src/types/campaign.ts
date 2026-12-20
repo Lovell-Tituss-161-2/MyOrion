@@ -376,3 +376,89 @@ export interface ContactMessageRecord {
   status: 'new' | 'read' | 'replied';
   createdAt?: unknown;
 }
+
+export type Ga4SyncStateKind =
+  | 'session'
+  | 'marketing_event'
+  | 'order'
+  | 'daily_summary'
+  | 'period_snapshot';
+
+export type Ga4SyncTriggerMode =
+  | 'admin_delta'
+  | 'periodic_summary'
+  | 'manual_backfill'
+  | 'debug_check';
+
+export interface Ga4SyncStateRecord {
+  syncKey: string;
+  kind: Ga4SyncStateKind;
+  status: 'synced' | 'failed';
+  lastSyncedActiveSec?: number;
+  lastSyncedPagesCount?: number;
+  lastVisitors?: number;
+  lastNewUsers?: number;
+  lastReturningUsers?: number;
+  lastSessions?: number;
+  lastOrders?: number;
+  payloadHash?: string;
+  syncSeq?: number;
+  attemptCount: number;
+  lastError?: string;
+  updatedAt?: unknown;
+}
+
+export interface Ga4SyncLogRecord {
+  id: string;
+  triggerMode: Ga4SyncTriggerMode;
+  status: 'success' | 'partial' | 'failed';
+  totalAttempted: number;
+  sentCount: number;
+  skippedDuplicateCount: number;
+  failedCount: number;
+  retryCount: number;
+  persistedIdempotency: boolean;
+  actorEmail: string;
+  summaryNote?: string;
+  errorDetails?: string;
+  createdAt?: unknown;
+}
+
+export interface VisitorIdentityLinkRecord {
+  visitorId: string;
+  gaClientId: string;
+  updatedAt?: unknown;
+}
+
+export interface Ga4MeasurementEvent {
+  name: string;
+  params: Record<string, string | number>;
+}
+
+export interface Ga4SyncPayloadItem {
+  syncKey: string;
+  kind: Ga4SyncStateKind;
+  clientId: string;
+  timestampMicros?: string;
+  event: Ga4MeasurementEvent;
+  nextState: Omit<Ga4SyncStateRecord, 'updatedAt'>;
+}
+
+export interface Ga4SyncExecutionResult {
+  ok: boolean;
+  logId: string;
+  status: 'success' | 'partial' | 'failed';
+  totalAttempted: number;
+  sentCount: number;
+  skippedDuplicateCount: number;
+  failedCount: number;
+  retryCount: number;
+  persistedIdempotency: boolean;
+  errorDetails?: string;
+  validationMessages?: Array<{
+    fieldPath?: string;
+    description?: string;
+    validationCode?: string;
+  }>;
+}
+

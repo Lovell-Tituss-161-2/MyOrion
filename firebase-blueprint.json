@@ -637,6 +637,61 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "name", "email", "message", "status", "createdAt"]
+    },
+    "Ga4SyncState": {
+      "title": "Ga4SyncState",
+      "description": "Trạng thái idempotency cho từng khóa đồng bộ Firebase -> GA4 Measurement Protocol (chỉ Boss truy cập).",
+      "type": "object",
+      "properties": {
+        "syncKey": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["session", "marketing_event", "order", "daily_summary", "period_snapshot"] },
+        "status": { "type": "string", "enum": ["synced", "failed"] },
+        "lastSyncedActiveSec": { "type": "number" },
+        "lastSyncedPagesCount": { "type": "number" },
+        "lastVisitors": { "type": "number" },
+        "lastNewUsers": { "type": "number" },
+        "lastReturningUsers": { "type": "number" },
+        "lastSessions": { "type": "number" },
+        "lastOrders": { "type": "number" },
+        "payloadHash": { "type": "string", "maxLength": 120 },
+        "syncSeq": { "type": "number" },
+        "attemptCount": { "type": "number" },
+        "lastError": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["syncKey", "kind", "status", "attemptCount", "updatedAt"]
+    },
+    "Ga4SyncLog": {
+      "title": "Ga4SyncLog",
+      "description": "Nhật ký bất biến các phiên đồng bộ dữ liệu Firebase -> GA4 (chỉ Boss đọc và tạo mới).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "triggerMode": { "type": "string", "enum": ["admin_delta", "periodic_summary", "manual_backfill", "debug_check"] },
+        "status": { "type": "string", "enum": ["success", "partial", "failed"] },
+        "totalAttempted": { "type": "number" },
+        "sentCount": { "type": "number" },
+        "skippedDuplicateCount": { "type": "number" },
+        "failedCount": { "type": "number" },
+        "retryCount": { "type": "number" },
+        "persistedIdempotency": { "type": "boolean" },
+        "actorEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "summaryNote": { "type": "string", "maxLength": 300 },
+        "errorDetails": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "triggerMode", "status", "totalAttempted", "sentCount", "skippedDuplicateCount", "failedCount", "retryCount", "persistedIdempotency", "actorEmail", "createdAt"]
+    },
+    "VisitorIdentityLink": {
+      "title": "VisitorIdentityLink",
+      "description": "Ánh xạ ẩn danh giữa visitorId của Firebase và GA4 client_id (_ga) để tránh trùng danh tính khi đồng bộ.",
+      "type": "object",
+      "properties": {
+        "visitorId": { "type": "string", "minLength": 6, "maxLength": 20, "pattern": "^v[a-z0-9]+$" },
+        "gaClientId": { "type": "string", "minLength": 7, "maxLength": 48, "pattern": "^[0-9]{4,18}\\.[0-9]{4,18}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visitorId", "gaClientId", "updatedAt"]
     }
   },
   "firestore": {
@@ -703,6 +758,18 @@
     "/contacts/{contactId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },
       "description": "Tin nhắn liên hệ gửi từ biểu mẫu trang Liên hệ (chỉ quản trị viên Boss được đọc/cập nhật/xóa)."
+    },
+    "/ga4SyncState/{syncKey}": {
+      "schema": { "$ref": "#/entities/Ga4SyncState" },
+      "description": "Trạng thái idempotency đồng bộ Firebase -> GA4 (chỉ Boss truy cập)."
+    },
+    "/ga4SyncLogs/{logId}": {
+      "schema": { "$ref": "#/entities/Ga4SyncLog" },
+      "description": "Nhật ký đồng bộ bất biến Firebase -> GA4 (chỉ Boss đọc và ghi)."
+    },
+    "/visitorIdentityLinks/{visitorId}": {
+      "schema": { "$ref": "#/entities/VisitorIdentityLink" },
+      "description": "Liên kết ẩn danh visitorId <-> GA4 _ga client_id (không chứa PII, chỉ Boss đọc)."
     }
   }
 }

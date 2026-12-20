@@ -1,0 +1,633 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Database,
+  FileText,
+  FlaskConical,
+  Link2,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+} from 'lucide-react';
+import type {
+  AnalyticsEvent,
+  Ga4SyncExecutionResult,
+  Ga4SyncLogRecord,
+  Ga4SyncStateRecord,
+  OrderRecord,
+} from '../types/campaign';
+import {
+  buildPlanFromBossDashboardData,
+  executeGa4SyncBatch,
+  fetchGa4ServerSyncStatus,
+  runGa4DebugValidation,
+  type Ga4ServerSyncStatus,
+} from '../services/ga4SyncService';
+import { formatDurationVi, type TrackingTimeframe } from '../utils/userTrackingStats';
+import { timestampToMillis } from '../services/firestoreService';
+
+interface AdminGa4SyncTabProps {
+  trackingEvents: AnalyticsEvent[];
+  orders: OrderRecord[];
+  syncStates: Map<string, Ga4SyncStateRecord>;
+  syncLogs: Ga4SyncLogRecord[];
+  identityLinks: Map<string, string>;
+  configuredMeasurementId?: string;
+  onRefreshSyncData: () => Promise<void>;
+  refreshing: boolean;
+}
+
+const SCOPE_OPTIONS: Array<{ id: TrackingTimeframe; label: string }> = [
+  { id: 'today', label: 'Hôm nay' },
+  { id: '7d', label: '7 ngày' },
+  { id: '30d', label: '30 ngày' },
+];
+
+const TRIGGER_LABELS: Record<Ga4SyncLogRecord['triggerMode'], string> = {
+  admin_delta: 'Đồng bộ Delta',
+  periodic_summary: 'Tổng hợp định kỳ',
+  manual_backfill: 'Backfill lịch sử',
+  debug_check: 'Kiểm tra Debug MP',
+};
+
+function formatVnLogTime(ts: unknown): string {
+  const ms = timestampToMillis(ts);
+  if (!ms) return 'Vừa ghi nhận';
+  return new Date(ms).toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+export function AdminGa4SyncTab({
+  trackingEvents,
+  orders,
+  syncStates,
+  syncLogs,
+  identityLinks,
+  configuredMeasurementId,
+  onRefreshSyncData,
+  refreshing,
+}: AdminGa4SyncTabProps) {
+  const [scope, setScope] = useState<TrackingTimeframe>('7d');
+  const [includeHistorical, setIncludeHistorical] = useState(true);
+  const [includePeriodSnapshot, setIncludePeriodSnapshot] = useState(true);
+
+  const [serverStatus, setServerStatus] = useState<Ga4ServerSyncStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const [runningDebug, setRunningDebug] = useState(false);
+  const [runningSync, setRunningSync] = useState(false);
+  const [lastResult, setLastResult] = useState<Ga4SyncExecutionResult | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const loadServerStatus = useCallback(async () => {
+    setStatusLoading(true);
+    setStatusError(null);
+    try {
+      const st = await fetchGa4ServerSyncStatus();
+      setServerStatus(st);
+    } catch (err) {
+      setStatusError(
+        err instanceof Error ? err.message : 'Không kiểm tra được trạng thái máy chủ GA4.'
+      );
+    } finally {
+      setStatusLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadServerStatus();
+  }, [loadServerStatus]);
+
+  const { summary, plan } = useMemo(
+    () =>
+      buildPlanFromBossDashboardData({
+        trackingEvents,
+        orders,
+        syncStates,
+        identityLinks,
+        timeframe: scope,
+        includeHistorical,
+        includePeriodSnapshot,
+      }),
+    [
+      trackingEvents,
+      orders,
+      syncStates,
+      identityLinks,
+      scope,
+      includeHistorical,
+      includePeriodSnapshot,
+    ]
+  );
+
+  const breakdown = useMemo(() => {
+    const counts = {
+      session: 0,
+      marketing_event: 0,
+      order: 0,
+      daily_summary: 0,
+      period_snapshot: 0,
+    };
+    for (const item of plan.items) {
+      counts[item.kind] += 1;
+    }
+    return counts;
+  }, [plan.items]);
+
+  const handleDebugCheck = async () => {
+    setRunningDebug(true);
+    setActionError(null);
+    try {
+      const sample = plan.items[0];
+      const res = await runGa4DebugValidation(sample);
+      setLastResult(res);
+      await onRefreshSyncData();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Kiểm tra Debug MP thất bại.');
+    } finally {
+      setRunningDebug(false);
+    }
+  };
+
+  const handleExecuteSync = async () => {
+    if (plan.items.length === 0) return;
+    setRunningSync(true);
+    setActionError(null);
+    try {
+      const res = await executeGa4SyncBatch({
+        triggerMode: includeHistorical ? 'manual_backfill' : 'admin_delta',
+        items: plan.items,
+        clientSkippedDuplicates: plan.skippedDuplicates,
+      });
+      setLastResult(res);
+      await onRefreshSyncData();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Đồng bộ Firebase → GA4 thất bại.');
+    } finally {
+      setRunningSync(false);
+    }
+  };
+
+  const effectiveMeasurementId =
+    serverStatus?.measurementId || configuredMeasurementId?.trim() || null;
+
+  return (
+    <div className="space-y-6">
+      {/* Architecture & Source Separation Header */}
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#8E292E]/10 border border-[#8E292E]/30 text-[11px] font-bold text-[#8E292E]">
+                <Database className="w-3.5 h-3.5" />
+                <span>Firebase → GA4 Measurement Protocol</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#315B48]/10 border border-[#315B48]/30 text-[11px] font-semibold text-[#315B48]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Firebase là Source of Truth 100%</span>
+              </span>
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#49372C]">
+              Đồng bộ dữ liệu xác thực từ Firebase sang Google Analytics 4
+            </h2>
+            <p className="text-xs text-[#49372C]/75 max-w-3xl leading-relaxed">
+              Lớp đồng bộ một chiều gửi các sự kiện delta (<code className="font-mono">fb_*</code>)
+              qua máy chủ bảo mật lên GA4 Measurement Protocol. Không chỉnh sửa logic đo lường
+              Firebase gốc, chống gửi trùng bằng{' '}
+              <code className="font-mono">ga4SyncState</code> và khâu danh tính{' '}
+              <code className="font-mono">_ga client_id</code>.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={refreshing || statusLoading}
+            onClick={() => {
+              void onRefreshSyncData();
+              void loadServerStatus();
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFFDF8] border border-[#CFA75B]/70 text-xs font-semibold text-[#8E292E] hover:border-[#8E292E] disabled:opacity-55 shrink-0 cursor-pointer"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${refreshing || statusLoading ? 'animate-spin' : ''}`}
+            />
+            <span>Làm mới trạng thái</span>
+          </button>
+        </div>
+
+        {/* Clean Two-System Methodology Comparison */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#8E292E]/25 p-4 space-y-1.5">
+            <p className="text-xs font-bold text-[#8E292E]">
+              1. Firebase Verified Metrics (Nguồn chuẩn nội bộ)
+            </p>
+            <p className="text-[11px] text-[#49372C]/80 leading-relaxed">
+              Đo người dùng duy nhất (<code className="font-mono">myorion_vid_v1</code>), người dùng
+              mới/quay lại, phiên tương tác thực tế khi tab đang mở, đơn hàng COD, mã QR và lời
+              chúc. Luôn giữ nguyên làm số liệu đối soát chính thức.
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#315B48]/25 p-4 space-y-1.5">
+            <p className="text-xs font-bold text-[#315B48]">
+              2. GA4 Marketing &amp; Engagement (Phân tích mở rộng)
+            </p>
+            <p className="text-[11px] text-[#49372C]/80 leading-relaxed">
+              <code className="font-mono">gtag.js</code> ghi nhận lượt xem trang, nguồn traffic,
+              thiết bị và thời gian engagement theo chuẩn Google (có thể lớn hơn Firebase), kết hợp
+              các sự kiện <code className="font-mono">fb_*</code> đồng bộ từ Firebase. Không so sánh
+              cơ học 1:1 hai hệ thống khác phương pháp đo.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Server Secret & Client Stitching Status */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-2">
+          <p className="text-xs text-[#49372C]/70 font-medium">GA4 Measurement ID</p>
+          <p className="font-mono text-base font-bold text-[#49372C]">
+            {effectiveMeasurementId || 'Chưa cấu hình'}
+          </p>
+          <p className="text-[11px] text-[#49372C]/65">
+            Đọc tự động từ Firestore <code className="font-mono">campaignSettings</code> hoặc biến
+            môi trường máy chủ.
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-2">
+          <p className="text-xs text-[#49372C]/70 font-medium">
+            GA4 MP API Secret (Server-only)
+          </p>
+          {statusError ? (
+            <p className="text-xs font-semibold text-[#8C1D2B]">{statusError}</p>
+          ) : serverStatus?.secretConfigured ? (
+            <div className="flex items-center gap-1.5 text-[#315B48] font-bold text-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Đã cấu hình an toàn trên máy chủ</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 text-[#9A5B13] font-bold text-sm">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>Chưa đặt GA4_MP_API_SECRET</span>
+            </div>
+          )}
+          <p className="text-[11px] text-[#49372C]/65">
+            Secret chỉ lưu trong <code className="font-mono">process.env.GA4_MP_API_SECRET</code>{' '}
+            tại máy chủ, tuyệt đối không gửi xuống trình duyệt.
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-2">
+          <p className="text-xs text-[#49372C]/70 font-medium">Khâu danh tính (_ga stitching)</p>
+          <div className="flex items-center gap-2 font-display text-2xl font-bold text-[#49372C] tabular-nums">
+            <Link2 className="w-5 h-5 text-[#315B48]" />
+            <span>{identityLinks.size}</span>
+          </div>
+          <p className="text-[11px] text-[#49372C]/65">
+            Visitor đã liên kết với <code className="font-mono">_ga client_id</code> thật (số còn
+            lại dùng hash số cố định).
+          </p>
+        </div>
+      </div>
+
+      {serverStatus && !serverStatus.secretConfigured && (
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#C9A227]/75 p-4 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-[#9A5B13] shrink-0 mt-0.5" />
+          <div className="text-xs text-[#49372C]/85 space-y-1 leading-relaxed">
+            <p className="font-bold text-[#9A5B13]">
+              Cần thêm biến môi trường GA4_MP_API_SECRET trên máy chủ trước khi gửi dữ liệu thật
+            </p>
+            <p>
+              Vào{' '}
+              <strong>
+                Google Analytics → Admin → Data Streams → chọn luồng web → Measurement Protocol API
+                secrets → Create
+              </strong>
+              , sau đó khai báo giá trị Secret vào biến môi trường{' '}
+              <code className="font-mono font-semibold">GA4_MP_API_SECRET</code> trong cấu hình
+              Secrets của ứng dụng và khởi động lại server.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Sync Scope & Delta Preview */}
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 className="font-display text-lg font-bold text-[#49372C]">
+              Lập kế hoạch &amp; Chạy đồng bộ Delta
+            </h3>
+            <p className="text-xs text-[#49372C]/70 mt-0.5">
+              Firebase Verified Metrics ({scope}):{' '}
+              <strong className="tabular-nums">{summary.uniqueVisitors}</strong> người dùng ·{' '}
+              <strong className="tabular-nums">{summary.newUsers}</strong> mới ·{' '}
+              <strong className="tabular-nums">{summary.totalSessions}</strong> phiên · TB{' '}
+              <strong>{formatDurationVi(summary.avgActiveSecPerSession)}</strong>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/50 p-1">
+              {SCOPE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setScope(opt.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    scope === opt.id
+                      ? 'bg-[#8E292E] text-[#FFFBF2]'
+                      : 'text-[#49372C] hover:text-[#8E292E]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Options */}
+        <div className="flex flex-wrap gap-5 text-xs text-[#49372C]">
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeHistorical}
+              onChange={(e) => setIncludeHistorical(e.target.checked)}
+              className="rounded border-[#CFA75B] accent-[#8E292E]"
+            />
+            <span>
+              Bao gồm dữ liệu lịch sử &gt; 70 giờ (gắn{' '}
+              <code className="font-mono">fb_is_historical=&quot;true&quot;</code>, dùng{' '}
+              <code className="font-mono">fb_data_date</code>)
+            </span>
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includePeriodSnapshot}
+              onChange={(e) => setIncludePeriodSnapshot(e.target.checked)}
+              className="rounded border-[#CFA75B] accent-[#8E292E]"
+            />
+            <span>
+              Kèm snapshot tổng hợp mới nhất (<code className="font-mono">fb_period_snapshot</code>)
+            </span>
+          </label>
+        </div>
+
+        {/* Pending Queue Summary Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3">
+            <p className="text-[11px] text-[#49372C]/70">Phiên delta</p>
+            <p className="mt-1 text-xl font-bold text-[#8E292E] tabular-nums">
+              {breakdown.session}
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3">
+            <p className="text-[11px] text-[#49372C]/70">Sự kiện Marketing</p>
+            <p className="mt-1 text-xl font-bold text-[#49372C] tabular-nums">
+              {breakdown.marketing_event}
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3">
+            <p className="text-[11px] text-[#49372C]/70">Đơn hàng COD</p>
+            <p className="mt-1 text-xl font-bold text-[#315B48] tabular-nums">
+              {breakdown.order}
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3">
+            <p className="text-[11px] text-[#49372C]/70">Delta theo ngày</p>
+            <p className="mt-1 text-xl font-bold text-[#9A5B13] tabular-nums">
+              {breakdown.daily_summary}
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/35 p-3">
+            <p className="text-[11px] text-[#49372C]/70">Period snapshot</p>
+            <p className="mt-1 text-xl font-bold text-[#49372C] tabular-nums">
+              {breakdown.period_snapshot}
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#315B48]/10 border border-[#315B48]/30 p-3">
+            <p className="text-[11px] text-[#315B48]">Đã đồng bộ (bỏ qua)</p>
+            <p className="mt-1 text-xl font-bold text-[#315B48] tabular-nums">
+              {plan.skippedDuplicates}
+            </p>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            disabled={runningDebug || runningSync || !serverStatus?.secretConfigured}
+            onClick={handleDebugCheck}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#CFA75B]/75 text-xs font-semibold text-[#49372C] hover:border-[#315B48] disabled:opacity-50 min-h-[42px] cursor-pointer"
+          >
+            <FlaskConical className="w-4 h-4 text-[#315B48]" />
+            <span>{runningDebug ? 'Đang kiểm tra Debug MP...' : 'Kiểm tra Debug MP'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={
+              runningSync ||
+              runningDebug ||
+              plan.items.length === 0 ||
+              !serverStatus?.secretConfigured
+            }
+            onClick={handleExecuteSync}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold hover:bg-[#731F23] disabled:opacity-50 min-h-[42px] cursor-pointer"
+          >
+            <Send className="w-4 h-4" />
+            <span>
+              {runningSync
+                ? 'Đang gửi tới GA4 & lưu trạng thái...'
+                : `Đồng bộ Firebase → GA4 (${plan.items.length} mục mới)`}
+            </span>
+          </button>
+
+          {plan.items.length === 0 && (
+            <span className="text-xs text-[#315B48] font-medium">
+              Toàn bộ dữ liệu trong phạm vi &quot;{scope}&quot; đã được đồng bộ, không có delta mới.
+            </span>
+          )}
+        </div>
+
+        {actionError && (
+          <div
+            role="alert"
+            className="rounded-xl bg-[#8C1D2B]/10 border border-[#8C1D2B]/35 px-4 py-3 text-xs text-[#8C1D2B]"
+          >
+            {actionError}
+          </div>
+        )}
+
+        {lastResult && (
+          <div
+            className={`rounded-xl border px-4 py-3.5 text-xs space-y-2 ${
+              lastResult.ok
+                ? 'bg-[#315B48]/10 border-[#315B48]/35 text-[#315B48]'
+                : 'bg-[#8C1D2B]/10 border-[#8C1D2B]/35 text-[#8C1D2B]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+              <span>
+                Kết quả gần nhất: trạng thái <strong>{lastResult.status}</strong> · Đã gửi{' '}
+                {lastResult.sentCount}/{lastResult.totalAttempted} · Bỏ qua trùng:{' '}
+                {lastResult.skippedDuplicateCount} · Lỗi: {lastResult.failedCount} · Retry:{' '}
+                {lastResult.retryCount}
+              </span>
+              <span className="font-mono text-[11px]">
+                persistedIdempotency: {lastResult.persistedIdempotency ? 'true' : 'false'}
+              </span>
+            </div>
+            {lastResult.errorDetails && (
+              <p className="text-[11px] font-mono break-all">{lastResult.errorDetails}</p>
+            )}
+            {lastResult.validationMessages && lastResult.validationMessages.length > 0 && (
+              <div className="rounded-lg bg-[#FFFBF2] border border-[#CFA75B]/45 p-2.5 text-[#49372C] space-y-1">
+                <p className="font-semibold">Thông báo từ GA4 /debug/mp/collect:</p>
+                {lastResult.validationMessages.map((msg, idx) => (
+                  <p key={idx} className="font-mono text-[11px]">
+                    [{msg.validationCode || 'VALIDATION'}] {msg.fieldPath || ''}:{' '}
+                    {msg.description || ''}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Sync Execution Logs */}
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-display text-lg font-bold text-[#49372C] flex items-center gap-2">
+            <FileText className="w-5 h-5 text-[#8E292E]" />
+            <span>Nhật ký đồng bộ GA4 (ga4SyncLogs)</span>
+          </h3>
+          <span className="text-xs text-[#49372C]/65 tabular-nums">
+            {syncLogs.length} bản ghi gần nhất
+          </span>
+        </div>
+
+        {syncLogs.length === 0 ? (
+          <p className="text-xs text-[#49372C]/65 py-4 text-center">
+            Chưa có lượt đồng bộ GA4 Measurement Protocol nào được ghi nhận.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#CFA75B]/40 text-[#49372C]/70">
+                  <th className="py-2 pr-3 font-semibold">Thời gian</th>
+                  <th className="py-2 pr-3 font-semibold">Chế độ</th>
+                  <th className="py-2 pr-3 font-semibold">Trạng thái</th>
+                  <th className="py-2 pr-3 font-semibold">Đã gửi / Tổng</th>
+                  <th className="py-2 pr-3 font-semibold">Bỏ qua trùng</th>
+                  <th className="py-2 pr-3 font-semibold">Retry</th>
+                  <th className="py-2 pr-3 font-semibold">Lưu idempotency</th>
+                  <th className="py-2 font-semibold">Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#CFA75B]/25">
+                {syncLogs.map((log) => (
+                  <tr key={log.id} className="text-[#49372C]">
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                      {formatVnLogTime(log.createdAt)}
+                    </td>
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                      {TRIGGER_LABELS[log.triggerMode] || log.triggerMode}
+                    </td>
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                          log.status === 'success'
+                            ? 'bg-[#315B48]/12 text-[#315B48]'
+                            : log.status === 'partial'
+                              ? 'bg-[#9A5B13]/12 text-[#9A5B13]'
+                              : 'bg-[#8C1D2B]/12 text-[#8C1D2B]'
+                        }`}
+                      >
+                        {log.status}
+                      </span>
+                    </td>
+                    <td className="py-2.5 pr-3 tabular-nums whitespace-nowrap">
+                      {log.sentCount}/{log.totalAttempted}
+                    </td>
+                    <td className="py-2.5 pr-3 tabular-nums">{log.skippedDuplicateCount}</td>
+                    <td className="py-2.5 pr-3 tabular-nums">{log.retryCount}</td>
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                      <span
+                        className={`font-mono text-[11px] font-semibold ${
+                          log.persistedIdempotency ? 'text-[#315B48]' : 'text-[#8C1D2B]'
+                        }`}
+                      >
+                        {log.persistedIdempotency ? 'OK' : 'CHƯA LƯU'}
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-[11px] text-[#49372C]/75 max-w-xs truncate">
+                      {log.errorDetails || log.summaryNote || log.actorEmail}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* GA4 Custom Dimensions & Metrics Reference */}
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-4">
+        <div>
+          <h3 className="font-display text-lg font-bold text-[#49372C]">
+            Cấu hình Custom Definitions trên Google Analytics 4 Admin
+          </h3>
+          <p className="text-xs text-[#49372C]/75 mt-0.5 leading-relaxed">
+            Để xem trực quan các chỉ số <code className="font-mono">fb_*</code> trong Explorations
+            của GA4, đăng ký các tham số sau tại{' '}
+            <strong>GA4 Admin → Data display → Custom definitions</strong>.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-4 space-y-2">
+            <p className="font-bold text-[#49372C]">Custom Dimensions (Event-scoped)</p>
+            <p className="font-mono text-[11px] text-[#49372C]/85 leading-relaxed">
+              fb_entity_type, fb_data_date, fb_is_historical, fb_timeframe, fb_is_new_visitor,
+              fb_device, fb_last_path, fb_sync_seq, fb_snap_visitors_str, fb_snap_new_str,
+              fb_snap_ret_str, fb_snap_sessions_str
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-4 space-y-2">
+            <p className="font-bold text-[#49372C]">Custom Metrics (chỉ dành cho Delta events)</p>
+            <p className="font-mono text-[11px] text-[#49372C]/85 leading-relaxed">
+              fb_session_delta, fb_active_sec_delta, fb_pages_delta, fb_visitors_delta,
+              fb_new_users_delta, fb_returning_users_delta, fb_sessions_delta, fb_order_total
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-[#8E292E]/8 border border-[#8E292E]/30 px-4 py-3 text-xs text-[#8E292E]">
+          <strong>Quy tắc chống cộng dồn sai snapshot:</strong> Chỉ tạo Custom Metrics cho các
+          trường kết thúc bằng <code className="font-mono">*_delta</code> hoặc{' '}
+          <code className="font-mono">fb_order_total</code>.{' '}
+          <strong>
+            KHÔNG tạo Custom Metric cho <code className="font-mono">fb_period_snapshot</code> và KHÔNG
+            SUM các snapshot lặp lại
+          </strong>{' '}
+          — các giá trị snapshot (<code className="font-mono">fb_snap_*_str</code>) được giữ ở dạng
+          chuỗi + <code className="font-mono">fb_sync_seq</code> để lọc bản mới nhất.
+        </div>
+      </div>
+    </div>
+  );
+}

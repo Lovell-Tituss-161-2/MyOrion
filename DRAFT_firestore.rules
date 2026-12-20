@@ -334,6 +334,54 @@ service cloud.firestore {
         data.status in ['new', 'read', 'replied'];
     }
 
+    function isValidGa4SyncState(data) {
+      return data.keys().hasAll(['syncKey', 'kind', 'status', 'attemptCount', 'updatedAt']) &&
+        data.keys().hasOnly(['syncKey', 'kind', 'status', 'lastSyncedActiveSec', 'lastSyncedPagesCount', 'lastVisitors', 'lastNewUsers', 'lastReturningUsers', 'lastSessions', 'lastOrders', 'payloadHash', 'syncSeq', 'attemptCount', 'lastError', 'updatedAt']) &&
+        isValidId(data.syncKey) &&
+        data.kind in ['session', 'marketing_event', 'order', 'daily_summary', 'period_snapshot'] &&
+        data.status in ['synced', 'failed'] &&
+        data.attemptCount is number && data.attemptCount >= 0 && data.attemptCount <= 1000 &&
+        (!('lastSyncedActiveSec' in data) || (data.lastSyncedActiveSec is number && data.lastSyncedActiveSec >= 0 && data.lastSyncedActiveSec <= 864000)) &&
+        (!('lastSyncedPagesCount' in data) || (data.lastSyncedPagesCount is number && data.lastSyncedPagesCount >= 0 && data.lastSyncedPagesCount <= 10000)) &&
+        (!('lastVisitors' in data) || (data.lastVisitors is number && data.lastVisitors >= 0 && data.lastVisitors <= 10000000)) &&
+        (!('lastNewUsers' in data) || (data.lastNewUsers is number && data.lastNewUsers >= 0 && data.lastNewUsers <= 10000000)) &&
+        (!('lastReturningUsers' in data) || (data.lastReturningUsers is number && data.lastReturningUsers >= 0 && data.lastReturningUsers <= 10000000)) &&
+        (!('lastSessions' in data) || (data.lastSessions is number && data.lastSessions >= 0 && data.lastSessions <= 10000000)) &&
+        (!('lastOrders' in data) || (data.lastOrders is number && data.lastOrders >= 0 && data.lastOrders <= 10000000)) &&
+        (!('payloadHash' in data) || (data.payloadHash is string && data.payloadHash.size() <= 120)) &&
+        (!('syncSeq' in data) || (data.syncSeq is number && data.syncSeq >= 0 && data.syncSeq <= 10000000)) &&
+        (!('lastError' in data) || (data.lastError is string && data.lastError.size() <= 300));
+    }
+
+    function isValidGa4SyncLog(data) {
+      return data.keys().hasAll(['id', 'triggerMode', 'status', 'totalAttempted', 'sentCount', 'skippedDuplicateCount', 'failedCount', 'retryCount', 'persistedIdempotency', 'actorEmail', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'triggerMode', 'status', 'totalAttempted', 'sentCount', 'skippedDuplicateCount', 'failedCount', 'retryCount', 'persistedIdempotency', 'actorEmail', 'summaryNote', 'errorDetails', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.triggerMode in ['admin_delta', 'periodic_summary', 'manual_backfill', 'debug_check'] &&
+        data.status in ['success', 'partial', 'failed'] &&
+        data.totalAttempted is number && data.totalAttempted >= 0 && data.totalAttempted <= 100000 &&
+        data.sentCount is number && data.sentCount >= 0 && data.sentCount <= 100000 &&
+        data.skippedDuplicateCount is number && data.skippedDuplicateCount >= 0 && data.skippedDuplicateCount <= 100000 &&
+        data.failedCount is number && data.failedCount >= 0 && data.failedCount <= 100000 &&
+        data.retryCount is number && data.retryCount >= 0 && data.retryCount <= 1000 &&
+        data.persistedIdempotency is bool &&
+        data.actorEmail is string && data.actorEmail.size() >= 5 && data.actorEmail.size() <= 160 &&
+        (!('summaryNote' in data) || (data.summaryNote is string && data.summaryNote.size() <= 300)) &&
+        (!('errorDetails' in data) || (data.errorDetails is string && data.errorDetails.size() <= 500));
+    }
+
+    function isValidVisitorLinkId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 20 && id.matches('^v[a-z0-9]+$');
+    }
+
+    function isValidVisitorIdentityLink(data) {
+      return data.keys().hasAll(['visitorId', 'gaClientId', 'updatedAt']) &&
+        data.keys().hasOnly(['visitorId', 'gaClientId', 'updatedAt']) &&
+        isValidVisitorLinkId(data.visitorId) &&
+        data.gaClientId is string && data.gaClientId.size() >= 7 && data.gaClientId.size() <= 48 &&
+        data.gaClientId.matches('^[0-9]{4,18}\\.[0-9]{4,18}$');
+    }
+
     // --- Collections ---
     match /combos/{comboId} {
       allow get: if isValidId(comboId);
@@ -553,6 +601,49 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status']);
       allow delete: if isBoss() && isValidId(contactId);
+    }
+
+    match /ga4SyncState/{syncKey} {
+      allow get: if isBoss() && isValidId(syncKey);
+      allow list: if isBoss();
+      allow create: if isBoss() &&
+        isValidId(syncKey) &&
+        isValidGa4SyncState(incoming()) &&
+        incoming().syncKey == syncKey &&
+        incoming().updatedAt == request.time;
+      allow update: if isBoss() &&
+        isValidId(syncKey) &&
+        isValidGa4SyncState(incoming()) &&
+        incoming().syncKey == existing().syncKey &&
+        incoming().kind == existing().kind &&
+        incoming().updatedAt == request.time;
+      allow delete: if isBoss() && isValidId(syncKey);
+    }
+
+    match /ga4SyncLogs/{logId} {
+      allow get: if isBoss() && isValidId(logId);
+      allow list: if isBoss();
+      allow create: if isBoss() &&
+        isValidId(logId) &&
+        isValidGa4SyncLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actorEmail.lower() == authEmail() &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /visitorIdentityLinks/{visitorId} {
+      allow get: if isBoss() && isValidVisitorLinkId(visitorId);
+      allow list: if isBoss();
+      allow create: if isValidVisitorLinkId(visitorId) &&
+        isValidVisitorIdentityLink(incoming()) &&
+        incoming().visitorId == visitorId &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidVisitorLinkId(visitorId) &&
+        isValidVisitorIdentityLink(incoming()) &&
+        incoming().visitorId == existing().visitorId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isBoss() && isValidVisitorLinkId(visitorId);
     }
   }
 }
