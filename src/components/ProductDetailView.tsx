@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ExternalLink, Heart, Minus, Plus, QrCode, ShoppingBag } from 'lucide-react';
 import type { Combo, Product } from '../types/campaign';
 import { formatVND } from '../utils/logic';
+import { getProductImageList } from '../utils/imageUpload';
 import { ProductArtwork } from './ProductArtwork';
 
 export type DetailSelection =
@@ -67,18 +68,25 @@ export function ProductDetailView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 bg-[#FFFBF2] border border-[#CFA75B]/50 rounded-3xl p-6 sm:p-10 shadow-xs">
         {/* Left: Large Visual */}
         <div className="lg:col-span-6">
-          <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden border border-[#CFA75B]/40 bg-[#F8EFDF]">
-            {combo ? (
+          {combo ? (
+            <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden border border-[#CFA75B]/40 bg-[#F8EFDF]">
               <img
                 src={combo.image}
                 alt={combo.name}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
-            ) : (
-              <ProductArtwork product={product!} />
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="w-full">
+              <ProductArtwork
+                product={product!}
+                interactive
+                showThumbnails
+                frameClassName="aspect-[4/3] flex-none rounded-2xl border border-[#CFA75B]/40"
+              />
+            </div>
+          )}
         </div>
 
         {/* Right: Contiguous Purchase Module */}
@@ -102,7 +110,7 @@ export function ProductDetailView({
                 </span>
               )}
             </p>
-            {!product?.image?.trim() && product?.imageStatus === 'missing_real_image' && (
+            {product && getProductImageList(product).length === 0 && product.imageStatus === 'missing_real_image' && (
               <p className="mt-2 text-xs text-[#6E1423] bg-[#6E1423]/8 border border-[#8C1D2B]/20 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                 <span>{product.imageNote || 'Thiếu ảnh thật – chờ bổ sung ảnh chính thức.'}</span>
                 {product.sourcePageUrl && (

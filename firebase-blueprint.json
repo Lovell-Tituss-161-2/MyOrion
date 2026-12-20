@@ -103,6 +103,10 @@
           "type": "string",
           "maxLength": 800
         },
+        "images": {
+          "type": "array",
+          "description": "Danh sách URL ảnh của sản phẩm (tối đa 10 ảnh, dùng cho trình chiếu tự động)"
+        },
         "description": {
           "type": "string",
           "minLength": 5,

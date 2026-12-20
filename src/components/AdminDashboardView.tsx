@@ -94,6 +94,7 @@ import {
   trackGaEvent,
 } from '../utils/analytics';
 import { formatVND, ORDER_STATUS_META } from '../utils/logic';
+import { getProductImageList } from '../utils/imageUpload';
 import { computeUserTrackingSummary, formatDurationVi } from '../utils/userTrackingStats';
 import { AdminGa4SyncTab } from './AdminGa4SyncTab';
 import { AdminImageUploader } from './AdminImageUploader';
@@ -159,7 +160,8 @@ function AdminProductListRow({
   onFullEdit: () => void;
   onDelete: () => void;
 }) {
-  const cleanUrl = product.image?.trim() || '';
+  const imageList = getProductImageList(product);
+  const cleanUrl = imageList[0] ?? '';
   const [imgStatus, setImgStatus] = useState<'loading' | 'loaded' | 'error'>(
     cleanUrl ? 'loading' : 'loaded'
   );
@@ -200,6 +202,11 @@ function AdminProductListRow({
               {imgStatus === 'loading' && (
                 <Loader2 className="w-4 h-4 text-[#8E292E] animate-spin absolute" />
               )}
+              {imageList.length > 1 && imgStatus === 'loaded' && (
+                <span className="absolute bottom-0.5 right-0.5 px-1 py-0.5 rounded bg-[#49372C]/80 text-[#FFFBF2] text-[9px] font-bold leading-none tabular-nums">
+                  +{imageList.length - 1}
+                </span>
+              )}
             </>
           ) : (
             <ImageOff
@@ -212,6 +219,11 @@ function AdminProductListRow({
         <div className="min-w-0">
           <p className="text-[11px] text-[#49372C]/70">
             {CATEGORY_LABELS[product.category]} · {product.brandLine}
+            {imageList.length > 1 && (
+              <span className="ml-2 text-[#315B48] font-semibold">
+                · {imageList.length} ảnh
+              </span>
+            )}
             {!cleanUrl ? (
               <span className="ml-2 text-[#9A5B13] font-medium">· Thiếu ảnh thật</span>
             ) : imgStatus === 'error' ? (
@@ -345,6 +357,7 @@ export function AdminDashboardView({
   const [newProdWeight, setNewProdWeight] = useState('');
   const [newProdDesc, setNewProdDesc] = useState('');
   const [newProdImage, setNewProdImage] = useState('');
+  const [newProdImages, setNewProdImages] = useState<string[]>([]);
 
   // Boss Full Editors
   const [editingComboFull, setEditingComboFull] = useState<Combo | null>(null);
@@ -353,7 +366,7 @@ export function AdminDashboardView({
   // Moderator & Quick Editor (Price & Image ONLY on Combos or Products)
   const [quickEditTarget, setQuickEditTarget] = useState<
     | { kind: 'combo'; combo: Combo; price: string; image: string }
-    | { kind: 'product'; product: Product; price: string; image: string }
+    | { kind: 'product'; product: Product; price: string; image: string; images: string[] }
     | null
   >(null);
   const [quickImageUrlError, setQuickImageUrlError] = useState<string | null>(null);
@@ -656,7 +669,13 @@ export function AdminDashboardView({
         .replace(/(^-|-$)/g, '')
         .slice(0, 60);
       const id = `${slug || 'sp'}-${Date.now().toString().slice(-5)}`;
-      const cleanImg = newProdImage.trim();
+      const cleanImages =
+        newProdImages.length > 0
+          ? newProdImages
+          : newProdImage.trim()
+            ? [newProdImage.trim()]
+            : [];
+      const cleanImg = cleanImages[0] ?? '';
       const saved = await adminSaveProduct(
         {
           id,
@@ -668,9 +687,12 @@ export function AdminDashboardView({
           ...(newProdWeight.trim() ? { weight: newProdWeight.trim() } : {}),
           description: newProdDesc.trim(),
           image: cleanImg,
+          images: cleanImages,
           imageStatus: cleanImg ? 'verified' : 'missing_real_image',
           imageNote: cleanImg
-            ? 'Đã cập nhật ảnh sản phẩm chính thức'
+            ? cleanImages.length > 1
+              ? `Đã cập nhật ${cleanImages.length} ảnh sản phẩm chính thức`
+              : 'Đã cập nhật ảnh sản phẩm chính thức'
             : 'Thiếu ảnh thật – chờ bổ sung',
           inStock: true,
           featured: false,
@@ -688,6 +710,7 @@ export function AdminDashboardView({
       setNewProdWeight('');
       setNewProdDesc('');
       setNewProdImage('');
+      setNewProdImages([]);
       setNewProductUrlError(null);
       setShowAddProductForm(false);
       notifySuccess('Đã thêm sản phẩm mới vào danh mục.');
@@ -732,14 +755,18 @@ export function AdminDashboardView({
     }
     setBusy(true);
     try {
-      const cleanImg = editingProductFull.image?.trim() || '';
+      const cleanImages = getProductImageList(editingProductFull);
+      const cleanImg = cleanImages[0] ?? '';
       const saved = await adminSaveProduct(
         {
           ...editingProductFull,
           image: cleanImg,
+          images: cleanImages,
           imageStatus: cleanImg ? 'verified' : 'missing_real_image',
           imageNote: cleanImg
-            ? 'Đã cập nhật ảnh sản phẩm chính thức'
+            ? cleanImages.length > 1
+              ? `Đã cập nhật ${cleanImages.length} ảnh sản phẩm chính thức`
+              : 'Đã cập nhật ảnh sản phẩm chính thức'
             : 'Thiếu ảnh thật – chờ bổ sung',
         },
         { email: actorEmail, role: 'boss' },
@@ -789,7 +816,8 @@ export function AdminDashboardView({
         const savedProduct = await adminUpdateProductPriceOrImage({
           product: quickEditTarget.product,
           price: numericPrice,
-          image: quickEditTarget.image,
+          image: quickEditTarget.images[0] ?? quickEditTarget.image,
+          images: quickEditTarget.images,
           actorEmail,
           actorRole: role,
         });
@@ -1764,14 +1792,32 @@ export function AdminDashboardView({
                         ? quickEditTarget.combo.id
                         : quickEditTarget.product.id
                     }
+                    multiple={quickEditTarget.kind === 'product'}
                     currentImage={quickEditTarget.image}
+                    currentImages={
+                      quickEditTarget.kind === 'product' ? quickEditTarget.images : undefined
+                    }
                     onImageUploaded={(url) =>
                       setQuickEditTarget((prev) => (prev ? { ...prev, image: url } : null))
+                    }
+                    onImagesChange={
+                      quickEditTarget.kind === 'product'
+                        ? (urls) =>
+                            setQuickEditTarget((prev) =>
+                              prev && prev.kind === 'product'
+                                ? { ...prev, images: urls, image: urls[0] ?? '' }
+                                : prev
+                            )
+                        : undefined
                     }
                     onClearImage={
                       quickEditTarget.kind === 'product'
                         ? () =>
-                            setQuickEditTarget((prev) => (prev ? { ...prev, image: '' } : null))
+                            setQuickEditTarget((prev) =>
+                              prev && prev.kind === 'product'
+                                ? { ...prev, image: '', images: [] }
+                                : prev
+                            )
                         : undefined
                     }
                     onPendingUrlError={setQuickImageUrlError}
@@ -1956,12 +2002,21 @@ export function AdminDashboardView({
               </div>
               <AdminImageUploader
                 itemId={editingProductFull.id}
+                multiple
                 currentImage={editingProductFull.image}
+                currentImages={getProductImageList(editingProductFull)}
                 onImageUploaded={(url) =>
                   setEditingProductFull((prev) => (prev ? { ...prev, image: url } : null))
                 }
+                onImagesChange={(urls) =>
+                  setEditingProductFull((prev) =>
+                    prev ? { ...prev, images: urls, image: urls[0] ?? '' } : null
+                  )
+                }
                 onClearImage={() =>
-                  setEditingProductFull((prev) => (prev ? { ...prev, image: '' } : null))
+                  setEditingProductFull((prev) =>
+                    prev ? { ...prev, image: '', images: [] } : null
+                  )
                 }
                 onPendingUrlError={setFullProductUrlError}
               />
@@ -2110,9 +2165,18 @@ export function AdminDashboardView({
                 />
                 <AdminImageUploader
                   itemId={newProdId}
+                  multiple
                   currentImage={newProdImage}
+                  currentImages={newProdImages}
                   onImageUploaded={(url) => setNewProdImage(url)}
-                  onClearImage={() => setNewProdImage('')}
+                  onImagesChange={(urls) => {
+                    setNewProdImages(urls);
+                    setNewProdImage(urls[0] ?? '');
+                  }}
+                  onClearImage={() => {
+                    setNewProdImage('');
+                    setNewProdImages([]);
+                  }}
                   onPendingUrlError={setNewProductUrlError}
                 />
                 <button
@@ -2211,6 +2275,7 @@ export function AdminDashboardView({
                     product={p}
                     isBoss={isBoss}
                     onQuickEdit={() => {
+                      const list = getProductImageList(p);
                       setEditingComboFull(null);
                       setEditingProductFull(null);
                       setQuickImageUrlError(null);
@@ -2218,14 +2283,18 @@ export function AdminDashboardView({
                         kind: 'product',
                         product: p,
                         price: String(p.price),
-                        image: p.image || '',
+                        image: list[0] ?? '',
+                        images: list,
                       });
                     }}
                     onFullEdit={() => {
                       setQuickEditTarget(null);
                       setEditingComboFull(null);
                       setFullProductUrlError(null);
-                      setEditingProductFull(p);
+                      setEditingProductFull({
+                        ...p,
+                        images: getProductImageList(p),
+                      });
                     }}
                     onDelete={() => handleDeleteProduct(p)}
                   />

@@ -1,4 +1,5 @@
 export const MAX_IMAGE_URL_LENGTH = 800; // Matches Firestore rules limit for combos/products
+export const MAX_PRODUCT_IMAGES = 10; // Matches Firestore rules list cap for products.images
 
 /**
  * Kiểm tra an toàn URL ảnh trực tiếp trước khi gán vào sản phẩm/combo.
@@ -37,6 +38,62 @@ export function validateDirectImageUrl(
   }
 }
 
+export function validateDirectImageList(
+  urls: string[],
+  maxCount = MAX_PRODUCT_IMAGES
+): { ok: true; urls: string[] } | { ok: false; error: string } {
+  const deduped: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of urls) {
+    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    if (!trimmed) continue;
+    const checked = validateDirectImageUrl(trimmed);
+    if (!checked.ok) {
+      return checked;
+    }
+    if (!seen.has(checked.url)) {
+      seen.add(checked.url);
+      deduped.push(checked.url);
+    }
+  }
+  if (deduped.length > maxCount) {
+    return {
+      ok: false,
+      error: `Mỗi sản phẩm chỉ hỗ trợ tối đa ${maxCount} ảnh.`,
+    };
+  }
+  return { ok: true, urls: deduped };
+}
+
+export function getProductImageList(product?: {
+  image?: string;
+  images?: string[];
+} | null): string[] {
+  if (!product) return [];
+  const collected: string[] = [];
+  const seen = new Set<string>();
+
+  if (Array.isArray(product.images)) {
+    for (const entry of product.images) {
+      const clean = typeof entry === 'string' ? entry.trim() : '';
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        collected.push(clean);
+      }
+    }
+  }
+
+  const primary = typeof product.image === 'string' ? product.image.trim() : '';
+  if (primary && !seen.has(primary) && collected.length === 0) {
+    collected.push(primary);
+  } else if (primary && !seen.has(primary) && collected.length < MAX_PRODUCT_IMAGES) {
+    // Ensure a newly updated single `image` field isn't dropped if `images` was older
+    collected.unshift(primary);
+  }
+
+  return collected.slice(0, MAX_PRODUCT_IMAGES);
+}
+
 export function stripUndefinedFields<T extends Record<string, unknown>>(obj: T): T {
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(obj)) {
@@ -48,19 +105,51 @@ export function stripUndefinedFields<T extends Record<string, unknown>>(obj: T):
 }
 
 export function normalizeProductImageState<
-  T extends { image?: string; imageStatus?: 'verified' | 'missing_real_image'; imageNote?: string }
+  T extends {
+    image?: string;
+    images?: string[];
+    imageStatus?: 'verified' | 'missing_real_image';
+    imageNote?: string;
+  }
 >(product: T): T {
-  const cleanImage = typeof product.image === 'string' ? product.image.trim() : '';
-  if (cleanImage) {
+  const rawImagesArray = Array.isArray(product.images)
+    ? product.images
+        .map((u) => (typeof u === 'string' ? u.trim() : ''))
+        .filter(Boolean)
+    : undefined;
+  const rawSingle = typeof product.image === 'string' ? product.image.trim() : '';
+
+  let cleanImages: string[] = [];
+  if (rawImagesArray !== undefined) {
+    const seen = new Set<string>();
+    for (const u of rawImagesArray) {
+      if (!seen.has(u)) {
+        seen.add(u);
+        cleanImages.push(u);
+      }
+    }
+    cleanImages = cleanImages.slice(0, MAX_PRODUCT_IMAGES);
+  } else if (rawSingle) {
+    cleanImages = [rawSingle];
+  }
+
+  const primaryImage = cleanImages[0] ?? rawSingle ?? '';
+  if (primaryImage && cleanImages.length === 0) {
+    cleanImages = [primaryImage];
+  }
+
+  if (cleanImages.length > 0) {
     return {
       ...product,
-      image: cleanImage,
+      image: cleanImages[0],
+      images: cleanImages,
       imageStatus: 'verified',
     };
   }
   return {
     ...product,
     image: '',
+    images: [],
     imageStatus: product.imageStatus ?? 'missing_real_image',
   };
 }
@@ -70,6 +159,7 @@ export function mergeProductsWithCatalog<
     id: string;
     category: string;
     image?: string;
+    images?: string[];
     imageStatus?: 'verified' | 'missing_real_image';
     imageNote?: string;
   }

@@ -2,7 +2,10 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { auth, storage } from '../firebase/client';
 import {
   MAX_IMAGE_URL_LENGTH,
+  MAX_PRODUCT_IMAGES,
   validateDirectImageUrl,
+  validateDirectImageList,
+  getProductImageList,
   stripUndefinedFields,
   normalizeProductImageState,
   mergeProductsWithCatalog,
@@ -10,7 +13,10 @@ import {
 
 export {
   MAX_IMAGE_URL_LENGTH,
+  MAX_PRODUCT_IMAGES,
   validateDirectImageUrl,
+  validateDirectImageList,
+  getProductImageList,
   stripUndefinedFields,
   normalizeProductImageState,
   mergeProductsWithCatalog,

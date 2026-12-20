@@ -77,6 +77,7 @@ export interface Product {
   category: ProductCategory;
   price: number;
   image?: string;
+  images?: string[];
   sourcePageUrl?: string;
   imageStatus?: 'verified' | 'missing_real_image';
   imageNote?: string;

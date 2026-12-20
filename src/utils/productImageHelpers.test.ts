@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REAL_PRODUCT_CATALOG } from '../data/productCatalog';
 import {
+  getProductImageList,
   MAX_IMAGE_URL_LENGTH,
+  MAX_PRODUCT_IMAGES,
   mergeProductsWithCatalog,
   normalizeProductImageState,
   stripUndefinedFields,
+  validateDirectImageList,
   validateDirectImageUrl,
 } from './productImageHelpers';
 
@@ -54,24 +57,78 @@ test('stripUndefinedFields omits undefined values for Firestore setDoc safety', 
 });
 
 test('normalizeProductImageState marks verified when image URL exists and missing_real_image when empty', () => {
-  const withImg = normalizeProductImageState({
+  const withImg = normalizeProductImageState<{
+    id: string;
+    image: string;
+    images?: string[];
+    imageStatus?: 'verified' | 'missing_real_image';
+  }>({
     id: 'snack-ostar',
     image: ' https://cdn.example.com/ostar.jpg ',
     imageStatus: 'missing_real_image',
   });
   assert.equal(withImg.image, 'https://cdn.example.com/ostar.jpg');
+  assert.deepEqual(withImg.images, ['https://cdn.example.com/ostar.jpg']);
   assert.equal(withImg.imageStatus, 'verified');
 
   const withoutImg = normalizeProductImageState<{
     id: string;
     image: string;
+    images?: string[];
     imageStatus?: 'verified' | 'missing_real_image';
   }>({
     id: 'snack-ostar',
     image: '   ',
   });
   assert.equal(withoutImg.image, '');
+  assert.deepEqual(withoutImg.images, []);
   assert.equal(withoutImg.imageStatus, 'missing_real_image');
+});
+
+test('validateDirectImageList deduplicates valid URLs, rejects Base64, and enforces max count', () => {
+  const valid = validateDirectImageList([
+    'https://cdn.example.com/1.jpg',
+    ' https://cdn.example.com/2.jpg ',
+    'https://cdn.example.com/1.jpg',
+    '',
+  ]);
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.deepEqual(valid.urls, [
+      'https://cdn.example.com/1.jpg',
+      'https://cdn.example.com/2.jpg',
+    ]);
+  }
+
+  const withBase64 = validateDirectImageList([
+    'https://cdn.example.com/1.jpg',
+    'data:image/png;base64,AAA=',
+  ]);
+  assert.equal(withBase64.ok, false);
+
+  const overMax = validateDirectImageList(
+    Array.from({ length: MAX_PRODUCT_IMAGES + 1 }, (_, i) => `https://cdn.example.com/${i}.jpg`)
+  );
+  assert.equal(overMax.ok, false);
+});
+
+test('getProductImageList resolves ordered gallery from images array or single image fallback', () => {
+  assert.deepEqual(
+    getProductImageList({
+      image: 'https://cdn.example.com/1.jpg',
+      images: ['https://cdn.example.com/1.jpg', 'https://cdn.example.com/2.jpg'],
+    }),
+    ['https://cdn.example.com/1.jpg', 'https://cdn.example.com/2.jpg']
+  );
+
+  assert.deepEqual(
+    getProductImageList({
+      image: 'https://cdn.example.com/legacy.jpg',
+    }),
+    ['https://cdn.example.com/legacy.jpg']
+  );
+
+  assert.deepEqual(getProductImageList({ image: '', images: [] }), []);
 });
 
 test('mergeProductsWithCatalog returns full catalog when Firestore is empty', () => {
@@ -80,10 +137,15 @@ test('mergeProductsWithCatalog returns full catalog when Firestore is empty', ()
   assert.equal(new Set(merged.map((p) => p.id)).size, REAL_PRODUCT_CATALOG.length);
 });
 
-test('mergeProductsWithCatalog preserves single edited snack doc in partial Firestore without priceVerifiedDate or thuc-uong', () => {
+test('mergeProductsWithCatalog preserves single edited snack doc with multiple images in partial Firestore', () => {
   const editedSnack = {
     ...REAL_PRODUCT_CATALOG[0],
-    image: 'https://cdn.example.com/ostar-kimchi.png',
+    image: 'https://cdn.example.com/ostar-kimchi-1.png',
+    images: [
+      'https://cdn.example.com/ostar-kimchi-1.png',
+      'https://cdn.example.com/ostar-kimchi-2.png',
+      'https://cdn.example.com/ostar-kimchi-3.png',
+    ],
     imageStatus: 'verified' as const,
     priceVerifiedDate: undefined,
   };
@@ -93,7 +155,12 @@ test('mergeProductsWithCatalog preserves single edited snack doc in partial Fire
 
   const found = merged.find((p) => p.id === editedSnack.id);
   assert.ok(found);
-  assert.equal(found.image, 'https://cdn.example.com/ostar-kimchi.png');
+  assert.equal(found.image, 'https://cdn.example.com/ostar-kimchi-1.png');
+  assert.deepEqual(found.images, [
+    'https://cdn.example.com/ostar-kimchi-1.png',
+    'https://cdn.example.com/ostar-kimchi-2.png',
+    'https://cdn.example.com/ostar-kimchi-3.png',
+  ]);
   assert.equal(found.imageStatus, 'verified');
 });
 
@@ -108,12 +175,14 @@ test('mergeProductsWithCatalog handles replacing image URL, clearing image URL, 
   const clearedProduct = {
     ...REAL_PRODUCT_CATALOG[1],
     image: '',
+    images: [],
     imageStatus: 'missing_real_image' as const,
   };
 
   const merged = mergeProductsWithCatalog([clearedProduct, customProduct], REAL_PRODUCT_CATALOG);
   assert.equal(merged.length, REAL_PRODUCT_CATALOG.length + 1);
   assert.equal(merged.find((p) => p.id === clearedProduct.id)?.image, '');
+  assert.deepEqual(merged.find((p) => p.id === clearedProduct.id)?.images, []);
   assert.equal(merged.find((p) => p.id === clearedProduct.id)?.imageStatus, 'missing_real_image');
   assert.equal(merged.find((p) => p.id === customProduct.id)?.image, 'https://cdn.example.com/custom.webp');
 });
@@ -125,5 +194,6 @@ test('mergeProductsWithCatalog treats full synced Firestore catalog as authorita
   const merged = mergeProductsWithCatalog(withoutOne, REAL_PRODUCT_CATALOG);
   assert.equal(merged.length, REAL_PRODUCT_CATALOG.length - 1);
   assert.equal(merged[0].image, 'https://cdn.example.com/p0.jpg');
+  assert.deepEqual(merged[0].images, ['https://cdn.example.com/p0.jpg']);
   assert.equal(merged[0].imageStatus, 'verified');
 });

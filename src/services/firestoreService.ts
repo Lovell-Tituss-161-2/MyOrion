@@ -76,9 +76,11 @@ import {
 } from '../utils/logic';
 import { USER_TRACKING_PATH } from '../utils/userTrackingStats';
 import {
+  getProductImageList,
   mergeProductsWithCatalog,
   normalizeProductImageState,
   stripUndefinedFields,
+  validateDirectImageList,
   validateDirectImageUrl,
 } from '../utils/imageUpload';
 
@@ -871,21 +873,29 @@ export async function adminSaveProduct(
   actor?: { email: string; role: AdminRole },
   isCreate = false
 ): Promise<Product> {
-  const rawImage = product.image?.trim() || '';
-  if (rawImage) {
-    const checked = validateDirectImageUrl(rawImage);
-    if (!checked.ok) {
-      throw new Error(checked.error);
-    }
+  const candidateList =
+    Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : product.image?.trim()
+        ? [product.image.trim()]
+        : [];
+  const checkedList = validateDirectImageList(candidateList);
+  if (!checkedList.ok) {
+    throw new Error(checkedList.error);
   }
-  const cleanImage = rawImage ? (validateDirectImageUrl(rawImage) as { ok: true; url: string }).url : '';
+  const cleanImages = checkedList.urls;
+  const cleanImage = cleanImages[0] ?? '';
+
   const normalizedProduct = stripUndefinedFields(
     normalizeProductImageState({
       ...product,
       image: cleanImage,
+      images: cleanImages,
       imageStatus: cleanImage ? ('verified' as const) : ('missing_real_image' as const),
       imageNote: cleanImage
-        ? 'Đã cập nhật ảnh sản phẩm chính thức'
+        ? cleanImages.length > 1
+          ? `Đã cập nhật ${cleanImages.length} ảnh sản phẩm chính thức`
+          : 'Đã cập nhật ảnh sản phẩm chính thức'
         : 'Thiếu ảnh thật – chờ bổ sung',
     })
   );
@@ -899,7 +909,7 @@ export async function adminSaveProduct(
       await writeAuditLog({
         actorEmail: actor.email,
         actorRole: actor.role,
-        action: `${isCreate ? 'Thêm sản phẩm mới' : 'Cập nhật sản phẩm'} "${normalizedProduct.name}" (${normalizedProduct.price.toLocaleString('vi-VN')} VNĐ)`,
+        action: `${isCreate ? 'Thêm sản phẩm mới' : 'Cập nhật sản phẩm'} "${normalizedProduct.name}" (${normalizedProduct.price.toLocaleString('vi-VN')} VNĐ · ${cleanImages.length} ảnh)`,
         targetType: 'product',
         targetId: normalizedProduct.id,
       });
@@ -914,29 +924,38 @@ export async function adminUpdateProductPriceOrImage(params: {
   product: Product;
   price: number;
   image?: string;
+  images?: string[];
   actorEmail: string;
   actorRole: AdminRole;
 }): Promise<Product> {
   const refDoc = doc(db, 'products', params.product.id);
   const cleanPrice = Math.max(0, Math.round(params.price));
-  const rawImage = params.image?.trim() || '';
-  let cleanImage = '';
-  if (rawImage) {
-    const checked = validateDirectImageUrl(rawImage);
-    if (!checked.ok) {
-      throw new Error(checked.error);
-    }
-    cleanImage = checked.url;
+  const candidateList =
+    params.images !== undefined
+      ? params.images
+      : params.image?.trim()
+        ? [params.image.trim()]
+        : [];
+  const checkedList = validateDirectImageList(candidateList);
+  if (!checkedList.ok) {
+    throw new Error(checkedList.error);
   }
+  const cleanImages = checkedList.urls;
+  const cleanImage = cleanImages[0] ?? '';
 
   const imageFields = cleanImage
     ? {
         image: cleanImage,
+        images: cleanImages,
         imageStatus: 'verified' as const,
-        imageNote: 'Đã cập nhật ảnh sản phẩm chính thức',
+        imageNote:
+          cleanImages.length > 1
+            ? `Đã cập nhật ${cleanImages.length} ảnh sản phẩm chính thức`
+            : 'Đã cập nhật ảnh sản phẩm chính thức',
       }
     : {
         image: '',
+        images: [] as string[],
         imageStatus: 'missing_real_image' as const,
         imageNote: 'Thiếu ảnh thật – chờ bổ sung',
       };
@@ -967,14 +986,21 @@ export async function adminUpdateProductPriceOrImage(params: {
       });
     }
 
+    const prevImages = getProductImageList(params.product);
+    const imagesChanged =
+      cleanImages.length !== prevImages.length ||
+      cleanImages.some((u, idx) => u !== prevImages[idx]);
+
     const changes: string[] = [];
     if (cleanPrice !== params.product.price) {
       changes.push(
         `giá ${params.product.price.toLocaleString('vi-VN')} -> ${cleanPrice.toLocaleString('vi-VN')} VNĐ`
       );
     }
-    if (cleanImage !== (params.product.image ?? '')) {
-      changes.push(cleanImage ? 'cập nhật ảnh sản phẩm' : 'gỡ ảnh sản phẩm');
+    if (imagesChanged) {
+      changes.push(
+        cleanImages.length > 0 ? `cập nhật ${cleanImages.length} ảnh sản phẩm` : 'gỡ ảnh sản phẩm'
+      );
     }
     await writeAuditLog({
       actorEmail: params.actorEmail,

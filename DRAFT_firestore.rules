@@ -99,7 +99,7 @@ service cloud.firestore {
 
     function isValidProduct(data) {
       return data.keys().hasAll(['id', 'slug', 'name', 'brandLine', 'category', 'price', 'description', 'inStock', 'featured']) &&
-        data.keys().hasOnly(['id', 'slug', 'name', 'brandLine', 'category', 'price', 'image', 'description', 'ingredients', 'weight', 'inStock', 'featured', 'sourcePageUrl', 'imageStatus', 'imageNote', 'priceIsReference', 'priceSourceLabel', 'priceVerifiedDate', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'slug', 'name', 'brandLine', 'category', 'price', 'image', 'images', 'description', 'ingredients', 'weight', 'inStock', 'featured', 'sourcePageUrl', 'imageStatus', 'imageNote', 'priceIsReference', 'priceSourceLabel', 'priceVerifiedDate', 'updatedAt']) &&
         isValidId(data.id) &&
         data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$') &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
@@ -110,6 +110,7 @@ service cloud.firestore {
         data.inStock is bool &&
         data.featured is bool &&
         (!('image' in data) || (data.image is string && data.image.size() <= 800)) &&
+        (!('images' in data) || (data.images is list && data.images.size() <= 10 && (data.images.size() == 0 || (data.images[0] is string && data.images[0].size() <= 800)))) &&
         (!('weight' in data) || (data.weight is string && data.weight.size() <= 40)) &&
         (!('ingredients' in data) || (data.ingredients is list && data.ingredients.size() <= 20 && (data.ingredients.size() == 0 || data.ingredients[0] is string))) &&
         (!('sourcePageUrl' in data) || (data.sourcePageUrl is string && data.sourcePageUrl.size() <= 500)) &&
@@ -400,7 +401,7 @@ service cloud.firestore {
       allow create: if isBoss() && isValidId(productId) && isValidProduct(incoming()) && incoming().id == productId;
       allow update: if isValidId(productId) && isValidProduct(incoming()) && incoming().id == productId && (
         isBoss() ||
-        (isModerator() && incoming().diff(existing()).affectedKeys().hasOnly(['price', 'image', 'imageStatus', 'imageNote', 'updatedAt']))
+        (isModerator() && incoming().diff(existing()).affectedKeys().hasOnly(['price', 'image', 'images', 'imageStatus', 'imageNote', 'updatedAt']))
       );
       allow delete: if isBoss() && isValidId(productId);
     }
