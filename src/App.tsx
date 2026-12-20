@@ -76,11 +76,15 @@ import { About } from './pages/About';
 import { Contact } from './pages/Contact';
 import { PrivacyPolicy } from './pages/PrivacyPolicy';
 import { TermsOfService } from './pages/TermsOfService';
+import { ChildrenGamesHubModal, type ChildrenMiniGameId } from './components/ChildrenGamesHubModal';
+import { CoupletMatchGameModal } from './components/CoupletMatchGameModal';
 import { CreateGreetingView } from './components/CreateGreetingView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FallingPetalsOverlay } from './components/FallingPetalsOverlay';
 import { Footer } from './components/Footer';
 import { FortuneModal } from './components/FortuneModal';
+import { GoatHurdleRunGameModal } from './components/GoatHurdleRunGameModal';
+import { GoatWhackGameModal } from './components/GoatWhackGameModal';
 import { GoldCrimsonConfettiBurst } from './components/GoldCrimsonConfettiBurst';
 import { GreetingModal } from './components/GreetingModal';
 import { Header, type AppRoute } from './components/Header';
@@ -230,8 +234,9 @@ function AppContent() {
   const [fortuneOrigin, setFortuneOrigin] = useState<CharacterOriginRect | null>(null);
   const [isLiXiQuizOpen, setIsLiXiQuizOpen] = useState(false);
   const [liXiQuizOrigin, setLiXiQuizOrigin] = useState<CharacterOriginRect | null>(null);
-  const [isMemoryGameOpen, setIsMemoryGameOpen] = useState(false);
-  const [memoryGameOrigin, setMemoryGameOrigin] = useState<CharacterOriginRect | null>(null);
+  const [isChildrenHubOpen, setIsChildrenHubOpen] = useState(false);
+  const [childrenHubOrigin, setChildrenHubOrigin] = useState<CharacterOriginRect | null>(null);
+  const [activeChildGame, setActiveChildGame] = useState<ChildrenMiniGameId | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -1022,8 +1027,8 @@ function AppContent() {
                 setIsLiXiQuizOpen(true);
               }}
               onOpenChildrenPlay={(origin) => {
-                setMemoryGameOrigin(origin ?? null);
-                setIsMemoryGameOpen(true);
+                setChildrenHubOrigin(origin ?? null);
+                setIsChildrenHubOpen(true);
               }}
               onOpenCreateGreeting={() => {
                 setClaimTokenForCreator(undefined);
@@ -1301,18 +1306,43 @@ function AppContent() {
         }}
       />
 
+      <ChildrenGamesHubModal
+        isOpen={isChildrenHubOpen}
+        originRect={childrenHubOrigin}
+        onClose={() => setIsChildrenHubOpen(false)}
+        onSelectGame={(gameId) => {
+          setIsChildrenHubOpen(false);
+          setActiveChildGame(gameId);
+        }}
+      />
+
       <TetMemoryGameModal
-        isOpen={isMemoryGameOpen}
-        originRect={memoryGameOrigin}
-        onClose={() => setIsMemoryGameOpen(false)}
+        isOpen={activeChildGame === 'memory'}
+        originRect={childrenHubOrigin}
+        onClose={() => setActiveChildGame(null)}
         onOpenCreateGreeting={() => {
-          setIsMemoryGameOpen(false);
+          setActiveChildGame(null);
           setClaimTokenForCreator(undefined);
           setInitialCreatorSlot(undefined);
           setInitialReceiverPrefill(undefined);
           setInitialMessagePrefill(undefined);
           navigate('create-greeting');
         }}
+      />
+
+      <GoatWhackGameModal
+        isOpen={activeChildGame === 'whack'}
+        onClose={() => setActiveChildGame(null)}
+      />
+
+      <CoupletMatchGameModal
+        isOpen={activeChildGame === 'couplet'}
+        onClose={() => setActiveChildGame(null)}
+      />
+
+      <GoatHurdleRunGameModal
+        isOpen={activeChildGame === 'runner'}
+        onClose={() => setActiveChildGame(null)}
       />
 
       <GreetingModal

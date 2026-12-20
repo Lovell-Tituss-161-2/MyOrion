@@ -1,0 +1,1040 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowUp,
+  Award,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { GoldCrimsonConfettiBurst } from './GoldCrimsonConfettiBurst';
+import {
+  playEnvelopeTapSfx,
+  playFirecrackerPopSfx,
+  playOrderCelebrationSfx,
+} from '../utils/soundEngine';
+
+export interface GoatHurdleRunGameModalProps {
+  /** Trạng thái đóng/mở modal */
+  isOpen: boolean;
+  /** Hàm đóng modal */
+  onClose: () => void;
+}
+
+type GamePhase = 'ready' | 'playing' | 'gameover';
+type ObstacleKind = 'flower-pot' | 'banh-chung' | 'lantern' | 'firecracker';
+
+interface ObstacleEntity {
+  id: number;
+  kind: ObstacleKind;
+  x: number;
+  width: number;
+  height: number;
+  variant: 0 | 1;
+}
+
+interface FloatingPetal {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+  speedX: number;
+  speedY: number;
+  angle: number;
+  isGold: boolean;
+}
+
+interface RenderSnapshot {
+  goatBottomOffset: number;
+  isAirborne: boolean;
+  legFrame: 0 | 1;
+  obstacles: ObstacleEntity[];
+  petals: FloatingPetal[];
+  parallaxFar: number;
+  parallaxMid: number;
+  parallaxNear: number;
+  score: number;
+  speedMultiplier: number;
+}
+
+const HIGH_SCORE_STORAGE_KEY = 'tet2027-goat-run-highscore';
+
+// Kích thước không gian logic SVG (co giãn mượt mọi màn hình)
+const WORLD_WIDTH = 720;
+const WORLD_HEIGHT = 320;
+const GROUND_Y = 258;
+
+// Kích thước & tọa độ cố định theo trục ngang của chú dê
+const GOAT_X = 86;
+const GOAT_WIDTH = 64;
+const GOAT_HEIGHT = 58;
+
+// Thông số vật lý nhảy đơn giản (chỉ 1 lần nhảy, không nhảy đôi)
+const JUMP_VELOCITY = 610; // px/giây hướng lên
+const GRAVITY = 1680; // px/giây^2 kéo xuống
+const BASE_SPEED = 275; // px/giây ban đầu
+const MAX_SPEED = 550; // Trần tốc độ tối đa (gấp đôi tốc độ gốc)
+
+const OBSTACLE_SPECS: Array<{ kind: ObstacleKind; width: number; height: number }> = [
+  { kind: 'flower-pot', width: 42, height: 48 },
+  { kind: 'banh-chung', width: 46, height: 50 },
+  { kind: 'lantern', width: 38, height: 52 },
+  { kind: 'firecracker', width: 36, height: 46 },
+];
+
+function readSavedHighScore(): number {
+  try {
+    const raw = window.localStorage.getItem(HIGH_SCORE_STORAGE_KEY);
+    const parsed = raw ? Number.parseInt(raw, 10) : 0;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveHighScore(value: number): void {
+  try {
+    window.localStorage.setItem(HIGH_SCORE_STORAGE_KEY, String(value));
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn lưu localStorage
+  }
+}
+
+function createInitialPetals(): FloatingPetal[] {
+  return Array.from({ length: 10 }, (_, idx) => ({
+    id: idx,
+    x: (idx * 79) % WORLD_WIDTH,
+    y: 28 + ((idx * 41) % 165),
+    size: 5 + (idx % 3) * 1.8,
+    speedX: 28 + (idx % 4) * 10,
+    speedY: 12 + (idx % 3) * 6,
+    angle: idx * 32,
+    isGold: idx % 3 === 0,
+  }));
+}
+
+/**
+ * Minh họa SVG chú dê con Đinh Mùi 2027 chi tiết có màu sắc:
+ * lông vàng be kèm đốm nâu nhỏ, sừng xoắn kem, mắt to đen, dải yếm đỏ viền vàng.
+ * Hai trạng thái: đang chạy (2 khung chân xen kẽ) và đang nhảy (chân co lại).
+ */
+function RunnerGoatSvg({
+  x,
+  y,
+  isAirborne,
+  legFrame,
+}: {
+  x: number;
+  y: number;
+  isAirborne: boolean;
+  legFrame: 0 | 1;
+}) {
+  const tiltDeg = isAirborne ? -7 : 0;
+
+  return (
+    <g transform={`translate(${x}, ${y}) rotate(${tiltDeg} ${GOAT_WIDTH / 2} ${GOAT_HEIGHT / 2})`}>
+      {/* Đuôi nhỏ vểnh vui mắt */}
+      <path
+        d="M11 30C6 27 5 22 9 21C13 20 15 24 14 29"
+        fill="#FFF6E5"
+        stroke="#8E6914"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+
+      {/* Chân dê theo 2 trạng thái: đang nhảy (co chân) hoặc đang chạy (2 khung chân xen kẽ) */}
+      {isAirborne ? (
+        <g>
+          {/* Hai chân sau co gọn */}
+          <path
+            d="M19 41L13 48L18 51"
+            stroke="#E8CA68"
+            strokeWidth="5.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="18" cy="51" r="2.4" fill="#3E2822" />
+          {/* Hai chân trước co gọn */}
+          <path
+            d="M39 41L46 47L41 51"
+            stroke="#F5DE93"
+            strokeWidth="5.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="41" cy="51" r="2.4" fill="#3E2822" />
+        </g>
+      ) : legFrame === 0 ? (
+        <g>
+          {/* Khung chân 1: chân sau duỗi về sau, chân trước bước lên */}
+          <path d="M18 40L12 53" stroke="#E8CA68" strokeWidth="5.2" strokeLinecap="round" />
+          <ellipse cx="11.5" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
+          <path d="M24 41L25 53" stroke="#F5DE93" strokeWidth="5.2" strokeLinecap="round" />
+          <ellipse cx="25" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
+          <path d="M37 41L34 53" stroke="#E8CA68" strokeWidth="5.2" strokeLinecap="round" />
+          <ellipse cx="34" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
+          <path d="M41 40L48 52" stroke="#F5DE93" strokeWidth="5.2" strokeLinecap="round" />
+          <ellipse cx="48.5" cy="53.5" rx="3" ry="2.2" fill="#3E2822" />
+        </g>
+      ) : (
+        <g>
+          {/* Khung chân 2: đổi nhịp chân sau co lên, chân trước thu vào */}
+          <path d="M19 40L24 53" stroke="#E8CA68" strokeWidth="5.2" strokeLinecap="round" />
+          <ellipse cx="24" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
+          <path d="M23 41L15 51" stroke="#F5DE93" strokeWidth="5.2" strokeLinecap="round" />
+          <ellipse cx="14.5" cy="52.5" rx="3" ry="2.2" fill="#3E2822" />
+          <path d="M38 40L44 53" stroke="#E8CA68" strokeWidth="5.2" strokeLinecap="round" />
+          <ellipse cx="44" cy="54.5" rx="3" ry="2.2" fill="#3E2822" />
+          <path d="M40 41L35 52" stroke="#F5DE93" strokeWidth="5.2" strokeLinecap="round" />
+          <ellipse cx="35" cy="53.5" rx="3" ry="2.2" fill="#3E2822" />
+        </g>
+      )}
+
+      {/* Thân dê lông vàng be mềm mại */}
+      <ellipse
+        cx="29"
+        cy="34"
+        rx="18"
+        ry="12.5"
+        fill="#F5DE93"
+        stroke="#8E6914"
+        strokeWidth="2"
+      />
+      {/* Các đốm nâu nhỏ đặc trưng trên thân dê */}
+      <ellipse cx="22" cy="31" rx="4.2" ry="3" fill="#8E6914" fillOpacity="0.45" />
+      <circle cx="31" cy="37" r="2.6" fill="#8E6914" fillOpacity="0.38" />
+      <circle cx="17" cy="36" r="2" fill="#8E6914" fillOpacity="0.35" />
+
+      {/* Dải yếm đỏ viền vàng kim quanh cổ */}
+      <path
+        d="M36 25C41 28 47 28 50 24L47 38C43 40 37 39 34 35L36 25Z"
+        fill="#C82132"
+        stroke="#D4AF37"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <circle cx="43" cy="36" r="2.8" fill="#D4AF37" stroke="#8E6914" strokeWidth="1" />
+
+      {/* Tai vểnh hướng ra sau */}
+      <ellipse
+        cx="37"
+        cy="17"
+        rx="6"
+        ry="3.2"
+        transform="rotate(-26 37 17)"
+        fill="#E8CA68"
+        stroke="#8E6914"
+        strokeWidth="1.6"
+      />
+
+      {/* Sừng xoắn nhỏ màu kem */}
+      <path
+        d="M42 11C40 4 33 4 32 9C31.5 12 35 13 37 10.5"
+        fill="#FFFDF8"
+        stroke="#8E6914"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M48 10C49 4 55 4 56 8.5C56.5 11 53 12 51.5 10"
+        fill="#FFFDF8"
+        stroke="#8E6914"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Đầu chú dê */}
+      <ellipse
+        cx="47"
+        cy="20"
+        rx="12.5"
+        ry="11"
+        fill="#FFF6E5"
+        stroke="#8E6914"
+        strokeWidth="2"
+      />
+      {/* Chỏm lông vàng nhạt trên trán */}
+      <path
+        d="M42 10C44 7.5 47 7.5 49 10"
+        fill="#F5DE93"
+        stroke="#8E6914"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      {/* Mõm sáng và chòm râu nhỏ dễ thương */}
+      <ellipse cx="54" cy="23" rx="6" ry="4.5" fill="#FFFDF8" stroke="#E8CA68" strokeWidth="1.2" />
+      <path d="M53 27.5L51.5 31L55 29" fill="#FFF6E5" stroke="#8E6914" strokeWidth="1.2" strokeLinejoin="round" />
+
+      {/* Má hồng và mắt to đen lanh lợi */}
+      <ellipse cx="45.5" cy="23" rx="2.6" ry="1.6" fill="#C82132" fillOpacity="0.3" />
+      <circle cx="49" cy="18" r="2.9" fill="#3E2822" />
+      <circle cx="50" cy="17" r="1" fill="#FFFDF8" />
+      <circle cx="57.5" cy="21.5" r="1.3" fill="#8C1D2B" />
+      <path d="M53 24.5C54.5 26 56.5 25.5 57.5 24" stroke="#3E2822" strokeWidth="1.4" strokeLinecap="round" />
+    </g>
+  );
+}
+
+/**
+ * Minh họa SVG từng loại chướng ngại vật Tết (chỉ cần nhảy qua).
+ */
+function ObstacleItemSvg({ obstacle }: { obstacle: ObstacleEntity }) {
+  const x = obstacle.x;
+  const y = GROUND_Y - obstacle.height;
+
+  if (obstacle.kind === 'flower-pot') {
+    const isMai = obstacle.variant === 0;
+    const petalColor = isMai ? '#F5DE93' : '#C82132';
+    const petalStroke = isMai ? '#8E6914' : '#731422';
+    const centerColor = isMai ? '#C82132' : '#F5DE93';
+
+    return (
+      <g transform={`translate(${x}, ${y})`}>
+        {/* Chậu gốm đỏ viền vàng */}
+        <path
+          d="M9 29H33L29 48H13L9 29Z"
+          fill="#8C1D2B"
+          stroke="#D4AF37"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <rect x="7" y="26" width="28" height="5" rx="2" fill="#C82132" stroke="#D4AF37" strokeWidth="1.6" />
+        {/* Cành lá xanh */}
+        <path d="M21 26V11M21 18L13 13M21 16L29 12" stroke="#2B6B46" strokeWidth="2.4" strokeLinecap="round" />
+        <ellipse cx="14" cy="20" rx="4" ry="2" transform="rotate(-25 14 20)" fill="#2B6B46" />
+        <ellipse cx="28" cy="20" rx="4" ry="2" transform="rotate(25 28 20)" fill="#2B6B46" />
+        {/* Ba bông hoa mai/đào */}
+        {[
+          { cx: 21, cy: 9 },
+          { cx: 12, cy: 13 },
+          { cx: 30, cy: 12 },
+        ].map((fl, idx) => (
+          <g key={idx} transform={`translate(${fl.cx}, ${fl.cy})`}>
+            <circle cx="0" cy="-3.5" r="3" fill={petalColor} stroke={petalStroke} strokeWidth="0.9" />
+            <circle cx="3.3" cy="-1" r="3" fill={petalColor} stroke={petalStroke} strokeWidth="0.9" />
+            <circle cx="2" cy="2.8" r="3" fill={petalColor} stroke={petalStroke} strokeWidth="0.9" />
+            <circle cx="-2" cy="2.8" r="3" fill={petalColor} stroke={petalStroke} strokeWidth="0.9" />
+            <circle cx="-3.3" cy="-1" r="3" fill={petalColor} stroke={petalStroke} strokeWidth="0.9" />
+            <circle cx="0" cy="0" r="1.8" fill={centerColor} />
+          </g>
+        ))}
+      </g>
+    );
+  }
+
+  if (obstacle.kind === 'banh-chung') {
+    const stackCount = obstacle.variant === 0 ? 2 : 3;
+    const cakeH = Math.floor((obstacle.height - 4) / stackCount);
+
+    return (
+      <g transform={`translate(${x}, ${y})`}>
+        {Array.from({ length: stackCount }, (_, idx) => {
+          const top = obstacle.height - (idx + 1) * cakeH;
+          const inset = idx * 2;
+          const w = obstacle.width - inset * 2;
+          return (
+            <g key={idx}>
+              <rect
+                x={inset}
+                y={top}
+                width={w}
+                height={cakeH - 1}
+                rx="3.5"
+                fill={idx % 2 === 0 ? '#2B6B46' : '#1E4D31'}
+                stroke="#1E4D31"
+                strokeWidth="1.6"
+              />
+              {/* Dây lạt vàng buộc bánh */}
+              <path
+                d={`M${inset + Math.round(w * 0.32)} ${top}V${top + cakeH - 1}M${inset + Math.round(w * 0.68)} ${top}V${top + cakeH - 1}`}
+                stroke="#E8CA68"
+                strokeWidth="2"
+              />
+              <path
+                d={`M${inset} ${top + Math.round(cakeH / 2)}H${inset + w}`}
+                stroke="#F5DE93"
+                strokeWidth="1.4"
+                strokeOpacity="0.85"
+              />
+            </g>
+          );
+        })}
+      </g>
+    );
+  }
+
+  if (obstacle.kind === 'lantern') {
+    return (
+      <g transform={`translate(${x}, ${y})`}>
+        {/* Giá treo tre thấp */}
+        <path d="M8 52V7H25" stroke="#8E6914" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 52H14" stroke="#3E2822" strokeWidth="3" strokeLinecap="round" />
+        {/* Lồng đèn đỏ treo thấp */}
+        <path d="M25 7V12" stroke="#D4AF37" strokeWidth="2" />
+        <rect x="19" y="12" width="12" height="3.5" rx="1" fill="#D4AF37" />
+        <ellipse cx="25" cy="26" rx="11.5" ry="11" fill="#C82132" stroke="#731422" strokeWidth="1.8" />
+        <ellipse cx="25" cy="26" rx="5.5" ry="11" stroke="#F5DE93" strokeWidth="1.3" />
+        <rect x="19" y="37" width="12" height="3.5" rx="1" fill="#D4AF37" />
+        {/* Tua rua vàng đỏ */}
+        <path d="M22.5 40.5V48M25 40.5V50M27.5 40.5V48" stroke="#C82132" strokeWidth="1.7" strokeLinecap="round" />
+      </g>
+    );
+  }
+
+  // Cụm pháo giấy Tết
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      <rect x="6" y="14" width="9" height="32" rx="2.5" fill="#C82132" stroke="#731422" strokeWidth="1.6" />
+      <rect x="14" y="8" width="9" height="38" rx="2.5" fill="#9E1928" stroke="#560D1A" strokeWidth="1.6" />
+      <rect x="22" y="16" width="9" height="30" rx="2.5" fill="#C82132" stroke="#731422" strokeWidth="1.6" />
+      {/* Đai vàng trên thân pháo */}
+      <rect x="6" y="21" width="9" height="3" fill="#D4AF37" />
+      <rect x="14" y="16" width="9" height="3" fill="#F5DE93" />
+      <rect x="22" y="23" width="9" height="3" fill="#D4AF37" />
+      {/* Ngòi pháo lấp lánh */}
+      <path d="M10.5 14C10 9 7 8 6 6M18.5 8C19 4 21 3 23 2M26.5 16C27 12 30 11 32 9" stroke="#E8CA68" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="23" cy="2" r="2.2" fill="#F5DE93" />
+    </g>
+  );
+}
+
+interface GoatHurdleRunGameContentProps {
+  onClose: () => void;
+}
+
+function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
+  const shouldReduceMotion = useReducedMotion();
+
+  const [phase, setPhase] = useState<GamePhase>('ready');
+  const [highScore, setHighScore] = useState<number>(() => readSavedHighScore());
+  const [isNewRecord, setIsNewRecord] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
+
+  const [renderFrame, setRenderFrame] = useState<RenderSnapshot>(() => ({
+    goatBottomOffset: 0,
+    isAirborne: false,
+    legFrame: 0,
+    obstacles: [],
+    petals: createInitialPetals(),
+    parallaxFar: 0,
+    parallaxMid: 0,
+    parallaxNear: 0,
+    score: 0,
+    speedMultiplier: 1,
+  }));
+
+  // State đồng bộ cho vòng lặp requestAnimationFrame
+  const phaseRef = useRef<GamePhase>('ready');
+  const rafIdRef = useRef<number | null>(null);
+  const gameRef = useRef({
+    goatBottomOffset: 0,
+    goatVy: 0,
+    isAirborne: false,
+    legTimerMs: 0,
+    legFrame: 0 as 0 | 1,
+    obstacles: [] as ObstacleEntity[],
+    obstacleSeq: 0,
+    nextSpawnInPx: 260,
+    petals: createInitialPetals(),
+    parallaxFar: 0,
+    parallaxMid: 0,
+    parallaxNear: 0,
+    survivedMs: 0,
+    score: 0,
+    lastFrameTs: 0,
+  });
+
+  const stopGameLoop = useCallback(() => {
+    if (rafIdRef.current !== null) {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+  }, []);
+
+  // Dọn dẹp vòng lặp khi component bị huỷ
+  useEffect(() => {
+    return () => {
+      stopGameLoop();
+    };
+  }, [stopGameLoop]);
+
+  // Xử lý nhảy (chỉ 1 lần nhảy cơ bản khi dê đang trên mặt đất)
+  const triggerJump = useCallback(() => {
+    if (phaseRef.current !== 'playing') return;
+    const g = gameRef.current;
+    if (g.isAirborne || g.goatBottomOffset > 1) return;
+
+    g.goatVy = JUMP_VELOCITY;
+    g.isAirborne = true;
+    playEnvelopeTapSfx();
+  }, []);
+
+  // Khởi động hoặc chơi lại ván mới
+  const startRound = useCallback(() => {
+    stopGameLoop();
+    setIsNewRecord(false);
+
+    gameRef.current = {
+      goatBottomOffset: 0,
+      goatVy: 0,
+      isAirborne: false,
+      legTimerMs: 0,
+      legFrame: 0,
+      obstacles: [],
+      obstacleSeq: 0,
+      nextSpawnInPx: 240,
+      petals: createInitialPetals(),
+      parallaxFar: 0,
+      parallaxMid: 0,
+      parallaxNear: 0,
+      survivedMs: 0,
+      score: 0,
+      lastFrameTs: performance.now(),
+    };
+
+    phaseRef.current = 'playing';
+    setPhase('playing');
+
+    setRenderFrame({
+      goatBottomOffset: 0,
+      isAirborne: false,
+      legFrame: 0,
+      obstacles: [],
+      petals: gameRef.current.petals,
+      parallaxFar: 0,
+      parallaxMid: 0,
+      parallaxNear: 0,
+      score: 0,
+      speedMultiplier: 1,
+    });
+
+    const tick = (now: number) => {
+      if (phaseRef.current !== 'playing') return;
+
+      const g = gameRef.current;
+      const rawDtMs = now - g.lastFrameTs;
+      g.lastFrameTs = now;
+      // Giới hạn dt tối đa 48ms để tránh nhảy khung hình khi tab bị ẩn
+      const dtSec = Math.min(Math.max(rawDtMs, 0), 48) / 1000;
+
+      // 1. Điểm số tăng mỗi 100ms sống sót
+      g.survivedMs += dtSec * 1000;
+      g.score = Math.floor(g.survivedMs / 100);
+
+      // 2. Cứ mỗi 10 điểm tăng tốc độ ~5%, có trần tối đa MAX_SPEED
+      const tier = Math.floor(g.score / 10);
+      const rawSpeed = BASE_SPEED * Math.pow(1.05, tier);
+      const currentSpeed = Math.min(MAX_SPEED, rawSpeed);
+
+      // 3. Vật lý rơi tự do đơn giản bằng cộng dồn vận tốc
+      if (g.isAirborne || g.goatBottomOffset > 0 || g.goatVy !== 0) {
+        g.goatBottomOffset += g.goatVy * dtSec;
+        g.goatVy -= GRAVITY * dtSec;
+        if (g.goatBottomOffset <= 0) {
+          g.goatBottomOffset = 0;
+          g.goatVy = 0;
+          g.isAirborne = false;
+        }
+      }
+
+      // 4. Đổi khung chân chạy xen kẽ (giữ ổn định nếu bật giảm chuyển động)
+      if (!shouldReduceMotion) {
+        g.legTimerMs += dtSec * 1000;
+        if (g.legTimerMs >= 115) {
+          g.legTimerMs = 0;
+          g.legFrame = g.legFrame === 0 ? 1 : 0;
+        }
+      }
+
+      // 5. Cuộn các lớp nền parallax với tốc độ khác nhau
+      g.parallaxFar = (g.parallaxFar + currentSpeed * 0.16 * dtSec) % WORLD_WIDTH;
+      g.parallaxMid = (g.parallaxMid + currentSpeed * 0.46 * dtSec) % WORLD_WIDTH;
+      g.parallaxNear = (g.parallaxNear + currentSpeed * 1.0 * dtSec) % WORLD_WIDTH;
+
+      // 6. Cánh hoa / pháo giấy nhỏ trang trí (không ảnh hưởng va chạm)
+      g.petals = g.petals.map((petal) => {
+        let nx = petal.x - (petal.speedX + currentSpeed * 0.25) * dtSec;
+        let ny = petal.y + petal.speedY * dtSec;
+        if (nx < -16) nx = WORLD_WIDTH + 12;
+        if (ny > GROUND_Y - 12) ny = 18;
+        return {
+          ...petal,
+          x: nx,
+          y: ny,
+          angle: (petal.angle + 45 * dtSec) % 360,
+        };
+      });
+
+      // 7. Di chuyển và sinh chướng ngại vật mới với khoảng cách an toàn
+      const movePx = currentSpeed * dtSec;
+      const movedObstacles = g.obstacles
+        .map((obs) => ({ ...obs, x: obs.x - movePx }))
+        .filter((obs) => obs.x + obs.width > -40);
+
+      g.nextSpawnInPx -= movePx;
+      if (g.nextSpawnInPx <= 0) {
+        const spec = OBSTACLE_SPECS[Math.floor(Math.random() * OBSTACLE_SPECS.length)];
+        g.obstacleSeq += 1;
+        movedObstacles.push({
+          id: g.obstacleSeq,
+          kind: spec.kind,
+          x: WORLD_WIDTH + 16,
+          width: spec.width,
+          height: spec.height,
+          variant: Math.random() < 0.5 ? 0 : 1,
+        });
+
+        // Bảo đảm khoảng cách tối thiểu đủ thời gian tiếp đất & phản ứng
+        const minGap = Math.max(235, currentSpeed * 0.92);
+        const randomExtra = 60 + Math.random() * 145;
+        g.nextSpawnInPx = minGap + randomExtra;
+      }
+      g.obstacles = movedObstacles;
+
+      // 8. Kiểm tra va chạm bounding box (thu nhỏ hitbox để công bằng)
+      const goatTop = GROUND_Y - GOAT_HEIGHT - g.goatBottomOffset;
+      const goatHitbox = {
+        left: GOAT_X + 14,
+        right: GOAT_X + GOAT_WIDTH - 12,
+        top: goatTop + 10,
+        bottom: goatTop + GOAT_HEIGHT - 4,
+      };
+
+      const collided = movedObstacles.some((obs) => {
+        const obsTop = GROUND_Y - obs.height;
+        const obsHitbox = {
+          left: obs.x + 6,
+          right: obs.x + obs.width - 6,
+          top: obsTop + 6,
+          bottom: GROUND_Y - 2,
+        };
+
+        return (
+          goatHitbox.left < obsHitbox.right &&
+          goatHitbox.right > obsHitbox.left &&
+          goatHitbox.top < obsHitbox.bottom &&
+          goatHitbox.bottom > obsHitbox.top
+        );
+      });
+
+      setRenderFrame({
+        goatBottomOffset: g.goatBottomOffset,
+        isAirborne: g.isAirborne,
+        legFrame: g.legFrame,
+        obstacles: movedObstacles,
+        petals: g.petals,
+        parallaxFar: g.parallaxFar,
+        parallaxMid: g.parallaxMid,
+        parallaxNear: g.parallaxNear,
+        score: g.score,
+        speedMultiplier: Number((currentSpeed / BASE_SPEED).toFixed(2)),
+      });
+
+      if (collided) {
+        stopGameLoop();
+        phaseRef.current = 'gameover';
+        setPhase('gameover');
+        playFirecrackerPopSfx();
+
+        const currentBest = readSavedHighScore();
+        if (g.score > currentBest) {
+          saveHighScore(g.score);
+          setHighScore(g.score);
+          setIsNewRecord(true);
+          setBurstKey((k) => k + 1);
+          playOrderCelebrationSfx();
+        }
+        return;
+      }
+
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    };
+
+    rafIdRef.current = window.requestAnimationFrame(tick);
+  }, [shouldReduceMotion, stopGameLoop]);
+
+  const handleClose = useCallback(() => {
+    stopGameLoop();
+    phaseRef.current = 'ready';
+    onClose();
+  }, [onClose, stopGameLoop]);
+
+  // Lắng nghe bàn phím toàn cục (Escape để đóng ở mọi màn hình, Space / ArrowUp để nhảy)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleClose();
+        return;
+      }
+
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'ArrowUp') {
+        if (phaseRef.current === 'playing') {
+          e.preventDefault();
+          triggerJump();
+        } else if (phaseRef.current === 'ready') {
+          e.preventDefault();
+          startRound();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleClose, startRound, triggerJump]);
+
+  const goatDrawY = GROUND_Y - GOAT_HEIGHT - renderFrame.goatBottomOffset;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="goat-hurdle-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
+    >
+      <GoldCrimsonConfettiBurst burstKey={burstKey} />
+
+      <motion.div
+        initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 16 }}
+        animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: shouldReduceMotion ? 0.12 : 0.34, ease: [0.16, 1, 0.3, 1] }}
+        className="relative w-full max-w-3xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col"
+      >
+        {/* Tiêu đề modal */}
+        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-5 sm:px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/75 shrink-0">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
+              Linh Vật Đinh Mùi 2027 · MyOrion
+            </p>
+            <h2 id="goat-hurdle-modal-title" className="font-display text-2xl font-bold mt-0.5">
+              Dê Vượt Rào Đón Xuân
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Đóng trò chơi Dê Vượt Rào"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Thân modal */}
+        <div className="p-3.5 sm:p-6 overflow-y-auto text-[#3E2822] space-y-4">
+          {/* Thanh điểm số và kỷ lục */}
+          <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/65 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="inline-flex items-center gap-1.5 text-[#8C1D2B] tabular-nums">
+                <Sparkles className="w-4 h-4 text-[#D4AF37]" aria-hidden="true" />
+                Điểm: <strong>{renderFrame.score}</strong>
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[#2B6B46] tabular-nums">
+                <Trophy className="w-4 h-4 text-[#8E6914]" aria-hidden="true" />
+                Kỷ lục: <strong>{highScore}</strong>
+              </span>
+            </div>
+            <span className="text-[11px] sm:text-xs font-medium text-[#3E2822]/75 tabular-nums">
+              Tốc độ: <strong>{renderFrame.speedMultiplier.toFixed(2)}×</strong>
+            </span>
+          </div>
+
+          {/* Sân chơi SVG parallax 3 lớp */}
+          <div
+            onPointerDown={(e) => {
+              if (phase === 'playing') {
+                e.preventDefault();
+                triggerJump();
+              }
+            }}
+            role="application"
+            aria-label="Sân chơi Dê Vượt Rào: chạm, click hoặc bấm Space để nhảy"
+            className={`relative rounded-2xl border-2 border-[#D4AF37] overflow-hidden shadow-inner select-none ${
+              phase === 'playing' ? 'cursor-pointer touch-manipulation' : ''
+            }`}
+          >
+            <svg
+              viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`}
+              className="w-full h-auto block bg-[#FFF6E5]"
+              aria-hidden="true"
+            >
+              <defs>
+                {/* Lớp xa: bầu trời hoàng hôn ấm chuyển từ đỏ cam nhạt sang vàng kem */}
+                <linearGradient id="tet-sunset-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#9E1928" stopOpacity="0.88" />
+                  <stop offset="38%" stopColor="#C82132" stopOpacity="0.58" />
+                  <stop offset="76%" stopColor="#E8CA68" stopOpacity="0.72" />
+                  <stop offset="100%" stopColor="#FFF6E5" />
+                </linearGradient>
+                <radialGradient id="tet-sunset-sun" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FFFDF8" stopOpacity="0.95" />
+                  <stop offset="55%" stopColor="#F5DE93" stopOpacity="0.7" />
+                  <stop offset="100%" stopColor="#E8CA68" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+
+              {/* Bầu trời hoàng hôn cố định */}
+              <rect x="0" y="0" width={WORLD_WIDTH} height={GROUND_Y} fill="url(#tet-sunset-sky)" />
+              <circle cx="548" cy="86" r="56" fill="url(#tet-sunset-sun)" />
+              <circle cx="548" cy="86" r="24" fill="#FFFDF8" fillOpacity="0.82" />
+
+              {/* LỚP XA (0.16x): Đồi thấp và áng mây hoàng hôn */}
+              <g transform={`translate(${-renderFrame.parallaxFar}, 0)`}>
+                {[0, WORLD_WIDTH].map((tileX) => (
+                  <g key={`far-${tileX}`} transform={`translate(${tileX}, 0)`}>
+                    <path
+                      d="M0 258V214C78 190 150 202 225 220C310 240 398 188 492 204C578 218 652 202 720 214V258H0Z"
+                      fill="#8C1D2B"
+                      fillOpacity="0.22"
+                    />
+                    <ellipse cx="145" cy="58" rx="44" ry="12" fill="#FFF6E5" fillOpacity="0.34" />
+                    <ellipse cx="385" cy="44" rx="54" ry="13" fill="#FFF6E5" fillOpacity="0.28" />
+                    <ellipse cx="620" cy="68" rx="38" ry="10" fill="#FFF6E5" fillOpacity="0.3" />
+                  </g>
+                ))}
+              </g>
+
+              {/* LỚP GIỮA (0.46x): Dãy hoa đào và hoa mai cách điệu hồng & vàng */}
+              <g transform={`translate(${-renderFrame.parallaxMid}, 0)`}>
+                {[0, WORLD_WIDTH].map((tileX) => (
+                  <g key={`mid-${tileX}`} transform={`translate(${tileX}, 0)`}>
+                    {/* Gò hoa nhẹ */}
+                    <path
+                      d="M0 258V232C95 212 195 236 290 226C395 214 505 240 610 222C665 214 695 224 720 232V258H0Z"
+                      fill="#1E4D31"
+                      fillOpacity="0.22"
+                    />
+                    {/* Các cụm cây đào & mai nhỏ rải đều */}
+                    {[
+                      { cx: 88, isMai: false, scale: 0.95 },
+                      { cx: 238, isMai: true, scale: 1.05 },
+                      { cx: 408, isMai: false, scale: 0.9 },
+                      { cx: 582, isMai: true, scale: 1 },
+                    ].map((tree, idx) => (
+                      <g
+                        key={idx}
+                        transform={`translate(${tree.cx}, ${GROUND_Y - 56}) scale(${tree.scale})`}
+                      >
+                        <path
+                          d="M0 56V26M0 36L-12 24M0 30L13 20"
+                          stroke="#560D1A"
+                          strokeOpacity="0.45"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                        <circle
+                          cx="-13"
+                          cy="21"
+                          r="9"
+                          fill={tree.isMai ? '#F5DE93' : '#C82132'}
+                          fillOpacity="0.48"
+                        />
+                        <circle
+                          cx="14"
+                          cy="18"
+                          r="10"
+                          fill={tree.isMai ? '#E8CA68' : '#FFF6E5'}
+                          fillOpacity="0.52"
+                        />
+                        <circle
+                          cx="0"
+                          cy="13"
+                          r="11"
+                          fill={tree.isMai ? '#D4AF37' : '#C82132'}
+                          fillOpacity="0.46"
+                        />
+                        <circle cx="-13" cy="21" r="2.2" fill={tree.isMai ? '#8C1D2B' : '#F5DE93'} />
+                        <circle cx="14" cy="18" r="2.2" fill={tree.isMai ? '#8C1D2B' : '#D4AF37'} />
+                        <circle cx="0" cy="13" r="2.5" fill={tree.isMai ? '#FFFDF8' : '#F5DE93'} />
+                      </g>
+                    ))}
+                  </g>
+                ))}
+              </g>
+
+              {/* Cánh hoa đào / mảnh pháo giấy trang trí bay nhẹ (ẩn khi reduced motion) */}
+              {!shouldReduceMotion &&
+                renderFrame.petals.map((petal) => (
+                  <ellipse
+                    key={petal.id}
+                    cx={petal.x}
+                    cy={petal.y}
+                    rx={petal.size}
+                    ry={petal.size * 0.56}
+                    transform={`rotate(${petal.angle} ${petal.x} ${petal.y})`}
+                    fill={petal.isGold ? '#F5DE93' : '#C82132'}
+                    fillOpacity={petal.isGold ? 0.72 : 0.45}
+                  />
+                ))}
+
+              {/* LỚP GẦN (1.0x): Mặt đất màu nâu đỏ với viền cỏ xanh lá */}
+              <g transform={`translate(${-renderFrame.parallaxNear}, 0)`}>
+                {[0, WORLD_WIDTH].map((tileX) => (
+                  <g key={`near-${tileX}`} transform={`translate(${tileX}, 0)`}>
+                    {/* Nền đất nâu đỏ */}
+                    <rect x="0" y={GROUND_Y} width={WORLD_WIDTH} height={WORLD_HEIGHT - GROUND_Y} fill="#560D1A" />
+                    <rect x="0" y={GROUND_Y + 8} width={WORLD_WIDTH} height={WORLD_HEIGHT - GROUND_Y - 8} fill="#731422" />
+                    {/* Dải cỏ xanh lá trên mặt đất */}
+                    <rect x="0" y={GROUND_Y - 2} width={WORLD_WIDTH} height="10" fill="#2B6B46" />
+                    <rect x="0" y={GROUND_Y + 6} width={WORLD_WIDTH} height="3" fill="#1E4D31" />
+                    {/* Các ngọn cỏ và sỏi nhỏ lặp lại để thấy rõ tốc độ chạy */}
+                    {Array.from({ length: 12 }, (_, gIdx) => {
+                      const gx = gIdx * 60 + 18;
+                      return (
+                        <g key={gIdx}>
+                          <path
+                            d={`M${gx} ${GROUND_Y}L${gx + 4} ${GROUND_Y - 6}L${gx + 8} ${GROUND_Y}`}
+                            fill="#2B6B46"
+                          />
+                          <ellipse
+                            cx={gx + 26}
+                            cy={GROUND_Y + 26 + (gIdx % 2) * 12}
+                            rx="7"
+                            ry="3"
+                            fill="#8E6914"
+                            fillOpacity="0.38"
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+                ))}
+              </g>
+
+              {/* Các chướng ngại vật Tết */}
+              {renderFrame.obstacles.map((obs) => (
+                <ObstacleItemSvg key={obs.id} obstacle={obs} />
+              ))}
+
+              {/* Bóng nhẹ trên mặt đất bên dưới chú dê */}
+              <ellipse
+                cx={GOAT_X + GOAT_WIDTH / 2 - 2}
+                cy={GROUND_Y + 4}
+                rx={Math.max(12, 24 - renderFrame.goatBottomOffset * 0.11)}
+                ry="4"
+                fill="#3E2822"
+                fillOpacity={Math.max(0.14, 0.36 - renderFrame.goatBottomOffset * 0.002)}
+              />
+
+              {/* Nhân vật chính: Chú dê Đinh Mùi 2027 */}
+              <RunnerGoatSvg
+                x={GOAT_X}
+                y={goatDrawY}
+                isAirborne={renderFrame.isAirborne}
+                legFrame={renderFrame.legFrame}
+              />
+            </svg>
+
+            {/* Lớp phủ màn hình chờ ban đầu */}
+            {phase === 'ready' && (
+              <div className="absolute inset-0 bg-[#560D1A]/75 flex items-center justify-center p-4">
+                <div className="rounded-2xl bg-[#FFFDF8] border-2 border-[#D4AF37] px-5 py-5 max-w-md w-full text-center space-y-3.5 shadow-xl">
+                  <h3 className="font-display text-xl font-bold text-[#731422]">
+                    Sẵn sàng chạy cùng chú dê Đinh Mùi!
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#3E2822]/85 leading-relaxed">
+                    Bấm phím <strong>Cách (Space)</strong>, <strong>chạm màn hình</strong> hoặc{' '}
+                    <strong>click chuột</strong> để nhảy qua chướng ngại vật ngày Tết.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={startRound}
+                    className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E8CA68] to-[#D4AF37] border border-[#8E6914] text-sm font-bold text-[#3E2822] shadow-md hover:brightness-105 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 text-[#731422]" aria-hidden="true" />
+                    <span>Bắt đầu</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Lớp phủ màn hình kết thúc khi va chạm */}
+            {phase === 'gameover' && (
+              <div className="absolute inset-0 bg-[#560D1A]/78 flex items-center justify-center p-4">
+                <motion.div
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                  transition={{ duration: shouldReduceMotion ? 0.1 : 0.24 }}
+                  className="rounded-2xl bg-[#FFFDF8] border-2 border-[#D4AF37] px-5 py-5 max-w-sm w-full text-center space-y-4 shadow-xl"
+                >
+                  <div className="space-y-1">
+                    {isNewRecord && (
+                      <p className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#2B6B46]">
+                        <Award className="w-4 h-4 text-[#D4AF37]" aria-hidden="true" />
+                        <span>Phá kỷ lục mới!</span>
+                      </p>
+                    )}
+                    <h3 className="font-display text-2xl font-bold text-[#731422]">
+                      Vấp nhẹ ngày xuân!
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl bg-[#FFF6E5] border border-[#D4AF37]/60 p-2.5">
+                      <p className="text-[11px] text-[#3E2822]/75">Điểm ván này</p>
+                      <p className="font-display text-2xl font-bold text-[#8C1D2B] tabular-nums">
+                        {renderFrame.score}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-[#FFF6E5] border border-[#D4AF37]/60 p-2.5">
+                      <p className="text-[11px] text-[#3E2822]/75">Kỷ lục cao nhất</p>
+                      <p className="font-display text-2xl font-bold text-[#2B6B46] tabular-nums">
+                        {highScore}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={startRound}
+                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#9E1928] via-[#8C1D2B] to-[#560D1A] border border-[#D4AF37] text-sm font-semibold text-[#FFF6E5] shadow-md hover:brightness-105 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4 text-[#F5DE93]" aria-hidden="true" />
+                    <span>Chơi lại</span>
+                  </button>
+                </motion.div>
+              </div>
+            )}
+          </div>
+
+          {/* Thanh gợi ý thao tác & nút nhảy lớn thân thiện cho điện thoại */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#3E2822]/80">
+              Mỗi 10 điểm tốc độ tăng thêm 5% · Bấm <strong>Space</strong> hoặc chạm sân chơi để nhảy
+            </p>
+            {phase === 'playing' && (
+              <button
+                type="button"
+                data-sfx="custom"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  triggerJump();
+                }}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E8CA68] to-[#D4AF37] border border-[#8E6914] text-xs sm:text-sm font-bold text-[#3E2822] shadow-sm active:scale-95 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer touch-manipulation"
+              >
+                <ArrowUp className="w-4 h-4 text-[#731422]" aria-hidden="true" />
+                <span>Nhảy</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Modal trò chơi Dê Vượt Rào Đinh Mùi 2027.
+ * Chỉ render nội dung khi isOpen là true và dọn dẹp sạch listener / animation frame khi đóng.
+ */
+export function GoatHurdleRunGameModal({ isOpen, onClose }: GoatHurdleRunGameModalProps) {
+  if (!isOpen) return null;
+
+  return <GoatHurdleRunGameContent onClose={onClose} />;
+}
