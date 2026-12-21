@@ -83,8 +83,10 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     saveSessionMessages(messages);
@@ -102,11 +104,96 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    return () => {
+      activeAbortRef.current?.abort();
+    };
+  }, []);
+
   const handleResetChat = () => {
+    activeAbortRef.current?.abort();
     playSoftRemoveSfx();
     setMessages([WELCOME_MESSAGE]);
     setErrorText(null);
+    setLastFailedPrompt(null);
+    setIsLoading(false);
     setInput('');
+  };
+
+  const sendConversationToApi = async (
+    conversationMessages: ChatMessage[],
+    retriedPrompt: string
+  ) => {
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+    const timeoutId = window.setTimeout(() => controller.abort(), 25_000);
+
+    // Drop leading assistant greeting so the first turn is always 'user'
+    const firstUserIdx = conversationMessages.findIndex((m) => m.role === 'user');
+    const apiMessages = (
+      firstUserIdx >= 0 ? conversationMessages.slice(firstUserIdx) : conversationMessages.slice(-1)
+    )
+      .slice(-20)
+      .map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: apiMessages }),
+        signal: controller.signal,
+      });
+
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      const data = contentType.includes('application/json')
+        ? ((await response.json().catch(() => ({}))) as {
+            reply?: unknown;
+            error?: unknown;
+          })
+        : {};
+
+      if (!response.ok || typeof data.reply !== 'string' || !data.reply.trim()) {
+        const msg =
+          typeof data.error === 'string' && data.error.trim()
+            ? data.error.trim()
+            : !contentType.includes('application/json') &&
+                (response.status === 404 || response.status === 405 || response.status === 200)
+              ? 'Dịch vụ trợ lý AI chưa phản hồi đúng định dạng từ máy chủ. Bạn vui lòng thử lại sau hoặc ghé trang Liên hệ nhé!'
+              : 'Trợ lý đang bận chút xíu, bạn thử gửi lại sau giây lát hoặc ghé trang Liên hệ nhé!';
+        setErrorText(msg);
+        setLastFailedPrompt(retriedPrompt);
+        return;
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: createMessageId(),
+          role: 'assistant',
+          content: (data.reply as string).trim(),
+        },
+      ]);
+      setLastFailedPrompt(null);
+      playChatReceiveSfx();
+    } catch (err) {
+      const isAborted = err instanceof Error && err.name === 'AbortError';
+      setErrorText(
+        isAborted
+          ? 'Trợ lý phản hồi hơi lâu, bạn vui lòng bấm Thử lại nhé!'
+          : 'Không kết nối được tới máy chủ tư vấn. Bạn vui lòng kiểm tra mạng và thử lại nhé.'
+      );
+      setLastFailedPrompt(retriedPrompt);
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (activeAbortRef.current === controller) {
+        activeAbortRef.current = null;
+      }
+      setIsLoading(false);
+    }
   };
 
   const handleSend = async (rawText?: string) => {
@@ -124,55 +211,19 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
     setMessages(nextMessages);
     setInput('');
     setErrorText(null);
+    setLastFailedPrompt(null);
     setIsLoading(true);
     playChatSendSfx();
 
-    // Prepare payload: drop leading assistant greeting so the first turn is always 'user'
-    const firstUserIdx = nextMessages.findIndex((m) => m.role === 'user');
-    const apiMessages = (firstUserIdx >= 0 ? nextMessages.slice(firstUserIdx) : [userMessage])
-      .slice(-20)
-      .map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
+    await sendConversationToApi(nextMessages, clipped);
+  };
 
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: apiMessages }),
-      });
-
-      const data = (await response.json().catch(() => ({}))) as {
-        reply?: unknown;
-        error?: unknown;
-      };
-
-      if (!response.ok || typeof data.reply !== 'string' || !data.reply.trim()) {
-        const msg =
-          typeof data.error === 'string' && data.error.trim()
-            ? data.error.trim()
-            : 'Trợ lý đang bận chút xíu, bạn thử gửi lại sau giây lát hoặc ghé trang Liên hệ nhé!';
-        setErrorText(msg);
-        return;
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: createMessageId(),
-          role: 'assistant',
-          content: data.reply as string,
-        },
-      ]);
-      playChatReceiveSfx();
-    } catch {
-      setErrorText(
-        'Không kết nối được tới máy chủ tư vấn. Bạn vui lòng kiểm tra mạng và thử lại nhé.'
-      );
-    } finally {
-      setIsLoading(false);
-    }
+  const handleRetry = async () => {
+    if (isLoading || !lastFailedPrompt) return;
+    setErrorText(null);
+    setIsLoading(true);
+    playChatSendSfx();
+    await sendConversationToApi(messages, lastFailedPrompt);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -312,9 +363,20 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
               {errorText && (
                 <div
                   role="alert"
-                  className="rounded-xl bg-[#6E1423]/10 border border-[#6E1423]/30 px-3 py-2 text-[12px] text-[#6E1423] leading-snug"
+                  className="rounded-xl bg-[#6E1423]/10 border border-[#6E1423]/30 px-3 py-2 text-[12px] text-[#6E1423] leading-snug space-y-1.5"
                 >
-                  {errorText}
+                  <p>{errorText}</p>
+                  {lastFailedPrompt && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRetry()}
+                      disabled={isLoading}
+                      className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 text-[#6E1423] hover:text-[#961B30] disabled:opacity-50 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                      <span>Thử lại câu vừa hỏi</span>
+                    </button>
+                  )}
                 </div>
               )}
 
