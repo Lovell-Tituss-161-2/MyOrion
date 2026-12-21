@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
 import express from 'express';
+import { injectSeoMetaIntoHtml } from './src/utils/seoHtmlInjector.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1714,16 +1715,46 @@ async function startServer() {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+
+    const devIndexHtmlPath = path.resolve(__dirname, 'index.html');
+    app.get('*', async (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+        return next();
+      }
+      if (/\.[a-z0-9]+$/i.test(req.path) && !req.path.toLowerCase().endsWith('.html')) {
+        return next();
+      }
+      try {
+        const rawHtml = fs.readFileSync(devIndexHtmlPath, 'utf8');
+        const transformedHtml = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        const seoHtml = injectSeoMetaIntoHtml(transformedHtml, req.path);
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(seoHtml);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      const indexHtml = path.join(distDir, 'index.html');
-      if (fs.existsSync(indexHtml)) {
-        res.sendFile(indexHtml);
+    const prodIndexHtmlPath = path.join(distDir, 'index.html');
+    const prodIndexTemplate = fs.existsSync(prodIndexHtmlPath)
+      ? fs.readFileSync(prodIndexHtmlPath, 'utf8')
+      : null;
+
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+        return next();
+      }
+      if (/\.[a-z0-9]+$/i.test(req.path) && !req.path.toLowerCase().endsWith('.html')) {
+        return next();
+      }
+      if (prodIndexTemplate) {
+        const seoHtml = injectSeoMetaIntoHtml(prodIndexTemplate, req.path);
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(seoHtml);
       } else {
         res.status(404).send('Not found');
       }
