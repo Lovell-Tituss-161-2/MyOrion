@@ -166,8 +166,8 @@ export function HeroStage({
               {/* Transient Wind Gust Ribbon */}
               <WindGustOverlay active={isWindGusting} />
 
-              {/* Two secondary recessed dioramas placed symmetrically closer to the trunk axis, lower & behind elders/envelopes (sm+ only) */}
-              <div className="hidden sm:flex justify-center absolute left-[37%] md:left-[38%] -translate-x-1/2 bottom-0 pointer-events-none z-[15] opacity-90">
+              {/* Two secondary recessed dioramas placed symmetrically closer to the trunk axis, lower & behind elders/envelopes */}
+              <div className="flex justify-center absolute left-[37.5%] md:left-[38%] -translate-x-1/2 bottom-[2.5%] sm:bottom-0 pointer-events-none z-[15] opacity-90">
                 <FamilyEnvelopeDiorama
                   onClick={(origin) => {
                     playModalOpenSfx();
@@ -175,7 +175,7 @@ export function HeroStage({
                   }}
                 />
               </div>
-              <div className="hidden sm:flex justify-center absolute right-[37%] md:right-[38%] translate-x-1/2 bottom-0 pointer-events-none z-[15] opacity-90">
+              <div className="flex justify-center absolute right-[37.5%] md:right-[38%] translate-x-1/2 bottom-[2.5%] sm:bottom-0 pointer-events-none z-[15] opacity-90">
                 <ChildrenPlayDiorama
                   onClick={(origin) => {
                     playModalOpenSfx();
@@ -194,7 +194,7 @@ export function HeroStage({
               />
 
               {/* Integrated Seamless Character Dioramas nestled beside the trunk roots */}
-              <div className="hidden sm:flex items-end justify-between absolute inset-x-[2%] md:inset-x-[3%] bottom-[1%] pointer-events-none z-20">
+              <div className="flex items-end justify-between absolute inset-x-[1.5%] sm:inset-x-[2%] md:inset-x-[3%] bottom-[1%] pointer-events-none z-20">
                 <GrandpaScholarDiorama
                   onClick={(origin) => {
                     playModalOpenSfx();
@@ -209,22 +209,6 @@ export function HeroStage({
                 />
               </div>
             </CameraController>
-
-            {/* Compact mobile-only diorama row directly under scene (keeps the 2 primary elders spacious on small screens) */}
-            <div className="flex sm:hidden items-end justify-around py-3 px-2 bg-[#480915] border-t border-[#D4AF37]/25">
-              <GrandpaScholarDiorama
-                onClick={(origin) => {
-                  playModalOpenSfx();
-                  onOpenCalligraphy(origin);
-                }}
-              />
-              <FortuneTellerDiorama
-                onClick={(origin) => {
-                  playTempleBellSfx();
-                  onOpenFortune(origin);
-                }}
-              />
-            </div>
           </div>
         </div>
 

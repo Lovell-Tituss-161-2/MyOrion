@@ -171,7 +171,7 @@ const GAME_CATALOG: GameCatalogItem[] = [
     id: 'whack',
     title: 'Trò Đập Dê Lanh Lẹ',
     description: 'Chú dê Đinh Mùi thoắt ẩn thoắt hiện bất ngờ — đoán lỗ và gõ thật chuẩn.',
-    meta: '4 / 6 / 9 lỗ · 1 hoặc 2 dê',
+    meta: '6 / 9 / 15 lỗ · 1 đến 5 dê',
     renderIllustration: () => <WhackGoatIllustrationSvg />,
   },
   {

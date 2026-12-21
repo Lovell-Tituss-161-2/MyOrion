@@ -25,8 +25,8 @@ export interface GoatWhackGameModalProps {
   onClose: () => void;
 }
 
-type HoleCountOption = 4 | 6 | 9;
-type GoatCountOption = 1 | 2;
+type HoleCountOption = 6 | 9 | 15;
+type GoatCountOption = 1 | 2 | 3 | 4 | 5;
 type GamePhase = 'setup' | 'playing' | 'won';
 type GoatStatus = 'hidden' | 'up' | 'hit' | 'caught';
 
@@ -44,14 +44,17 @@ interface HoleFeedback {
 }
 
 const HOLE_OPTIONS: Array<{ count: HoleCountOption; label: string; gridText: string; gridClass: string }> = [
-  { count: 4, label: '4 lỗ', gridText: 'Lưới 2×2', gridClass: 'grid-cols-2 max-w-[340px]' },
-  { count: 6, label: '6 lỗ', gridText: 'Lưới 2×3', gridClass: 'grid-cols-3 max-w-[460px]' },
-  { count: 9, label: '9 lỗ', gridText: 'Lưới 3×3', gridClass: 'grid-cols-3 max-w-[460px]' },
+  { count: 6, label: '6 lỗ', gridText: 'Lưới 2×3', gridClass: 'grid-cols-3 gap-4 sm:gap-5 max-w-[460px]' },
+  { count: 9, label: '9 lỗ', gridText: 'Lưới 3×3', gridClass: 'grid-cols-3 gap-3.5 sm:gap-5 max-w-[440px]' },
+  { count: 15, label: '15 lỗ', gridText: 'Lưới 3×5', gridClass: 'grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3.5 max-w-[560px]' },
 ];
 
 const GOAT_OPTIONS: Array<{ count: GoatCountOption; label: string; hint: string }> = [
-  { count: 1, label: '1 chú dê', hint: 'Thoát ẩn thoát hiện' },
-  { count: 2, label: '2 chú dê', hint: 'Nhộn nhịp song hành' },
+  { count: 1, label: '1 dê', hint: 'Linh hoạt' },
+  { count: 2, label: '2 dê', hint: 'Song hành' },
+  { count: 3, label: '3 dê', hint: 'Nhộn nhịp' },
+  { count: 4, label: '4 dê', hint: 'Thử thách' },
+  { count: 5, label: '5 dê', hint: 'Siêu lanh' },
 ];
 
 /**
@@ -354,14 +357,35 @@ function pickFreeHoleIndex(
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-/** Thời gian dê đứng trên lỗ trước khi chui xuống (1.4s - 2.3s, đủ vừa tay để gõ trúng) */
-function getRandomUpDurationMs(): number {
-  return 1400 + Math.random() * 900;
+/**
+ * Thời gian dê ngó lên trước khi chui xuống: ngẫu nhiên xen kẽ nhanh / vừa / lâu
+ * (không né con trỏ chuột, thuần phản xạ theo nhịp biến thiên tự nhiên).
+ */
+function getRandomUpDurationMs(reducedMotion = false): number {
+  const extra = reducedMotion ? 240 : 0;
+  const roll = Math.random();
+  if (roll < 0.4) {
+    // Ngó nhanh bất ngờ (460ms - 700ms)
+    return 460 + Math.random() * 240 + extra;
+  }
+  if (roll < 0.8) {
+    // Nhịp vừa tay (760ms - 1100ms)
+    return 760 + Math.random() * 340 + extra;
+  }
+  // Ngó lâu hơn để phá nhịp đoán (1200ms - 1580ms)
+  return 1200 + Math.random() * 380 + extra;
 }
 
-/** Thời gian dê ẩn dưới đất trước khi bất thình lình trồi lên ở lỗ ngẫu nhiên (0.4s - 1.05s) */
+/** Thời gian dê ẩn dưới đất trước khi bất thình lình trồi lên ở lỗ ngẫu nhiên (nhanh/vừa/chậm) */
 function getRandomHiddenPauseMs(): number {
-  return 400 + Math.random() * 650;
+  const roll = Math.random();
+  if (roll < 0.35) {
+    return 220 + Math.random() * 220;
+  }
+  if (roll < 0.8) {
+    return 460 + Math.random() * 380;
+  }
+  return 880 + Math.random() * 420;
 }
 
 interface GoatWhackGameContentProps {
@@ -435,7 +459,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
       clearGoatTimer(goatId);
 
       if (currentStatus === 'up') {
-        const stayUpMs = customDelayMs ?? getRandomUpDurationMs();
+        const stayUpMs = customDelayMs ?? getRandomUpDurationMs(Boolean(shouldReduceMotion));
         const timerId = window.setTimeout(() => {
           const currentList = goatsRef.current;
           const target = currentList.find((g) => g.id === goatId);
@@ -489,7 +513,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
       }, hidePauseMs);
       goatTimerMapRef.current.set(goatId, timerId);
     },
-    [clearGoatTimer]
+    [clearGoatTimer, shouldReduceMotion]
   );
 
   // Bắt đầu hoặc chơi lại một ván mới
@@ -506,7 +530,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
           status: 'up',
         };
       }
-      // Chú dê thứ 2 bắt đầu ẩn để bất ngờ trồi lên lệch nhịp sau 0.45 - 0.8s
+      // Các chú dê còn lại bắt đầu ẩn để bất ngờ trồi lên lệch nhịp ở nhiều lỗ khác nhau
       return {
         id,
         holeIndex: null,
@@ -527,7 +551,12 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
       if (g.status === 'up') {
         scheduleGoatCycle(g.id, 'up', holes);
       } else {
-        scheduleGoatCycle(g.id, 'hidden', holes, 420 + idx * 350);
+        scheduleGoatCycle(
+          g.id,
+          'hidden',
+          holes,
+          180 + idx * 210 + Math.random() * 240
+        );
       }
     });
   };
@@ -678,8 +707,8 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                     Bắt chú dê con Đinh Mùi đầu xuân!
                   </h3>
                   <p className="text-sm text-[#3E2822]/85 leading-relaxed">
-                    Những chú dê sẽ thoắt ẩn thoắt hiện bất ngờ từ các ụ đất ngẫu nhiên — hãy quan
-                    sát nhanh và gõ búa ngay khi chú dê vừa trồi lên nhé!
+                    Những chú dê sẽ bất ngờ ngó lên rồi thụt xuống với nhịp dài ngắn thất thường
+                    giữa các ụ đất ngẫu nhiên — giữ vững tay búa và gõ thật chuẩn nhé!
                   </p>
                 </div>
               </div>
@@ -719,13 +748,13 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                 </div>
               </div>
 
-              {/* Bộ chọn 2: Số lượng dê */}
+              {/* Bộ chọn 2: Số lượng dê (1-5) */}
               <div className="space-y-2.5">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#8C1D2B] flex items-center gap-1.5">
                   <Target className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>2. Chọn số lượng dê đồng thời</span>
+                  <span>2. Chọn số lượng dê đồng thời (1–5)</span>
                 </p>
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-2.5">
                   {GOAT_OPTIONS.map((opt) => {
                     const active = goatCount === opt.count;
                     return (
@@ -734,15 +763,17 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setGoatCount(opt.count)}
-                        className={`rounded-2xl border px-4 py-3 text-center transition-all min-h-[64px] flex flex-col items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer ${
+                        className={`rounded-2xl border px-2.5 py-2.5 text-center transition-all min-h-[62px] flex flex-col items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer ${
                           active
                             ? 'bg-gradient-to-br from-[#9E1928] via-[#8C1D2B] to-[#560D1A] border-[#D4AF37] text-[#FFF6E5] shadow-md'
                             : 'bg-[#FFFDF8] border-[#D4AF37]/60 text-[#3E2822] hover:border-[#8C1D2B]'
                         }`}
                       >
-                        <span className="font-display text-base font-bold">{opt.label}</span>
+                        <span className="font-display text-sm sm:text-base font-bold whitespace-nowrap">
+                          {opt.label}
+                        </span>
                         <span
-                          className={`text-xs mt-0.5 ${
+                          className={`text-[11px] mt-0.5 whitespace-nowrap ${
                             active ? 'text-[#F5DE93]' : 'text-[#3E2822]/70'
                           }`}
                         >
@@ -882,7 +913,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                                     : { y: 0, scale: 1 }
                               }
                               transition={{
-                                duration: shouldReduceMotion ? 0.08 : 0.16,
+                                duration: shouldReduceMotion ? 0.08 : 0.12,
                                 ease: 'easeOut',
                               }}
                               className="w-full h-full flex items-end justify-center"

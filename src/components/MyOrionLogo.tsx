@@ -20,7 +20,7 @@ export function MyOrionLogo({ className = '', size = 'header' }: MyOrionLogoProp
   const sizeClass =
     size === 'footer'
       ? 'h-12 sm:h-14 w-auto'
-      : 'h-9 sm:h-11 w-auto';
+      : 'h-8 sm:h-11 w-auto';
 
   return (
     <span className={`inline-flex items-center select-none ${className}`}>

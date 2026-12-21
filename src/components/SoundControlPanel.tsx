@@ -107,23 +107,29 @@ export function SoundControlPanel({
             : 'Mở bảng âm thanh tương tác (đang tắt)'
         }
         title="Âm thanh tương tác (Gió xuân, lì xì, bút Ông Đồ, xóc quẻ, giỏ hàng...)"
-        className={`relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border transition-all min-w-[38px] min-h-[38px] cursor-pointer whitespace-nowrap ${
+        className={`relative inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto p-1.5 sm:px-3 sm:py-1.5 rounded-xl border transition-all sm:min-w-[38px] sm:min-h-[38px] cursor-pointer whitespace-nowrap ${
           isAudible
             ? 'bg-[#4B0B17]/80 border-[#D4AF37]/70 text-[#F5DE93] hover:border-[#F5DE93] hover:bg-[#5F1120]'
             : 'bg-[#3D0913]/70 border-[#D4AF37]/30 text-[#FFF6E5]/60 hover:text-[#FFF6E5] hover:border-[#D4AF37]/60'
         }`}
       >
         {isAudible ? (
-          <BellRing className="w-4 h-4 shrink-0 text-[#E8CA68]" aria-hidden="true" />
+          <>
+            <Volume2 className="w-4 h-4 sm:hidden shrink-0 text-[#E8CA68]" aria-hidden="true" />
+            <BellRing className="hidden sm:block w-4 h-4 shrink-0 text-[#E8CA68]" aria-hidden="true" />
+          </>
         ) : (
-          <BellOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <>
+            <VolumeX className="w-4 h-4 sm:hidden shrink-0" aria-hidden="true" />
+            <BellOff className="hidden sm:block w-4 h-4 shrink-0" aria-hidden="true" />
+          </>
         )}
         <span className="hidden xl:inline text-xs font-semibold">
           Hiệu ứng
         </span>
         <span
           aria-hidden="true"
-          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+          className={`hidden sm:inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
             isAudible
               ? 'bg-[#FDE8A2] shadow-[0_0_6px_rgba(253,232,162,0.85)]'
               : 'bg-[#FFF6E5]/30'

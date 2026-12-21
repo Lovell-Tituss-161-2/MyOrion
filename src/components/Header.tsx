@@ -7,10 +7,12 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import type { AdminRole } from '../types/campaign';
-import { playModalOpenSfx, playNavWoodClickSfx } from '../utils/soundEngine';
+import { playModalOpenSfx, playNavWoodClickSfx, setSfxRuntimeState } from '../utils/soundEngine';
 import { MyOrionLogo } from './MyOrionLogo';
 import { SoundControlPanel } from './SoundControlPanel';
 
@@ -97,7 +99,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 bg-[#5C101E] shadow-[0_6px_18px_-8px_rgba(18,3,6,0.55)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[58px] sm:h-16 flex items-center justify-between gap-3 lg:gap-6">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 h-[56px] sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 lg:gap-6">
         {/* Zone 1: Custom Calligraphic MyOrion SVG Logo */}
         <button
           type="button"
@@ -153,7 +155,7 @@ export function Header({
         </nav>
 
         {/* Zone 3: Interactive SFX Panel, Search, Cart, Profile Avatar / Sign In & Combos CTA */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
           <SoundControlPanel
             sfxMuted={sfxMuted}
             sfxVolume={sfxVolume}
@@ -169,7 +171,7 @@ export function Header({
               onOpenSearch();
             }}
             aria-label="Tìm kiếm sản phẩm"
-            className="p-2 rounded-xl text-[#FFF6E5]/90 hover:bg-white/10 hover:text-[#F5DE93] transition-colors min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer"
+            className="p-1.5 sm:p-2 rounded-xl text-[#FFF6E5]/90 hover:bg-white/10 hover:text-[#F5DE93] transition-colors w-9 h-9 sm:w-auto sm:h-auto sm:min-w-[38px] sm:min-h-[38px] flex items-center justify-center cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -182,7 +184,7 @@ export function Header({
               onOpenCart();
             }}
             aria-label={`Giỏ hàng (${cartCount} sản phẩm)`}
-            className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#4B0B17]/80 border border-[#D4AF37]/75 text-[#FFF6E5] hover:border-[#F5DE93] hover:text-[#F5DE93] shadow-[0_4px_12px_-6px_rgba(18,3,6,0.65),inset_0_0_0_1px_rgba(245,222,147,0.18)] transition-all min-w-[40px] min-h-[38px] cursor-pointer"
+            className="relative inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-[#4B0B17]/80 border border-[#D4AF37]/75 text-[#FFF6E5] hover:border-[#F5DE93] hover:text-[#F5DE93] shadow-[0_4px_12px_-6px_rgba(18,3,6,0.65),inset_0_0_0_1px_rgba(245,222,147,0.18)] transition-all min-w-[38px] sm:min-w-[40px] min-h-[36px] sm:min-h-[38px] cursor-pointer"
           >
             <span
               aria-hidden="true"
@@ -206,7 +208,7 @@ export function Header({
                   ? `Quản trị viên (${user.email}) · Bấm để mở Dashboard`
                   : `Tài khoản (${user.email}) · Xem đơn hàng & mục đã lưu`
               }
-              className={`relative inline-flex items-center gap-2 pl-1.5 pr-1.5 md:pr-3 py-1 rounded-full border transition-all whitespace-nowrap shrink-0 min-h-[38px] cursor-pointer ${
+              className={`relative inline-flex items-center gap-2 pl-1 pr-1 sm:pl-1.5 sm:pr-1.5 md:pr-3 py-0.5 sm:py-1 rounded-full border transition-all whitespace-nowrap shrink-0 min-h-[36px] sm:min-h-[38px] cursor-pointer ${
                 isAccountAreaActive
                   ? 'bg-[#8C1D2B] border-[#F5DE93] text-[#FFF6E5] shadow-[0_0_12px_rgba(232,202,104,0.35)]'
                   : 'bg-[#4B0B17]/85 border-[#D4AF37]/75 text-[#FFF6E5] hover:border-[#F5DE93] hover:text-[#F5DE93]'
@@ -229,7 +231,7 @@ export function Header({
               {adminRole && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-1 left-6 w-4 h-4 rounded-full bg-[#E8CA68] border border-[#4B0B17] text-[#4B0B17] flex items-center justify-center shadow-xs"
+                  className="absolute -top-1 left-5 sm:left-6 w-4 h-4 rounded-full bg-[#E8CA68] border border-[#4B0B17] text-[#4B0B17] flex items-center justify-center shadow-xs"
                 >
                   {adminRole === 'boss' ? (
                     <Crown className="w-2.5 h-2.5" />
@@ -248,7 +250,7 @@ export function Header({
               type="button"
               onClick={onOpenAuth}
               aria-label="Đăng nhập"
-              className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#4B0B17]/80 border border-[#D4AF37]/70 text-[#FFF6E5] hover:border-[#F5DE93] hover:text-[#F5DE93] text-xs font-semibold transition-all whitespace-nowrap shrink-0 min-h-[38px] cursor-pointer"
+              className="relative inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-[#4B0B17]/80 border border-[#D4AF37]/70 text-[#FFF6E5] hover:border-[#F5DE93] hover:text-[#F5DE93] text-xs font-semibold transition-all whitespace-nowrap shrink-0 min-w-[36px] min-h-[36px] sm:min-h-[38px] cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5 text-[#E8CA68] shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Đăng nhập</span>
@@ -272,7 +274,7 @@ export function Header({
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu điều hướng'}
             aria-expanded={mobileOpen}
-            className="lg:hidden p-2 rounded-xl text-[#FFF6E5] hover:bg-white/10 min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
+            className="lg:hidden p-1.5 sm:p-2 rounded-xl text-[#FFF6E5] hover:bg-white/10 min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center shrink-0 cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -380,6 +382,73 @@ export function Header({
               Đăng nhập / Đăng ký
             </button>
           )}
+          {/* Compact SFX Volume Control inside Mobile Drawer */}
+          <div className="pt-2.5 mt-2 border-t border-[#D4AF37]/25 px-2 py-2 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#F5DE93]">
+                Âm thanh hiệu ứng
+              </span>
+              <button
+                type="button"
+                data-sfx="custom"
+                onClick={() => {
+                  const willBeMuted = !sfxMuted;
+                  setSfxRuntimeState(willBeMuted, sfxVolume);
+                  onToggleSfxMute();
+                  if (!willBeMuted && sfxVolume > 0) {
+                    playNavWoodClickSfx(false);
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
+                  !sfxMuted && sfxVolume > 0
+                    ? 'tet-gold-btn border-[#F5DE93]/85 text-[#3E1218]'
+                    : 'bg-white/8 border-[#D4AF37]/30 text-[#FFF6E5]/80'
+                }`}
+              >
+                {!sfxMuted && sfxVolume > 0 ? (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Đang bật</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Đang tắt</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <label htmlFor="mobile-sfx-volume" className="text-[11px] text-[#FFF6E5]/75 shrink-0">
+                Âm lượng
+              </label>
+              <input
+                id="mobile-sfx-volume"
+                type="range"
+                min={0}
+                max={100}
+                value={sfxMuted ? 0 : Math.round(sfxVolume * 100)}
+                onChange={(e) => {
+                  const nextVol = Number(e.target.value) / 100;
+                  if (nextVol > 0 && sfxMuted) {
+                    setSfxRuntimeState(false, nextVol);
+                    onToggleSfxMute();
+                  } else {
+                    setSfxRuntimeState(sfxMuted, nextVol);
+                  }
+                  onSfxVolumeChange(nextVol);
+                }}
+                onPointerUp={() => {
+                  if (sfxVolume > 0 && !sfxMuted) playNavWoodClickSfx(false);
+                }}
+                className="flex-1 accent-[#D4AF37] h-1.5 cursor-pointer"
+              />
+              <span className="text-[11px] font-semibold text-[#F5DE93] tabular-nums w-8 text-right">
+                {sfxMuted ? '0%' : `${Math.round(sfxVolume * 100)}%`}
+              </span>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={() => handleNav('combos')}

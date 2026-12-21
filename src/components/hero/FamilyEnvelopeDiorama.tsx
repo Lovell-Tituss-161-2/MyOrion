@@ -36,12 +36,12 @@ export function FamilyEnvelopeDiorama({ onClick }: FamilyEnvelopeDioramaProps) {
       {/* Grounded contact shadow linking reed mat to scene floor */}
       <span
         aria-hidden="true"
-        className="absolute bottom-3.5 sm:bottom-4 left-1/2 -translate-x-1/2 w-[78%] h-3 rounded-full bg-[#24040A]/75 blur-[6px] pointer-events-none"
+        className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 w-[78%] h-2.5 sm:h-3 rounded-full bg-[#24040A]/75 blur-[5px] sm:blur-[6px] pointer-events-none"
       />
 
       {/* Seamless blended miniature diorama (recessed behind elder dioramas) */}
       <span
-        className="relative block w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 overflow-hidden pointer-events-none"
+        className="relative block w-14 h-14 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 overflow-hidden pointer-events-none"
         style={{
           WebkitMaskImage:
             'radial-gradient(ellipse 58% 54% at 50% 58%, #000 38%, rgba(0,0,0,0.55) 58%, transparent 80%)',
@@ -59,7 +59,7 @@ export function FamilyEnvelopeDiorama({ onClick }: FamilyEnvelopeDioramaProps) {
       </span>
 
       {/* Subtle warm ribbon caption grounded below the mat */}
-      <span className="relative -mt-2.5 sm:-mt-3 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-gradient-to-r from-[#560D1A]/90 via-[#821927]/90 to-[#560D1A]/90 border border-[#D4AF37]/55 text-[#FFF6E5]/90 text-[10px] md:text-[11px] font-semibold tracking-wide whitespace-nowrap group-hover:border-[#D4AF37]/80 transition-colors">
+      <span className="relative -mt-2 sm:-mt-3 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-gradient-to-r from-[#560D1A]/90 via-[#821927]/90 to-[#560D1A]/90 border border-[#D4AF37]/55 text-[#FFF6E5]/90 text-[8.5px] sm:text-[10px] md:text-[11px] leading-[1.15] sm:leading-normal font-semibold tracking-wide text-center max-w-[76px] sm:max-w-none whitespace-normal sm:whitespace-nowrap group-hover:border-[#D4AF37]/80 transition-colors">
         Gia Đình · Lì Xì Đầu Năm
       </span>
     </motion.button>

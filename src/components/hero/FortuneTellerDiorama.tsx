@@ -31,12 +31,12 @@ export function FortuneTellerDiorama({ onClick }: FortuneTellerDioramaProps) {
       {/* Grounded contact shadow linking reed mat to scene floor */}
       <span
         aria-hidden="true"
-        className="absolute bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2 w-[82%] h-4 rounded-full bg-[#24040A]/75 blur-[6px] pointer-events-none"
+        className="absolute bottom-3.5 sm:bottom-6 left-1/2 -translate-x-1/2 w-[82%] h-3 sm:h-4 rounded-full bg-[#24040A]/75 blur-[5px] sm:blur-[6px] pointer-events-none"
       />
 
       {/* Seamless blended miniature diorama facing inward toward the trunk */}
       <span
-        className="relative block w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-48 lg:h-48 overflow-hidden pointer-events-none"
+        className="relative block w-16 h-16 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-48 lg:h-48 overflow-hidden pointer-events-none"
         style={{
           WebkitMaskImage:
             'radial-gradient(ellipse 64% 60% at 50% 60%, #000 48%, rgba(0,0,0,0.65) 66%, transparent 88%)',
@@ -53,7 +53,7 @@ export function FortuneTellerDiorama({ onClick }: FortuneTellerDioramaProps) {
       </span>
 
       {/* Subtle deep-green accent ribbon caption grounded below the mat */}
-      <span className="relative -mt-3 sm:-mt-4 px-2.5 sm:px-3.5 py-1 rounded-md bg-gradient-to-r from-[#14291D]/95 via-[#1F3D2B]/95 to-[#14291D]/95 border border-[#D4AF37]/80 text-[#FFF6E5] text-[10px] sm:text-xs font-semibold tracking-wide whitespace-nowrap shadow-lg group-hover:border-[#F5DE93] transition-colors">
+      <span className="relative -mt-2 sm:-mt-4 px-1.5 sm:px-3.5 py-0.5 sm:py-1 rounded-md bg-gradient-to-r from-[#14291D]/95 via-[#1F3D2B]/95 to-[#14291D]/95 border border-[#D4AF37]/80 text-[#FFF6E5] text-[8.5px] sm:text-xs font-semibold tracking-wide whitespace-nowrap shadow-lg group-hover:border-[#F5DE93] transition-colors">
         Thầy Luận Xuân
       </span>
     </motion.button>
