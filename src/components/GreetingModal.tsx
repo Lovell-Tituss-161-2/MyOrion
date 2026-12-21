@@ -163,14 +163,14 @@ export function GreetingModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="greeting-modal-title"
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2A1E17]/75 overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#2A1E17]/75 overflow-y-auto"
       >
         <motion.div
           initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 24 }}
           animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
           exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 20 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative w-full max-w-lg rounded-3xl ${theme.bg} border-2 ${theme.border} shadow-2xl overflow-hidden text-[#FFFBF2] my-auto`}
+          className={`relative w-full max-w-lg rounded-2xl sm:rounded-3xl ${theme.bg} border-2 ${theme.border} shadow-2xl overflow-y-auto max-h-[92dvh] text-[#FFFBF2] my-auto`}
         >
           {/* Decorative envelope opening flap */}
           <motion.div
@@ -186,12 +186,12 @@ export function GreetingModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng thiệp lời chúc"
-            className="absolute top-4 right-4 p-2 rounded-full bg-black/20 hover:bg-black/35 text-[#FFFBF2] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center"
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 rounded-full bg-black/20 hover:bg-black/35 text-[#FFFBF2] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="p-6 sm:p-8">
+          <div className="p-5 sm:p-8">
             <div className="text-center">
               <p className={`text-xs font-medium tracking-widest uppercase ${theme.accent}`}>
                 {theme.title} · Cây Đào Yêu Thương
@@ -254,16 +254,16 @@ export function GreetingModal({
               </button>
             </div>
 
-            <p className="mt-4 text-center text-xs text-[#FFFBF2]/75 flex items-center justify-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#CFA75B]" aria-hidden="true" />
-              <span>Mã bao lì xì: {greeting.token} · Có thể mở lại bất cứ lúc nào</span>
+            <p className="mt-4 text-center text-xs text-[#FFFBF2]/75 flex flex-wrap items-center justify-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#CFA75B] shrink-0" aria-hidden="true" />
+              <span className="break-all">Mã bao lì xì: {greeting.token} · Có thể mở lại bất cứ lúc nào</span>
               <button
                 type="button"
                 onClick={() => navigator.clipboard?.writeText(greeting.token)}
                 aria-label="Sao chép mã bao lì xì"
-                className="inline-flex items-center hover:text-[#CFA75B]"
+                className="inline-flex items-center justify-center p-1 hover:text-[#CFA75B] cursor-pointer"
               >
-                <Copy className="w-3 h-3" />
+                <Copy className="w-3.5 h-3.5" />
               </button>
             </p>
           </div>

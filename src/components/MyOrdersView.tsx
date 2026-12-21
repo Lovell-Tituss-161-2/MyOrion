@@ -89,13 +89,13 @@ export function MyOrdersView({ user, onRequestAuth, onExploreCombos }: MyOrdersV
   }
 
   return (
-    <section className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-7">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D4AF37]/35">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8CA68]">
+    <section className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-14 space-y-5 sm:space-y-7">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 sm:pb-6 border-b border-[#D4AF37]/35">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8CA68] break-all sm:break-normal">
             Tài khoản: {user.email}
           </p>
-          <h1 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold tet-gold-text">
+          <h1 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold tet-gold-text">
             Đơn hàng của tôi
           </h1>
         </div>
@@ -174,7 +174,7 @@ export function MyOrdersView({ user, onRequestAuth, onExploreCombos }: MyOrdersV
             return (
               <article
                 key={order.id}
-                className="rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-5 sm:p-7 space-y-4 shadow-xs"
+                className="rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-4 sm:p-7 space-y-4 shadow-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#CFA75B]/35">
                   <div>
@@ -225,8 +225,8 @@ export function MyOrdersView({ user, onRequestAuth, onExploreCombos }: MyOrdersV
                 </div>
 
                 <div className="pt-3 border-t border-[#CFA75B]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-xs text-[#3E2822]/80 space-y-0.5">
-                    <p className="flex items-start gap-1.5">
+                  <div className="text-xs text-[#3E2822]/80 space-y-0.5 min-w-0">
+                    <p className="flex items-start gap-1.5 break-words">
                       <MapPin className="w-3.5 h-3.5 text-[#8C1D2B] shrink-0 mt-0.5" />
                       <span>
                         <strong>{order.shippingInfo.recipientName}</strong> (
@@ -234,10 +234,12 @@ export function MyOrdersView({ user, onRequestAuth, onExploreCombos }: MyOrdersV
                       </span>
                     </p>
                     {order.shippingInfo.note && (
-                      <p className="text-[#3E2822]/65 pl-5">Ghi chú: {order.shippingInfo.note}</p>
+                      <p className="text-[#3E2822]/65 pl-5 break-words">
+                        Ghi chú: {order.shippingInfo.note}
+                      </p>
                     )}
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-left sm:text-right shrink-0">
                     <p className="text-[11px] text-[#3E2822]/65">Tổng tiền đơn hàng</p>
                     <p className="text-lg font-bold text-[#8C1D2B] tabular-nums">
                       {formatVND(order.totalAmount)}

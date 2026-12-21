@@ -44,7 +44,7 @@ function CountdownUnit({ value, label, testId }: CountdownUnitProps) {
     <div className="flex flex-col items-center">
       <div
         data-testid={testId}
-        className="relative overflow-hidden min-w-[48px] h-[44px] sm:min-w-[62px] sm:h-[54px] px-2 rounded-xl bg-gradient-to-b from-[#7E1627] via-[#6E1423] to-[#4A0E19] border border-[#D4AF37]/85 shadow-[0_8px_18px_-8px_rgba(20,3,6,0.78),inset_0_1px_0_rgba(249,231,165,0.28)] flex items-center justify-center"
+        className="relative overflow-hidden min-w-[44px] h-[42px] sm:min-w-[62px] sm:h-[54px] px-1.5 sm:px-2 rounded-xl bg-gradient-to-b from-[#7E1627] via-[#6E1423] to-[#4A0E19] border border-[#D4AF37]/85 shadow-[0_8px_18px_-8px_rgba(20,3,6,0.78),inset_0_1px_0_rgba(249,231,165,0.28)] flex items-center justify-center"
       >
         <span
           aria-hidden="true"
@@ -61,7 +61,7 @@ function CountdownUnit({ value, label, testId }: CountdownUnitProps) {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 14, opacity: 0 }}
             transition={{ duration: 0.28, ease: 'easeOut' }}
-            className="relative font-display font-bold tabular-nums text-[1.2rem] sm:text-[1.6rem] leading-none text-[#FDE8A2] drop-shadow-[0_2px_6px_rgba(20,3,6,0.65)] select-none"
+            className="relative font-display font-bold tabular-nums text-[1.1rem] sm:text-[1.6rem] leading-none text-[#FDE8A2] drop-shadow-[0_2px_6px_rgba(20,3,6,0.65)] select-none"
           >
             {value}
           </motion.span>
@@ -125,9 +125,9 @@ export function TetCountdown() {
         data-sfx="custom"
         onClick={() => playTempleBellSfx()}
         title="Chạm để nghe tiếng chuông Giao thừa"
-        className="inline-flex flex-col items-center px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-[#4A0E19]/75 border border-[#D4AF37]/55 hover:border-[#FDE8A2]/85 active:scale-[0.985] shadow-[0_12px_30px_-14px_rgba(18,3,6,0.82)] backdrop-blur-xs transition-all cursor-pointer"
+        className="inline-flex flex-col items-center max-w-full px-2.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-[#4A0E19]/75 border border-[#D4AF37]/55 hover:border-[#FDE8A2]/85 active:scale-[0.985] shadow-[0_12px_30px_-14px_rgba(18,3,6,0.82)] backdrop-blur-xs transition-all cursor-pointer"
       >
-        <p className="mb-1.5 text-[10px] sm:text-[11px] font-medium tracking-[0.08em] text-[#FFF6E5]/92 text-center">
+        <p className="mb-1.5 text-[10px] sm:text-[11px] font-medium tracking-[0.06em] sm:tracking-[0.08em] text-[#FFF6E5]/92 text-center">
           Còn{' '}
           <span className="font-bold text-[#FDE8A2] tabular-nums">
             {remaining.days} ngày {padTwo(remaining.hours)}:{padTwo(remaining.minutes)}:
@@ -135,7 +135,7 @@ export function TetCountdown() {
           </span>{' '}
           đến Tết Đinh Mùi 2027
         </p>
-        <div className="flex items-center justify-center gap-1.5 sm:gap-2.5">
+        <div className="flex items-center justify-center gap-1 sm:gap-2.5">
           <CountdownUnit value={padTwo(remaining.days)} label="Ngày" testId="countdown-days" />
           <ColonSeparator />
           <CountdownUnit value={padTwo(remaining.hours)} label="Giờ" testId="countdown-hours" />

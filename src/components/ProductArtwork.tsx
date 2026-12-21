@@ -197,7 +197,7 @@ export function ProductArtwork({
                       goToIndex(activeIndex - 1);
                     }}
                     aria-label="Ảnh trước"
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[5] w-8 h-8 rounded-full bg-[#FFFBF2]/90 hover:bg-[#FFFBF2] border border-[#CFA75B]/60 text-[#49372C] hover:text-[#8E292E] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+                    className="absolute left-2 sm:left-2.5 top-1/2 -translate-y-1/2 z-[5] w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#FFFBF2]/92 hover:bg-[#FFFBF2] border border-[#CFA75B]/65 text-[#49372C] hover:text-[#8E292E] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -208,7 +208,7 @@ export function ProductArtwork({
                       goToIndex(activeIndex + 1);
                     }}
                     aria-label="Ảnh tiếp theo"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 z-[5] w-8 h-8 rounded-full bg-[#FFFBF2]/90 hover:bg-[#FFFBF2] border border-[#CFA75B]/60 text-[#49372C] hover:text-[#8E292E] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+                    className="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 z-[5] w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#FFFBF2]/92 hover:bg-[#FFFBF2] border border-[#CFA75B]/65 text-[#49372C] hover:text-[#8E292E] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>

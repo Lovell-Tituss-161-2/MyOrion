@@ -188,7 +188,7 @@ export function FortuneModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="fortune-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#24060B]/80 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#24060B]/80 overflow-y-auto"
     >
       <motion.div
         initial={
@@ -200,15 +200,15 @@ export function FortuneModal({
         }
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, x: 0, y: 0 }}
         transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-3xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-3xl rounded-2xl sm:rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
       >
         {/* Header band with subtle deep green #1F3D2B accent */}
-        <div className="bg-gradient-to-r from-[#173021] via-[#1F3D2B] to-[#173021] px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/60 shrink-0">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
+        <div className="bg-gradient-to-r from-[#173021] via-[#1F3D2B] to-[#173021] px-4 sm:px-6 py-3 sm:py-4 text-[#FFF6E5] flex items-center justify-between gap-3 border-b border-[#D4AF37]/60 shrink-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#E8CA68] truncate">
               Thầy Luận Xuân · Xuân Đinh Mùi 2027
             </p>
-            <h2 id="fortune-modal-title" className="font-display text-2xl font-bold mt-0.5">
+            <h2 id="fortune-modal-title" className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
               Luận giải đầu năm 2027
             </h2>
           </div>
@@ -216,13 +216,13 @@ export function FortuneModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng cửa sổ Luận Xuân 2027"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-5 sm:p-7 space-y-5 overflow-y-auto">
+        <div className="p-4 sm:p-7 space-y-4 sm:space-y-5 overflow-y-auto">
           {!result || !lg ? (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

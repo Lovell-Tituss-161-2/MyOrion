@@ -44,9 +44,9 @@ interface HoleFeedback {
 }
 
 const HOLE_OPTIONS: Array<{ count: HoleCountOption; label: string; gridText: string; gridClass: string }> = [
-  { count: 6, label: '6 lỗ', gridText: 'Lưới 2×3', gridClass: 'grid-cols-3 gap-4 sm:gap-5 max-w-[460px]' },
-  { count: 9, label: '9 lỗ', gridText: 'Lưới 3×3', gridClass: 'grid-cols-3 gap-3.5 sm:gap-5 max-w-[440px]' },
-  { count: 15, label: '15 lỗ', gridText: 'Lưới 3×5', gridClass: 'grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3.5 max-w-[560px]' },
+  { count: 6, label: '6 lỗ', gridText: 'Lưới 2×3', gridClass: 'grid-cols-3 gap-2.5 sm:gap-5 max-w-[460px]' },
+  { count: 9, label: '9 lỗ', gridText: 'Lưới 3×3', gridClass: 'grid-cols-3 gap-2 sm:gap-4 max-w-[440px]' },
+  { count: 15, label: '15 lỗ', gridText: 'Lưới 3×5', gridClass: 'grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-3 max-w-[330px] sm:max-w-[560px]' },
 ];
 
 const GOAT_OPTIONS: Array<{ count: GoatCountOption; label: string; hint: string }> = [
@@ -585,7 +585,11 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
 
   // Cập nhật vị trí con trỏ búa trực tiếp vào DOM bằng translate3d để bám chuột tức thì 1:1
   const handleBoardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (phase !== 'playing' || e.pointerType === 'touch') return;
+    if (phase !== 'playing') return;
+    if (e.pointerType === 'touch') {
+      if (pointerVisible) setPointerVisible(false);
+      return;
+    }
     const boardEl = boardRef.current;
     if (!boardEl) return;
 
@@ -663,7 +667,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
     >
       <GoldCrimsonConfettiBurst burstKey={burstKey} />
 
@@ -671,15 +675,15 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
         initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 16 }}
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0.12 : 0.36, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-2xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col"
+        className="relative w-full max-w-2xl rounded-2xl sm:rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
       >
         {/* Tiêu đề modal */}
-        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-5 sm:px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/70 shrink-0">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
+        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-4 sm:px-6 py-3 sm:py-4 text-[#FFF6E5] flex items-center justify-between gap-3 border-b border-[#D4AF37]/70 shrink-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#E8CA68] truncate">
               Linh Vật Đinh Mùi 2027 · MyOrion
             </p>
-            <h2 id="goat-whack-modal-title" className="font-display text-2xl font-bold mt-0.5">
+            <h2 id="goat-whack-modal-title" className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
               Trò Đập Dê Lanh Lẹ
             </h2>
           </div>
@@ -687,26 +691,26 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
             type="button"
             onClick={onClose}
             aria-label="Đóng trò chơi Trò Đập Dê"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Nội dung chính */}
-        <div className="p-4 sm:p-6 overflow-y-auto text-[#3E2822]">
+        <div className="p-3 sm:p-6 overflow-y-auto text-[#3E2822]">
           {phase === 'setup' && (
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {/* Giới thiệu chú dê Đinh Mùi */}
-              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-                <div className="w-24 h-24 shrink-0 rounded-2xl bg-[#FFF6E5] border border-[#D4AF37]/70 p-1.5">
+              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-3.5 sm:p-5 flex flex-col sm:flex-row items-center gap-3 sm:gap-4 text-center sm:text-left">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-2xl bg-[#FFF6E5] border border-[#D4AF37]/70 p-1.5">
                   <CuteTetGoatSvg mood="happy" reducedMotion={Boolean(shouldReduceMotion)} />
                 </div>
-                <div className="space-y-1.5">
-                  <h3 className="font-display text-xl font-bold text-[#560D1A]">
+                <div className="space-y-1">
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-[#560D1A]">
                     Bắt chú dê con Đinh Mùi đầu xuân!
                   </h3>
-                  <p className="text-sm text-[#3E2822]/85 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#3E2822]/85 leading-relaxed">
                     Những chú dê sẽ bất ngờ ngó lên rồi thụt xuống với nhịp dài ngắn thất thường
                     giữa các ụ đất ngẫu nhiên — giữ vững tay búa và gõ thật chuẩn nhé!
                   </p>
@@ -799,20 +803,20 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
           )}
 
           {phase === 'playing' && (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {/* Thanh trạng thái ván chơi */}
-              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
-                <div className="flex flex-wrap items-center gap-4">
-                  <span className="inline-flex items-center gap-1.5 text-[#2B6B46] tabular-nums">
-                    <Target className="w-4 h-4" aria-hidden="true" />
+              <div className="rounded-xl sm:rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+                  <span className="inline-flex items-center gap-1 text-[#2B6B46] tabular-nums">
+                    <Target className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
                     Đã bắt: <strong>{caughtCount}/{goatCount}</strong>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#8C1D2B] tabular-nums">
-                    <Clock className="w-4 h-4" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-[#8C1D2B] tabular-nums">
+                    <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
                     Thời gian: <strong>{elapsedSec}s</strong>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#3E2822] tabular-nums">
-                    <Crosshair className="w-4 h-4 text-[#8E6914]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-[#3E2822] tabular-nums">
+                    <Crosshair className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8E6914]" aria-hidden="true" />
                     Đập hụt: <strong>{misses}</strong>
                   </span>
                 </div>
@@ -826,22 +830,24 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                 ref={boardRef}
                 onPointerMove={handleBoardPointerMove}
                 onPointerDown={(e) => {
-                  if (e.pointerType !== 'touch') {
+                  if (e.pointerType === 'touch') {
+                    if (pointerVisible) setPointerVisible(false);
+                  } else {
                     const boardEl = boardRef.current;
                     if (boardEl && hammerPosRef.current) {
                       const rect = boardEl.getBoundingClientRect();
                       hammerPosRef.current.style.transform = `translate3d(${e.clientX - rect.left - 18}px, ${e.clientY - rect.top - 36}px, 0)`;
                     }
                     if (!pointerVisible) setPointerVisible(true);
+                    triggerHammerSwing();
                   }
-                  triggerHammerSwing();
                 }}
                 onPointerLeave={() => setPointerVisible(false)}
-                className={`relative rounded-2xl bg-gradient-to-b from-[#FFFDF8] to-[#F5DE93]/35 border border-[#D4AF37]/65 p-4 sm:p-6 overflow-hidden ${
+                className={`relative rounded-2xl bg-gradient-to-b from-[#FFFDF8] to-[#F5DE93]/35 border border-[#D4AF37]/65 p-2.5 sm:p-6 overflow-hidden ${
                   pointerVisible ? 'cursor-none' : ''
                 }`}
               >
-                <div className={`grid ${holeConfig.gridClass} gap-4 sm:gap-6 mx-auto`}>
+                <div className={`grid ${holeConfig.gridClass} mx-auto`}>
                   {Array.from({ length: holeCount }, (_, holeIndex) => {
                     const goatHere = goats.find(
                       (g) =>
@@ -867,9 +873,11 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                               ? `Lỗ ${holeIndex + 1}, vừa bắt trúng chú dê`
                               : `Lỗ đất trống số ${holeIndex + 1}`
                         }
-                        className={`group relative aspect-square w-full rounded-2xl flex flex-col items-center justify-end p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${
-                          pointerVisible ? 'cursor-none' : 'cursor-pointer'
-                        }`}
+                        className={`group relative w-full rounded-2xl flex flex-col items-center justify-end touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${
+                          holeCount === 15
+                            ? 'aspect-[1.12/1] sm:aspect-square p-1 sm:p-2'
+                            : 'aspect-square p-1.5 sm:p-2'
+                        } ${pointerVisible ? 'cursor-none' : 'cursor-pointer'}`}
                       >
                         {latestFeedback?.kind === 'hit' && (
                           <>
@@ -881,14 +889,14 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                               transition={{ duration: shouldReduceMotion ? 0.15 : 0.4 }}
                               className="absolute inset-2 rounded-full border-4 border-[#D4AF37] pointer-events-none z-20"
                             />
-                            <span className="absolute top-1 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-md bg-[#2B6B46] text-[#FFFDF8] text-[11px] font-bold shadow-xs pointer-events-none">
+                            <span className="absolute top-0.5 left-1/2 -translate-x-1/2 z-30 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#2B6B46] text-[#FFFDF8] text-[10px] sm:text-[11px] font-bold shadow-xs pointer-events-none">
                               Trúng!
                             </span>
                           </>
                         )}
 
                         {latestFeedback?.kind === 'miss' && (
-                          <span className="absolute top-2 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-md bg-[#8C1D2B]/90 text-[#FFF6E5] text-[11px] font-semibold pointer-events-none">
+                          <span className="absolute top-0.5 sm:top-1.5 left-1/2 -translate-x-1/2 z-30 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#8C1D2B]/90 text-[#FFF6E5] text-[10px] sm:text-[11px] font-semibold pointer-events-none">
                             Hụt!
                           </span>
                         )}
@@ -929,7 +937,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                         {/* Ụ đất tròn SVG với viền cỏ xanh lộc */}
                         <svg
                           viewBox="0 0 140 52"
-                          className="relative -mt-4 w-[94%] h-auto z-20 pointer-events-none"
+                          className="relative -mt-3 sm:-mt-4 w-[94%] h-auto z-20 pointer-events-none"
                           fill="none"
                           aria-hidden="true"
                         >
@@ -997,7 +1005,7 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
               transition={{ duration: shouldReduceMotion ? 0.12 : 0.28 }}
               className="space-y-6 text-center"
             >
-              <div className="rounded-2xl bg-gradient-to-b from-[#FFFDF8] to-[#F5DE93]/35 border border-[#D4AF37]/80 p-6 space-y-4">
+              <div className="rounded-2xl bg-gradient-to-b from-[#FFFDF8] to-[#F5DE93]/35 border border-[#D4AF37]/80 p-4 sm:p-6 space-y-4">
                 <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-[#8C1D2B] to-[#560D1A] border border-[#D4AF37] flex items-center justify-center text-[#F5DE93] shadow-md">
                   <Trophy className="w-7 h-7" aria-hidden="true" />
                 </div>
@@ -1010,22 +1018,22 @@ function GoatWhackGameContent({ onClose }: GoatWhackGameContentProps) {
                   </h3>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3 max-w-md mx-auto pt-1">
-                  <div className="rounded-xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-3">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 max-w-md mx-auto pt-1">
+                  <div className="rounded-xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-2.5 sm:p-3">
                     <p className="text-[11px] text-[#3E2822]/75">Thời gian</p>
-                    <p className="font-display text-2xl font-bold text-[#2B6B46] tabular-nums">
+                    <p className="font-display text-xl sm:text-2xl font-bold text-[#2B6B46] tabular-nums">
                       {elapsedSec}s
                     </p>
                   </div>
-                  <div className="rounded-xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-3">
+                  <div className="rounded-xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-2.5 sm:p-3">
                     <p className="text-[11px] text-[#3E2822]/75">Đập hụt</p>
-                    <p className="font-display text-2xl font-bold text-[#8C1D2B] tabular-nums">
+                    <p className="font-display text-xl sm:text-2xl font-bold text-[#8C1D2B] tabular-nums">
                       {misses}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-3">
+                  <div className="rounded-xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-2.5 sm:p-3">
                     <p className="text-[11px] text-[#3E2822]/75">Chính xác</p>
-                    <p className="font-display text-2xl font-bold text-[#8E6914] tabular-nums">
+                    <p className="font-display text-xl sm:text-2xl font-bold text-[#8E6914] tabular-nums">
                       {accuracyPct}%
                     </p>
                   </div>

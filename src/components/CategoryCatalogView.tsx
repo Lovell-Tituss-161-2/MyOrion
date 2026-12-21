@@ -105,23 +105,23 @@ export function CategoryCatalogView({
   );
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12">
       {/* Category Banner */}
       <div
-        className={`rounded-3xl ${meta.bannerBg} text-[#FFFBF2] p-7 sm:p-10 border border-[#CFA75B]/55 shadow-sm`}
+        className={`rounded-3xl ${meta.bannerBg} text-[#FFFBF2] p-5 sm:p-10 border border-[#CFA75B]/55 shadow-sm`}
       >
         <p className="text-xs font-semibold uppercase tracking-widest text-[#F5E0B5]">
           {meta.kicker}
         </p>
-        <h1 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold">{meta.title}</h1>
-        <p className="mt-2.5 text-sm sm:text-base text-[#FFFBF2]/85 max-w-2xl leading-relaxed">
+        <h1 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold">{meta.title}</h1>
+        <p className="mt-2 sm:mt-2.5 text-sm sm:text-base text-[#FFFBF2]/85 max-w-2xl leading-relaxed">
           {meta.description}
         </p>
       </div>
 
       {/* Empty State for Thức uống when no verified products exist */}
       {categoryProducts.length === 0 ? (
-        <div className="mt-8 rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-10 sm:p-14 text-center max-w-2xl mx-auto">
+        <div className="mt-6 sm:mt-8 rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 sm:p-14 text-center max-w-2xl mx-auto">
           <PackageOpen className="w-10 h-10 text-[#8E292E] mx-auto mb-3" aria-hidden="true" />
           <h2 className="font-display text-2xl font-bold text-[#49372C]">
             Danh mục đang chờ cập nhật sản phẩm xác thực
@@ -141,12 +141,12 @@ export function CategoryCatalogView({
       ) : (
         <>
           {/* Filter & Search Bar */}
-          <div className="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#FFFBF2] border border-[#CFA75B]/45 rounded-2xl p-4">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="mt-6 sm:mt-8 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-[#FFFBF2] border border-[#CFA75B]/45 rounded-2xl p-3.5 sm:p-4">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setBrandFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap min-h-[36px] ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap min-h-[38px] ${
                   brandFilter === 'all'
                     ? 'bg-[#8E292E] text-[#FFFBF2]'
                     : 'bg-[#F8EFDF] text-[#49372C] hover:bg-[#8E292E]/10'
@@ -161,7 +161,7 @@ export function CategoryCatalogView({
                     key={normalizeBrandKey(brand)}
                     type="button"
                     onClick={() => setBrandFilter(brand)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap min-h-[36px] ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap min-h-[38px] ${
                       isActive
                         ? 'bg-[#8E292E] text-[#FFFBF2]'
                         : 'bg-[#F8EFDF] text-[#49372C] hover:bg-[#8E292E]/10'
@@ -184,7 +184,7 @@ export function CategoryCatalogView({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm sản phẩm..."
-                className="w-full rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-9 pr-3 py-2 text-sm text-[#49372C] focus:outline-none focus:border-[#8E292E]"
+                className="w-full rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-9 pr-3 py-2 text-sm text-[#49372C] min-h-[42px] focus:outline-none focus:border-[#8E292E]"
               />
             </div>
           </div>
@@ -208,7 +208,7 @@ export function CategoryCatalogView({
                         onClick={() => onToggleFavoriteProduct(product)}
                         aria-label={isFav ? `Bỏ thích ${product.name}` : `Yêu thích ${product.name}`}
                         aria-pressed={isFav}
-                        className={`absolute top-3 right-3 z-10 p-2 rounded-full border shadow-xs transition-colors cursor-pointer ${
+                        className={`absolute top-3 right-3 z-10 p-2 rounded-full border shadow-xs min-w-[38px] min-h-[38px] flex items-center justify-center transition-colors cursor-pointer ${
                           isFav
                             ? 'bg-[#8C1D2B] border-[#F5DE93] text-[#FFF6E5]'
                             : 'bg-[#FFFBF2]/92 border-[#CFA75B]/60 text-[#8C1D2B] hover:bg-[#8C1D2B] hover:text-[#FFF6E5]'
@@ -229,7 +229,7 @@ export function CategoryCatalogView({
                         onClick={() => onSelectProduct(product)}
                         className="w-full text-left focus-visible:outline-2 focus-visible:outline-[#8E292E] cursor-pointer"
                       >
-                        <div className="p-5 pb-3">
+                        <div className="p-4 sm:p-5 pb-3">
                           <p className="text-xs text-[#49372C]/70">
                             {product.brandLine}
                             {product.weight ? ` · ${product.weight}` : ''}
@@ -259,18 +259,18 @@ export function CategoryCatalogView({
                       </button>
                     </div>
 
-                  <div className="px-5 pb-5 pt-2 flex items-center gap-2">
+                  <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-2 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onBuyProductNow(product)}
-                      className="flex-1 inline-flex items-center justify-center py-2 px-3 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold hover:bg-[#761F24] transition-colors min-h-[40px] whitespace-nowrap cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center py-2 px-3 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold hover:bg-[#761F24] transition-colors min-h-[42px] whitespace-nowrap cursor-pointer"
                     >
                       Mua ngay
                     </button>
                     <button
                       type="button"
                       onClick={() => onSelectProduct(product)}
-                      className="py-2 px-3 rounded-xl border border-[#CFA75B]/60 text-xs font-semibold text-[#49372C] hover:border-[#8E292E] hover:text-[#8E292E] transition-colors min-h-[40px] whitespace-nowrap cursor-pointer"
+                      className="py-2 px-3 rounded-xl border border-[#CFA75B]/60 text-xs font-semibold text-[#49372C] hover:border-[#8E292E] hover:text-[#8E292E] transition-colors min-h-[42px] whitespace-nowrap cursor-pointer"
                     >
                       Chi tiết
                     </button>
@@ -278,7 +278,7 @@ export function CategoryCatalogView({
                       type="button"
                       onClick={() => onAddProduct(product)}
                       aria-label={`Thêm ${product.name} vào giỏ hàng`}
-                      className="p-2 rounded-xl border border-[#CFA75B]/60 text-[#49372C] hover:border-[#8E292E] hover:text-[#8E292E] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
+                      className="p-2 rounded-xl border border-[#CFA75B]/60 text-[#49372C] hover:border-[#8E292E] hover:text-[#8E292E] transition-colors min-w-[42px] min-h-[42px] flex items-center justify-center cursor-pointer"
                     >
                       <ShoppingBag className="w-4 h-4" aria-hidden="true" />
                     </button>

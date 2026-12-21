@@ -59,7 +59,7 @@ export function ChildrenPlayDiorama({ onClick }: ChildrenPlayDioramaProps) {
       </span>
 
       {/* Subtle warm ribbon caption grounded below the mat */}
-      <span className="relative -mt-2 sm:-mt-3 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-gradient-to-r from-[#560D1A]/90 via-[#821927]/90 to-[#560D1A]/90 border border-[#D4AF37]/55 text-[#FFF6E5]/90 text-[8.5px] sm:text-[10px] md:text-[11px] leading-[1.15] sm:leading-normal font-semibold tracking-wide text-center max-w-[76px] sm:max-w-none whitespace-normal sm:whitespace-nowrap group-hover:border-[#D4AF37]/80 transition-colors">
+      <span className="relative -mt-2 sm:-mt-3 px-1 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-gradient-to-r from-[#560D1A]/90 via-[#821927]/90 to-[#560D1A]/90 border border-[#D4AF37]/55 text-[#FFF6E5]/90 text-[8px] sm:text-[10px] md:text-[11px] leading-[1.15] sm:leading-normal font-semibold tracking-wide text-center max-w-[70px] sm:max-w-none whitespace-normal sm:whitespace-nowrap group-hover:border-[#D4AF37]/80 transition-colors">
         Trẻ Thơ · Vui Đón Xuân
       </span>
     </motion.button>

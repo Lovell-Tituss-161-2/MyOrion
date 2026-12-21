@@ -149,7 +149,7 @@ function LiXiQuizContent({
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#24060B]/80 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#24060B]/80 overflow-y-auto"
     >
       <motion.div
         initial={
@@ -161,15 +161,15 @@ function LiXiQuizContent({
         }
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, x: 0, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0.15 : 0.42, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-2xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-2xl rounded-2xl sm:rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
       >
         {/* Header band */}
-        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/60 shrink-0">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
+        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-4 sm:px-6 py-3 sm:py-4 text-[#FFF6E5] flex items-center justify-between gap-3 border-b border-[#D4AF37]/60 shrink-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#E8CA68] truncate">
               Gia Đình · Phong Tục Tết Việt 2027
             </p>
-            <h2 id="lixi-quiz-modal-title" className="font-display text-2xl font-bold mt-0.5">
+            <h2 id="lixi-quiz-modal-title" className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
               Giải Mã Lì Xì
             </h2>
           </div>
@@ -177,24 +177,24 @@ function LiXiQuizContent({
             type="button"
             onClick={onClose}
             aria-label="Đóng cửa sổ Giải Mã Lì Xì"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-5 sm:p-7 overflow-y-auto">
+        <div className="p-3.5 sm:p-7 overflow-y-auto">
           {step === 'setup' && (
-            <div className="space-y-6">
-              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/50 p-5 text-center space-y-2">
-                <div className="mx-auto w-12 h-12 rounded-2xl bg-gradient-to-br from-[#8C1D2B] to-[#560D1A] border border-[#D4AF37]/80 flex items-center justify-center text-[#F5DE93] shadow-sm">
-                  <HelpCircle className="w-6 h-6" aria-hidden="true" />
+            <div className="space-y-4 sm:space-y-6">
+              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/50 p-4 sm:p-5 text-center space-y-2">
+                <div className="mx-auto w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#8C1D2B] to-[#560D1A] border border-[#D4AF37]/80 flex items-center justify-center text-[#F5DE93] shadow-sm">
+                  <HelpCircle className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                 </div>
-                <h3 className="font-display text-xl font-bold text-[#3E2822]">
+                <h3 className="font-display text-lg sm:text-xl font-bold text-[#3E2822]">
                   Thử tài hiểu phong tục lì xì ngày Tết
                 </h3>
-                <p className="text-sm text-[#3E2822]/80 max-w-lg mx-auto leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#3E2822]/80 max-w-lg mx-auto leading-relaxed">
                   Cùng khám phá nguồn gốc, ý nghĩa sắc đỏ vàng và những điều thú vị quanh phong bao
                   lì xì đầu năm qua bộ câu hỏi ngẫu nhiên dành cho cả gia đình.
                 </p>
@@ -204,7 +204,7 @@ function LiXiQuizContent({
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#8C1D2B] text-center">
                   Chọn số câu muốn chơi
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
                   {QUESTION_COUNT_OPTIONS.map((count) => {
                     const active = selectedCount === count;
                     return (
@@ -213,7 +213,7 @@ function LiXiQuizContent({
                         type="button"
                         onClick={() => setSelectedCount(count)}
                         aria-pressed={active}
-                        className={`px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all min-w-[74px] min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer ${
+                        className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all min-w-[64px] sm:min-w-[74px] min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer ${
                           active
                             ? 'tet-crimson-btn border-[#D4AF37] text-[#FFF6E5] shadow-md'
                             : 'bg-[#FFFDF8] border-[#C9A227]/65 text-[#3E2822] hover:border-[#8C1D2B]'
@@ -310,7 +310,7 @@ function LiXiQuizContent({
                           data-sfx="custom"
                           disabled={hasAnswered}
                           onClick={() => handleSelectOption(idx)}
-                          className={`w-full text-left rounded-2xl border px-4 py-3.5 text-sm font-medium transition-colors flex items-center justify-between gap-3 min-h-[52px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${
+                          className={`w-full text-left rounded-2xl border px-3 sm:px-4 py-3 sm:py-3.5 text-[13px] sm:text-sm font-medium transition-colors flex items-center justify-between gap-2.5 sm:gap-3 min-h-[50px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${
                             hasAnswered ? 'cursor-default' : 'cursor-pointer'
                           } ${buttonStyle}`}
                         >

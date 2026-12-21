@@ -216,7 +216,7 @@ export function ChildrenGamesHubModal({
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
     >
       <motion.div
         initial={
@@ -228,19 +228,19 @@ export function ChildrenGamesHubModal({
         }
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, x: 0, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0.14 : 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-3xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col"
+        className="relative w-full max-w-3xl rounded-2xl sm:rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
       >
         {/* Tiêu đề modal */}
-        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-5 sm:px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/75 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FFF6E5]/10 border border-[#D4AF37]/70 flex items-center justify-center text-[#F5DE93] shrink-0">
+        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-4 sm:px-6 py-3 sm:py-4 text-[#FFF6E5] flex items-center justify-between gap-3 border-b border-[#D4AF37]/75 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FFF6E5]/10 border border-[#D4AF37]/70 flex items-center justify-center text-[#F5DE93] shrink-0">
               <Gamepad2 className="w-5 h-5" aria-hidden="true" />
             </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#E8CA68] truncate">
                 Trẻ Thơ · Vui Đón Xuân 2027
               </p>
-              <h2 id="children-games-hub-title" className="font-display text-2xl font-bold mt-0.5">
+              <h2 id="children-games-hub-title" className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
                 Góc Trò Chơi Ngày Tết
               </h2>
             </div>
@@ -250,19 +250,19 @@ export function ChildrenGamesHubModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng danh sách trò chơi Tết"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Lưới 4 trò chơi Tết có hình minh họa SVG rõ ràng */}
-        <div className="p-4 sm:p-6 overflow-y-auto text-[#3E2822] space-y-4">
-          <p className="text-sm text-[#3E2822]/85 text-center max-w-xl mx-auto leading-relaxed">
+        <div className="p-3.5 sm:p-6 overflow-y-auto text-[#3E2822] space-y-3.5 sm:space-y-4">
+          <p className="text-xs sm:text-sm text-[#3E2822]/85 text-center max-w-xl mx-auto leading-relaxed">
             Chọn một trong 4 trò chơi dân gian &amp; linh vật Đinh Mùi 2027 để giải trí đầu xuân:
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             {GAME_CATALOG.map((game) => (
               <motion.button
                 key={game.id}

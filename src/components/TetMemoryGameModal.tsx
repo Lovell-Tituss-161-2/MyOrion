@@ -61,9 +61,9 @@ const DIFFICULTY_CONFIGS: Record<DifficultyKey, DifficultyConfig> = {
     label: 'Khó',
     gridLabel: '6×6 (18 cặp)',
     pairs: 18,
-    gridColsClass: 'grid-cols-6 gap-1.5 sm:gap-2 max-w-[540px] mx-auto',
+    gridColsClass: 'grid-cols-6 gap-1 sm:gap-2 max-w-[540px] mx-auto',
     modalWidthClass: 'max-w-2xl',
-    iconSizeClass: 'w-7 h-7 sm:w-9 sm:h-9',
+    iconSizeClass: 'w-6 h-6 sm:w-9 sm:h-9',
   },
 };
 
@@ -543,7 +543,7 @@ function TetMemoryGameContent({
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#24060B]/80 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#24060B]/80 overflow-y-auto"
     >
       <GoldCrimsonConfettiBurst burstKey={burstKey} />
 
@@ -557,15 +557,15 @@ function TetMemoryGameContent({
         }
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, x: 0, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0.15 : 0.42, ease: [0.16, 1, 0.3, 1] }}
-        className={`relative w-full ${config.modalWidthClass} rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col`}
+        className={`relative w-full ${config.modalWidthClass} rounded-2xl sm:rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col`}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-5 sm:px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/60 shrink-0">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
+        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-4 sm:px-6 py-3 sm:py-4 text-[#FFF6E5] flex items-center justify-between gap-3 border-b border-[#D4AF37]/60 shrink-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#E8CA68] truncate">
               Trẻ Thơ · Vui Đón Xuân 2027
             </p>
-            <h2 id="memory-game-modal-title" className="font-display text-2xl font-bold mt-0.5">
+            <h2 id="memory-game-modal-title" className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
               Lật Thẻ Đón Xuân
             </h2>
           </div>
@@ -573,34 +573,34 @@ function TetMemoryGameContent({
             type="button"
             onClick={onClose}
             aria-label="Đóng trò chơi Lật Thẻ Đón Xuân"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-3.5 sm:p-6 overflow-y-auto">
+        <div className="p-3 sm:p-6 overflow-y-auto">
           {phase === 'setup' && (
-            <div className="space-y-6">
-              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/50 p-5 text-center space-y-2">
-                <div className="mx-auto w-12 h-12 rounded-2xl bg-gradient-to-br from-[#8C1D2B] to-[#560D1A] border border-[#D4AF37]/80 flex items-center justify-center text-[#F5DE93] shadow-sm">
-                  <Layers className="w-6 h-6" aria-hidden="true" />
+            <div className="space-y-4 sm:space-y-6">
+              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/50 p-4 sm:p-5 text-center space-y-2">
+                <div className="mx-auto w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#8C1D2B] to-[#560D1A] border border-[#D4AF37]/80 flex items-center justify-center text-[#F5DE93] shadow-sm">
+                  <Layers className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                 </div>
-                <h3 className="font-display text-xl font-bold text-[#3E2822]">
+                <h3 className="font-display text-lg sm:text-xl font-bold text-[#3E2822]">
                   Thử tài ghi nhớ hương vị Tết Việt
                 </h3>
-                <p className="text-sm text-[#3E2822]/80 max-w-md mx-auto leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#3E2822]/80 max-w-md mx-auto leading-relaxed">
                   Ghi nhớ nhanh các cặp biểu tượng Tết cổ truyền trong 3 giây đầu rồi lật mở
                   từng cặp trùng khớp thật nhanh nhé!
                 </p>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5 sm:space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#8C1D2B] text-center">
                   Chọn độ khó
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {(['easy', 'medium', 'hard'] as DifficultyKey[]).map((key) => {
                     const item = DIFFICULTY_CONFIGS[key];
                     const active = difficulty === key;
@@ -610,15 +610,15 @@ function TetMemoryGameContent({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setDifficulty(key)}
-                        className={`rounded-2xl border px-4 py-3 text-center transition-all min-h-[68px] flex flex-col items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer ${
+                        className={`rounded-2xl border px-2 sm:px-4 py-2.5 sm:py-3 text-center transition-all min-h-[64px] sm:min-h-[68px] flex flex-col items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer ${
                           active
                             ? 'tet-crimson-btn border-[#D4AF37] text-[#FFF6E5] shadow-md'
                             : 'bg-[#FFFDF8] border-[#C9A227]/65 text-[#3E2822] hover:border-[#8C1D2B]'
                         }`}
                       >
-                        <span className="font-display text-base font-bold">{item.label}</span>
+                        <span className="font-display text-sm sm:text-base font-bold">{item.label}</span>
                         <span
-                          className={`text-xs mt-0.5 ${
+                          className={`text-[11px] sm:text-xs mt-0.5 ${
                             active ? 'text-[#F5DE93]' : 'text-[#3E2822]/70'
                           }`}
                         >
@@ -646,7 +646,7 @@ function TetMemoryGameContent({
           {(phase === 'memorize' || phase === 'playing') && (
             <div className="space-y-4">
               {/* Top status strip */}
-              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/55 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <div className="rounded-xl sm:rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/55 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
                 {phase === 'memorize' ? (
                   <div className="w-full flex items-center justify-center gap-2 py-0.5 font-semibold text-[#8C1D2B]">
                     <Eye className="w-4 h-4" aria-hidden="true" />
@@ -654,7 +654,7 @@ function TetMemoryGameContent({
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 font-semibold text-[#3E2822]">
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 font-semibold text-[#3E2822]">
                       <span className="tabular-nums">
                         Cặp: <strong className="text-[#2B6B46]">{matchedPairsCount}/{config.pairs}</strong>
                       </span>
@@ -671,7 +671,7 @@ function TetMemoryGameContent({
                       type="button"
                       disabled={peekUsed || isPeeking || isResolvingMismatch}
                       onClick={handlePeekOnce}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#C9A227]/75 bg-[#FFF6E5] text-xs font-semibold text-[#6E1423] hover:border-[#8C1D2B] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-[#C9A227]/75 bg-[#FFF6E5] text-xs font-semibold text-[#6E1423] hover:border-[#8C1D2B] min-h-[38px] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer"
                       title={
                         peekUsed
                           ? 'Bạn đã dùng lượt Xem lại trong ván này'
@@ -735,7 +735,7 @@ function TetMemoryGameContent({
                       disabled={phase !== 'playing' || card.matched || isPeeking}
                       onClick={() => handleCardClick(index)}
                       style={shouldReduceMotion ? undefined : { perspective: '900px' }}
-                      className={`group relative aspect-square w-full rounded-xl sm:rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${shakeClass} ${
+                      className={`group relative aspect-square w-full rounded-lg sm:rounded-2xl select-none touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${shakeClass} ${
                         card.matched || isFaceUp ? 'cursor-default' : 'cursor-pointer'
                       }`}
                     >
@@ -743,7 +743,7 @@ function TetMemoryGameContent({
                         <span className="relative block w-full h-full pointer-events-none">
                           {/* Reduced motion: opacity-only instant state swap */}
                           <span
-                            className={`absolute inset-0 rounded-xl sm:rounded-2xl border-2 flex items-center justify-center p-1 transition-opacity duration-150 ${
+                            className={`absolute inset-0 rounded-lg sm:rounded-2xl border-2 flex items-center justify-center p-0.5 sm:p-1 transition-opacity duration-150 ${
                               isFaceUp ? 'opacity-100' : 'opacity-0 pointer-events-none'
                             } ${
                               card.matched
@@ -758,11 +758,17 @@ function TetMemoryGameContent({
 
                           <span
                             aria-hidden="true"
-                            className={`absolute inset-0 rounded-xl sm:rounded-2xl border-2 border-[#D4AF37]/80 bg-gradient-to-br from-[#8C1D2B] via-[#731422] to-[#560D1A] flex items-center justify-center transition-opacity duration-150 ${
+                            className={`absolute inset-0 rounded-lg sm:rounded-2xl border-2 border-[#D4AF37]/80 bg-gradient-to-br from-[#8C1D2B] via-[#731422] to-[#560D1A] flex items-center justify-center transition-opacity duration-150 ${
                               isFaceUp ? 'opacity-0 pointer-events-none' : 'opacity-100'
                             }`}
                           >
-                            <span className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border border-[#D4AF37]/60 bg-[#560D1A]/60 flex items-center justify-center text-[#F5DE93] text-[11px] sm:text-xs font-display font-bold">
+                            <span
+                              className={`rounded-full border border-[#D4AF37]/60 bg-[#560D1A]/60 flex items-center justify-center text-[#F5DE93] font-display font-bold ${
+                                isHard
+                                  ? 'w-5 h-5 sm:w-8 sm:h-8 text-[8.5px] sm:text-xs'
+                                  : 'w-6 h-6 sm:w-8 sm:h-8 text-[10px] sm:text-xs'
+                              }`}
+                            >
                               Xuân
                             </span>
                           </span>
@@ -789,10 +795,16 @@ function TetMemoryGameContent({
                                 backfaceVisibility: 'hidden',
                                 WebkitBackfaceVisibility: 'hidden',
                               }}
-                              className="absolute inset-0 rounded-xl sm:rounded-2xl border-2 border-[#D4AF37]/80 group-hover:border-[#F5DE93] bg-gradient-to-br from-[#8C1D2B] via-[#731422] to-[#560D1A] shadow-sm flex items-center justify-center overflow-hidden transition-colors"
+                              className="absolute inset-0 rounded-lg sm:rounded-2xl border-2 border-[#D4AF37]/80 group-hover:border-[#F5DE93] bg-gradient-to-br from-[#8C1D2B] via-[#731422] to-[#560D1A] shadow-sm flex items-center justify-center overflow-hidden transition-colors"
                             >
-                              <span className="absolute inset-1 rounded-lg sm:rounded-xl border border-[#D4AF37]/25 pointer-events-none" />
-                              <span className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border border-[#D4AF37]/65 bg-[#560D1A]/65 flex items-center justify-center text-[#F5DE93] text-[11px] sm:text-xs font-display font-bold">
+                              <span className="absolute inset-0.5 sm:inset-1 rounded-md sm:rounded-xl border border-[#D4AF37]/25 pointer-events-none" />
+                              <span
+                                className={`rounded-full border border-[#D4AF37]/65 bg-[#560D1A]/65 flex items-center justify-center text-[#F5DE93] font-display font-bold ${
+                                  isHard
+                                    ? 'w-5 h-5 sm:w-8 sm:h-8 text-[8.5px] sm:text-xs'
+                                    : 'w-6 h-6 sm:w-8 sm:h-8 text-[10px] sm:text-xs'
+                                }`}
+                              >
                                 Xuân
                               </span>
                             </span>
@@ -804,7 +816,7 @@ function TetMemoryGameContent({
                                 WebkitBackfaceVisibility: 'hidden',
                                 transform: 'rotateY(180deg)',
                               }}
-                              className={`absolute inset-0 rounded-xl sm:rounded-2xl border-2 flex items-center justify-center p-1 transition-colors ${matchGlowClass} ${
+                              className={`absolute inset-0 rounded-lg sm:rounded-2xl border-2 flex items-center justify-center p-0.5 sm:p-1 transition-colors ${matchGlowClass} ${
                                 card.matched
                                   ? 'bg-[#EAF7EF] border-[#2E7D4F]'
                                   : isMismatchCard

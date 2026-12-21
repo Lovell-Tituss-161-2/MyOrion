@@ -702,7 +702,7 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="goat-hurdle-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
     >
       <GoldCrimsonConfettiBurst burstKey={burstKey} />
 
@@ -710,15 +710,15 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
         initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 16 }}
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0.12 : 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-3xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col"
+        className="relative w-full max-w-3xl rounded-2xl sm:rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
       >
         {/* Tiêu đề modal */}
-        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-5 sm:px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/75 shrink-0">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
+        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-4 sm:px-6 py-3 sm:py-4 text-[#FFF6E5] flex items-center justify-between gap-3 border-b border-[#D4AF37]/75 shrink-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#E8CA68] truncate">
               Linh Vật Đinh Mùi 2027 · MyOrion
             </p>
-            <h2 id="goat-hurdle-modal-title" className="font-display text-2xl font-bold mt-0.5">
+            <h2 id="goat-hurdle-modal-title" className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
               Dê Vượt Rào Đón Xuân
             </h2>
           </div>
@@ -726,17 +726,17 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
             type="button"
             onClick={handleClose}
             aria-label="Đóng trò chơi Dê Vượt Rào"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Thân modal */}
-        <div className="p-3.5 sm:p-6 overflow-y-auto text-[#3E2822] space-y-4">
+        <div className="p-3 sm:p-6 overflow-y-auto text-[#3E2822] space-y-3 sm:space-y-4">
           {/* Thanh điểm số và kỷ lục */}
-          <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/65 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
-            <div className="flex flex-wrap items-center gap-4">
+          <div className="rounded-xl sm:rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/65 px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <span className="inline-flex items-center gap-1.5 text-[#8C1D2B] tabular-nums">
                 <Sparkles className="w-4 h-4 text-[#D4AF37]" aria-hidden="true" />
                 Điểm: <strong>{renderFrame.score}</strong>
@@ -761,13 +761,18 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
             }}
             role="application"
             aria-label="Sân chơi Dê Vượt Rào: chạm, click hoặc bấm Space để nhảy"
-            className={`relative rounded-2xl border-2 border-[#D4AF37] overflow-hidden shadow-inner select-none ${
+            className={`relative rounded-2xl border-2 border-[#D4AF37] overflow-hidden shadow-inner select-none bg-[#FFF6E5] ${
               phase === 'playing' ? 'cursor-pointer touch-manipulation' : ''
             }`}
           >
             <svg
               viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`}
-              className="w-full h-auto block bg-[#FFF6E5]"
+              preserveAspectRatio="xMinYMax slice"
+              className={
+                phase === 'playing'
+                  ? 'w-full h-[196px] sm:h-auto block bg-[#FFF6E5]'
+                  : 'absolute inset-0 w-full h-full block bg-[#FFF6E5]'
+              }
               aria-hidden="true"
             >
               <defs>
@@ -937,11 +942,11 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
               />
             </svg>
 
-            {/* Lớp phủ màn hình chờ ban đầu */}
+            {/* Lớp phủ màn hình chờ ban đầu (luồng bình thường để không bị cắt trên màn hình nhỏ) */}
             {phase === 'ready' && (
-              <div className="absolute inset-0 bg-[#560D1A]/75 flex items-center justify-center p-4">
-                <div className="rounded-2xl bg-[#FFFDF8] border-2 border-[#D4AF37] px-5 py-5 max-w-md w-full text-center space-y-3.5 shadow-xl">
-                  <h3 className="font-display text-xl font-bold text-[#731422]">
+              <div className="relative z-10 min-h-[240px] sm:min-h-[300px] bg-[#560D1A]/78 flex items-center justify-center p-3 sm:p-5">
+                <div className="rounded-2xl bg-[#FFFDF8] border-2 border-[#D4AF37] px-4 py-4 sm:px-5 sm:py-5 max-w-md w-full text-center space-y-3 shadow-xl">
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-[#731422]">
                     Sẵn sàng chạy cùng chú dê Đinh Mùi!
                   </h3>
                   <p className="text-xs sm:text-sm text-[#3E2822]/85 leading-relaxed">
@@ -951,7 +956,7 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
                   <button
                     type="button"
                     onClick={startRound}
-                    className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E8CA68] to-[#D4AF37] border border-[#8E6914] text-sm font-bold text-[#3E2822] shadow-md hover:brightness-105 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E8CA68] to-[#D4AF37] border border-[#8E6914] text-sm font-bold text-[#3E2822] shadow-md hover:brightness-105 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer"
                   >
                     <Play className="w-4 h-4 text-[#731422]" aria-hidden="true" />
                     <span>Bắt đầu</span>
@@ -962,12 +967,12 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
 
             {/* Lớp phủ màn hình kết thúc khi va chạm */}
             {phase === 'gameover' && (
-              <div className="absolute inset-0 bg-[#560D1A]/78 flex items-center justify-center p-4">
+              <div className="relative z-10 min-h-[245px] sm:min-h-[300px] bg-[#560D1A]/78 flex items-center justify-center p-3 sm:p-5">
                 <motion.div
                   initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
                   animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
                   transition={{ duration: shouldReduceMotion ? 0.1 : 0.24 }}
-                  className="rounded-2xl bg-[#FFFDF8] border-2 border-[#D4AF37] px-5 py-5 max-w-sm w-full text-center space-y-4 shadow-xl"
+                  className="rounded-2xl bg-[#FFFDF8] border-2 border-[#D4AF37] px-4 py-4 sm:px-5 sm:py-5 max-w-sm w-full text-center space-y-3 sm:space-y-4 shadow-xl"
                 >
                   <div className="space-y-1">
                     {isNewRecord && (
@@ -976,21 +981,21 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
                         <span>Phá kỷ lục mới!</span>
                       </p>
                     )}
-                    <h3 className="font-display text-2xl font-bold text-[#731422]">
+                    <h3 className="font-display text-xl sm:text-2xl font-bold text-[#731422]">
                       Vấp nhẹ ngày xuân!
                     </h3>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-xl bg-[#FFF6E5] border border-[#D4AF37]/60 p-2.5">
+                    <div className="rounded-xl bg-[#FFF6E5] border border-[#D4AF37]/60 p-2 sm:p-2.5">
                       <p className="text-[11px] text-[#3E2822]/75">Điểm ván này</p>
-                      <p className="font-display text-2xl font-bold text-[#8C1D2B] tabular-nums">
+                      <p className="font-display text-xl sm:text-2xl font-bold text-[#8C1D2B] tabular-nums">
                         {renderFrame.score}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-[#FFF6E5] border border-[#D4AF37]/60 p-2.5">
+                    <div className="rounded-xl bg-[#FFF6E5] border border-[#D4AF37]/60 p-2 sm:p-2.5">
                       <p className="text-[11px] text-[#3E2822]/75">Kỷ lục cao nhất</p>
-                      <p className="font-display text-2xl font-bold text-[#2B6B46] tabular-nums">
+                      <p className="font-display text-xl sm:text-2xl font-bold text-[#2B6B46] tabular-nums">
                         {highScore}
                       </p>
                     </div>
@@ -1010,8 +1015,8 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
           </div>
 
           {/* Thanh gợi ý thao tác & nút nhảy lớn thân thiện cho điện thoại */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#3E2822]/80">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <p className="text-[11px] sm:text-xs text-[#3E2822]/80">
               Mỗi 10 điểm tốc độ tăng thêm 5% · Bấm <strong>Space</strong> hoặc chạm sân chơi để nhảy
             </p>
             {phase === 'playing' && (
@@ -1022,7 +1027,7 @@ function GoatHurdleRunGameContent({ onClose }: GoatHurdleRunGameContentProps) {
                   e.preventDefault();
                   triggerJump();
                 }}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E8CA68] to-[#D4AF37] border border-[#8E6914] text-xs sm:text-sm font-bold text-[#3E2822] shadow-sm active:scale-95 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer touch-manipulation"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E8CA68] to-[#D4AF37] border border-[#8E6914] text-sm font-bold text-[#3E2822] shadow-sm active:scale-95 min-h-[46px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer touch-manipulation"
               >
                 <ArrowUp className="w-4 h-4 text-[#731422]" aria-hidden="true" />
                 <span>Nhảy</span>

@@ -194,7 +194,7 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="fixed bottom-[122px] sm:bottom-[144px] right-3 sm:right-5 z-50 w-[calc(100vw-24px)] sm:w-[360px] max-h-[min(520px,calc(100vh-160px))] flex flex-col rounded-2xl overflow-hidden bg-[#FFF6E5] border border-[#D4AF37] shadow-[0_24px_60px_-14px_rgba(20,3,6,0.78)]"
+            className="fixed bottom-[114px] sm:bottom-[144px] right-2.5 sm:right-5 z-50 w-[calc(100vw-20px)] sm:w-[360px] max-h-[min(520px,calc(100dvh-132px))] flex flex-col rounded-2xl overflow-hidden bg-[#FFF6E5] border border-[#D4AF37] shadow-[0_24px_60px_-14px_rgba(20,3,6,0.78)]"
           >
             {/* Header */}
             <div className="relative bg-gradient-to-r from-[#5B0E1D] via-[#6E1423] to-[#5B0E1D] px-4 py-3 border-b border-[#D4AF37]/70 flex items-center justify-between gap-2 shrink-0">
@@ -217,7 +217,7 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
                   onClick={handleResetChat}
                   title="Bắt đầu hội thoại mới"
                   aria-label="Làm mới cuộc trò chuyện"
-                  className="p-1.5 rounded-lg text-[#FFF6E5]/80 hover:text-[#FDE8A2] hover:bg-white/10 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#FFF6E5]/80 hover:text-[#FDE8A2] hover:bg-white/10 min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>
@@ -225,7 +225,7 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
                   type="button"
                   onClick={() => setIsOpen(false)}
                   aria-label="Đóng cửa sổ chat"
-                  className="p-1.5 rounded-lg text-[#FFF6E5]/80 hover:text-[#FDE8A2] hover:bg-white/10 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#FFF6E5]/80 hover:text-[#FDE8A2] hover:bg-white/10 min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -366,7 +366,7 @@ export function AIChatWidget({ onNavigate }: AIChatWidgetProps) {
         aria-expanded={isOpen}
         aria-label={isOpen ? 'Đóng tư vấn AI' : 'Mở tư vấn chọn quà Tết AI'}
         data-testid="ai-chat-launcher"
-        className="fixed bottom-16 right-3 sm:bottom-20 sm:right-5 z-40 group w-12 h-12 sm:w-[54px] sm:h-[54px] rounded-full bg-gradient-to-b from-[#8A172B] via-[#6E1423] to-[#4A0E19] border-2 border-[#E8CA68] shadow-[0_12px_28px_-6px_rgba(20,3,6,0.75),0_0_0_1px_rgba(255,246,229,0.2)] flex items-center justify-center text-[#FDE8A2] hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+        className="fixed bottom-[60px] right-2.5 sm:bottom-20 sm:right-5 z-40 group w-11 h-11 sm:w-[54px] sm:h-[54px] rounded-full bg-gradient-to-b from-[#8A172B] via-[#6E1423] to-[#4A0E19] border-2 border-[#E8CA68] shadow-[0_12px_28px_-6px_rgba(20,3,6,0.75),0_0_0_1px_rgba(255,246,229,0.2)] flex items-center justify-center text-[#FDE8A2] hover:scale-105 active:scale-95 transition-transform cursor-pointer"
       >
         <span
           aria-hidden="true"

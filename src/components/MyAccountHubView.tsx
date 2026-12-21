@@ -251,11 +251,11 @@ export function MyAccountHubView({
     .toUpperCase();
 
   return (
-    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-7">
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-14 space-y-5 sm:space-y-7">
       {/* Personal Header Card */}
-      <div className="rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/60 p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-xs">
-        <div className="flex items-center gap-4 min-w-0">
-          <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#D4AF37] bg-gradient-to-br from-[#8C1D2B] to-[#4A0E19] flex items-center justify-center shrink-0 shadow-sm">
+      <div className="rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/60 p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5 shadow-xs">
+        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-[#D4AF37] bg-gradient-to-br from-[#8C1D2B] to-[#4A0E19] flex items-center justify-center shrink-0 shadow-sm">
             {user.photoURL && !avatarFailed ? (
               <img
                 src={user.photoURL}
@@ -285,7 +285,7 @@ export function MyAccountHubView({
                 </span>
               )}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#3E2822] truncate">
+            <h1 className="font-display text-xl sm:text-3xl font-bold text-[#3E2822] truncate">
               {user.displayName || user.email}
             </h1>
             {user.displayName && (
@@ -294,12 +294,12 @@ export function MyAccountHubView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
           {adminRole && (
             <button
               type="button"
               onClick={onOpenAdminDashboard}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#8C1D2B] text-[#FFF6E5] text-xs font-semibold hover:bg-[#731521] min-h-[40px] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#8C1D2B] text-[#FFF6E5] text-xs font-semibold hover:bg-[#731521] min-h-[42px] sm:min-h-[40px] cursor-pointer"
             >
               {adminRole === 'boss' ? (
                 <Crown className="w-3.5 h-3.5 text-[#E8CA68]" />
@@ -313,7 +313,7 @@ export function MyAccountHubView({
             type="button"
             onClick={loadAll}
             disabled={loadingOrders}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 text-xs font-semibold text-[#3E2822] hover:border-[#8C1D2B] min-h-[40px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 text-xs font-semibold text-[#3E2822] hover:border-[#8C1D2B] min-h-[42px] sm:min-h-[40px] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
             <span>Làm mới</span>
@@ -321,7 +321,7 @@ export function MyAccountHubView({
           <button
             type="button"
             onClick={() => signOut(auth)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#4B0B17]/90 border border-[#D4AF37]/60 text-xs font-semibold text-[#FFF6E5] hover:border-[#F5DE93] min-h-[40px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#4B0B17]/90 border border-[#D4AF37]/60 text-xs font-semibold text-[#FFF6E5] hover:border-[#F5DE93] min-h-[42px] sm:min-h-[40px] cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Đăng xuất</span>
@@ -330,7 +330,7 @@ export function MyAccountHubView({
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:flex-wrap">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -414,7 +414,7 @@ export function MyAccountHubView({
                 return (
                   <article
                     key={order.id}
-                    className="rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-5 sm:p-7 space-y-4 shadow-xs"
+                    className="rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-4 sm:p-7 space-y-4 shadow-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#CFA75B]/35">
                       <div>
@@ -467,8 +467,8 @@ export function MyAccountHubView({
                     </div>
 
                     <div className="pt-3 border-t border-[#CFA75B]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="text-xs text-[#3E2822]/80 space-y-0.5">
-                        <p className="flex items-start gap-1.5">
+                      <div className="text-xs text-[#3E2822]/80 space-y-0.5 min-w-0">
+                        <p className="flex items-start gap-1.5 break-words">
                           <MapPin className="w-3.5 h-3.5 text-[#8C1D2B] shrink-0 mt-0.5" />
                           <span>
                             <strong>{order.shippingInfo.recipientName}</strong> (
@@ -476,12 +476,12 @@ export function MyAccountHubView({
                           </span>
                         </p>
                         {order.shippingInfo.note && (
-                          <p className="text-[#3E2822]/65 pl-5">
+                          <p className="text-[#3E2822]/65 pl-5 break-words">
                             Ghi chú: {order.shippingInfo.note}
                           </p>
                         )}
                       </div>
-                      <div className="text-right shrink-0">
+                      <div className="text-left sm:text-right shrink-0">
                         <p className="text-[11px] text-[#3E2822]/65">Tổng tiền đơn hàng</p>
                         <p className="text-lg font-bold text-[#8C1D2B] tabular-nums">
                           {formatVND(order.totalAmount)}
@@ -557,7 +557,7 @@ export function MyAccountHubView({
                           onClick={() => onDeleteSavedItem(fav.id)}
                           aria-label={`Bỏ yêu thích ${fav.title}`}
                           title="Bỏ khỏi yêu thích"
-                          className="absolute top-3 right-3 p-2 rounded-full bg-[#FFFBF2]/95 border border-[#CFA75B]/60 text-[#8C1D2B] hover:bg-[#8C1D2B] hover:text-[#FFF6E5] transition-colors cursor-pointer"
+                          className="absolute top-2.5 right-2.5 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-full bg-[#FFFBF2]/95 border border-[#CFA75B]/60 text-[#8C1D2B] hover:bg-[#8C1D2B] hover:text-[#FFF6E5] transition-colors cursor-pointer"
                         >
                           <Heart className="w-4 h-4 fill-current" />
                         </button>
@@ -589,7 +589,7 @@ export function MyAccountHubView({
                                 ? onBuyComboNow(matchedCombo)
                                 : onBuyProductNow(matchedProduct!)
                             }
-                            className="flex-1 py-2 px-3 rounded-xl bg-[#8C1D2B] text-[#FFF6E5] text-xs font-semibold hover:bg-[#731521] min-h-[38px] cursor-pointer"
+                            className="flex-1 py-2 px-3 rounded-xl bg-[#8C1D2B] text-[#FFF6E5] text-xs font-semibold hover:bg-[#731521] min-h-[42px] cursor-pointer"
                           >
                             Mua ngay
                           </button>
@@ -600,7 +600,7 @@ export function MyAccountHubView({
                                 ? onSelectCombo(matchedCombo)
                                 : onSelectProduct(matchedProduct!)
                             }
-                            className="py-2 px-3 rounded-xl border border-[#CFA75B]/60 text-xs font-semibold text-[#3E2822] hover:border-[#8C1D2B] min-h-[38px] cursor-pointer"
+                            className="py-2 px-3 rounded-xl border border-[#CFA75B]/60 text-xs font-semibold text-[#3E2822] hover:border-[#8C1D2B] min-h-[42px] cursor-pointer"
                           >
                             Chi tiết
                           </button>
@@ -612,7 +612,7 @@ export function MyAccountHubView({
                                 : onAddProduct(matchedProduct!)
                             }
                             aria-label={`Thêm ${fav.title} vào giỏ`}
-                            className="p-2 rounded-xl border border-[#CFA75B]/60 text-[#3E2822] hover:border-[#8C1D2B] min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer"
+                            className="p-2 rounded-xl border border-[#CFA75B]/60 text-[#3E2822] hover:border-[#8C1D2B] min-w-[42px] min-h-[42px] flex items-center justify-center cursor-pointer"
                           >
                             <ShoppingBag className="w-4 h-4" />
                           </button>
@@ -645,11 +645,11 @@ export function MyAccountHubView({
                 {savedCalligraphy.map((item) => (
                   <article
                     key={item.id}
-                    className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-5 flex gap-4 items-start justify-between"
+                    className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-4 sm:p-5 flex gap-3 sm:gap-4 items-start justify-between"
                   >
-                    <div className="flex gap-4 min-w-0">
-                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-b from-[#6E1423] to-[#8C1D2B] border-2 border-[#D4AF37] flex items-center justify-center shrink-0">
-                        <span className="font-display italic font-bold text-2xl text-[#FFF6E5]">
+                    <div className="flex gap-3 sm:gap-4 min-w-0">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-b from-[#6E1423] to-[#8C1D2B] border-2 border-[#D4AF37] flex items-center justify-center shrink-0">
+                        <span className="font-display italic font-bold text-xl sm:text-2xl text-[#FFF6E5]">
                           {item.title}
                         </span>
                       </div>
@@ -795,11 +795,11 @@ export function MyAccountHubView({
                   return (
                     <article
                       key={gr.id}
-                      className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-5 space-y-3"
+                      className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-4 sm:p-5 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-semibold text-sm text-[#8C1D2B]">{gr.title}</p>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-[#8C1D2B] break-words">{gr.title}</p>
                           <p className="font-mono text-[11px] text-[#3E2822]/75">
                             Mã: <strong className="text-[#6E1423] tracking-wider">{shortCode}</strong>
                             {slot ? ` · Bao #${slot}` : ''}
@@ -809,14 +809,14 @@ export function MyAccountHubView({
                           type="button"
                           onClick={() => onDeleteSavedItem(gr.id)}
                           aria-label="Xóa lời chúc khỏi danh sách đã lưu"
-                          className="p-1.5 rounded-lg text-[#3E2822]/60 hover:text-[#8C1D2B] cursor-pointer"
+                          className="p-2 rounded-lg text-[#3E2822]/60 hover:text-[#8C1D2B] shrink-0 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
                       {gr.content && (
-                        <p className="text-sm text-[#3E2822] italic bg-[#F8EFDF] rounded-xl p-3 border border-[#CFA75B]/35">
+                        <p className="text-sm text-[#3E2822] italic bg-[#F8EFDF] rounded-xl p-3 border border-[#CFA75B]/35 break-words">
                           “{gr.content}”
                         </p>
                       )}

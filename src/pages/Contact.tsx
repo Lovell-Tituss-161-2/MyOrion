@@ -67,12 +67,12 @@ export function Contact({ settings, onSocialClick }: ContactProps) {
   };
 
   return (
-    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-14 space-y-7 sm:space-y-10">
       <div className="max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8CA68]">
           Kết nối chiến dịch 2027
         </p>
-        <h1 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold tet-gold-text">
+        <h1 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold tet-gold-text">
           Liên hệ &amp; Hỗ trợ MyOrion
         </h1>
         <p className="mt-2.5 text-sm sm:text-base text-[#FFF6E5]/85 leading-relaxed">
@@ -81,11 +81,11 @@ export function Contact({ settings, onSocialClick }: ContactProps) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* Left: Direct contact info + official channels */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="tet-ivory-card rounded-3xl p-6 sm:p-8 space-y-5 text-[#3E2822]">
-            <h2 className="font-display text-2xl font-bold text-[#6E1423]">
+        <div className="lg:col-span-5 space-y-5 sm:space-y-6">
+          <div className="tet-ivory-card rounded-3xl p-5 sm:p-8 space-y-5 text-[#3E2822]">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#6E1423]">
               Thông tin liên hệ ban tổ chức
             </h2>
 
@@ -94,13 +94,13 @@ export function Contact({ settings, onSocialClick }: ContactProps) {
                 {settings.contactEmail?.trim() && (
                   <div className="flex items-start gap-3">
                     <Mail className="w-4 h-4 text-[#8C1D2B] shrink-0 mt-0.5" aria-hidden="true" />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs font-semibold uppercase tracking-wide text-[#3E2822]/60">
                         Email
                       </p>
                       <a
                         href={`mailto:${settings.contactEmail.trim()}`}
-                        className="font-medium text-[#3E2822] hover:text-[#8C1D2B] underline underline-offset-2"
+                        className="font-medium text-[#3E2822] hover:text-[#8C1D2B] underline underline-offset-2 break-all sm:break-words"
                       >
                         {settings.contactEmail.trim()}
                       </a>
@@ -154,7 +154,7 @@ export function Contact({ settings, onSocialClick }: ContactProps) {
             </div>
           </div>
 
-          <div className="tet-ivory-card rounded-3xl p-6 sm:p-8 space-y-4 text-[#3E2822]">
+          <div className="tet-ivory-card rounded-3xl p-5 sm:p-8 space-y-4 text-[#3E2822]">
             <h2 className="font-display text-xl font-bold text-[#6E1423]">
               Kênh truyền thông &amp; Mua sắm
             </h2>
@@ -164,9 +164,9 @@ export function Contact({ settings, onSocialClick }: ContactProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onSocialClick?.('facebook')}
-                className="flex items-center justify-between p-4 rounded-2xl bg-[#F8EDD9] border border-[#C9A227]/45 hover:border-[#8C1D2B] transition-colors"
+                className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#F8EDD9] border border-[#C9A227]/45 hover:border-[#8C1D2B] transition-colors"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-semibold text-sm text-[#3E2822]">Facebook Fanpage</p>
                   <p className="text-xs text-[#3E2822]/70">Cập nhật hoạt động &amp; minigame Tết 2027</p>
                 </div>
@@ -178,10 +178,12 @@ export function Contact({ settings, onSocialClick }: ContactProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onSocialClick?.('tiktok')}
-                className="flex items-center justify-between p-4 rounded-2xl bg-[#F8EDD9] border border-[#C9A227]/45 hover:border-[#8C1D2B] transition-colors"
+                className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#F8EDD9] border border-[#C9A227]/45 hover:border-[#8C1D2B] transition-colors"
               >
-                <div>
-                  <p className="font-semibold text-sm text-[#3E2822]">TikTok @tetdongdayyeuthuong2027</p>
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm text-[#3E2822] break-all sm:break-normal">
+                    TikTok @tetdongdayyeuthuong2027
+                  </p>
                   <p className="text-xs text-[#3E2822]/70">Video câu chuyện Tết &amp; hậu trường chiến dịch</p>
                 </div>
                 <ExternalLink className="w-4 h-4 text-[#8C1D2B] shrink-0" aria-hidden="true" />
@@ -192,9 +194,9 @@ export function Contact({ settings, onSocialClick }: ContactProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onSocialClick?.('shopee')}
-                className="flex items-center justify-between p-4 rounded-2xl tet-crimson-btn transition-colors"
+                className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl tet-crimson-btn transition-colors"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-semibold text-sm text-[#FFF6E5]">Gian hàng Shopee Chính Thức</p>
                   <p className="text-xs text-[#FFF6E5]/80">Đặt mua trực tiếp 6 Combo Phúc – Lộc – Thọ</p>
                 </div>
@@ -205,11 +207,11 @@ export function Contact({ settings, onSocialClick }: ContactProps) {
         </div>
 
         {/* Right: Simple contact form persisted to Firestore `contacts` */}
-        <div className="lg:col-span-7 tet-ivory-card rounded-3xl p-6 sm:p-8 space-y-6 text-[#3E2822]">
+        <div className="lg:col-span-7 tet-ivory-card rounded-3xl p-5 sm:p-8 space-y-5 sm:space-y-6 text-[#3E2822]">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-[#8C1D2B]" aria-hidden="true" />
-              <h2 className="font-display text-2xl font-bold text-[#6E1423]">
+              <MessageSquare className="w-5 h-5 text-[#8C1D2B] shrink-0" aria-hidden="true" />
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#6E1423]">
                 Gửi tin nhắn cho MyOrion
               </h2>
             </div>

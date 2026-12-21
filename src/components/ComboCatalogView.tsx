@@ -43,22 +43,22 @@ export function ComboCatalogView({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-14">
       <div className="max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8CA68]">
           Bộ sưu tập quà Tết Orion 2027
         </p>
-        <h1 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold tet-gold-text">
+        <h1 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold tet-gold-text">
           6 Combo Tết Phúc – Lộc – Thọ
         </h1>
-        <p className="mt-2.5 text-sm sm:text-base text-[#FFF6E5]/85 leading-relaxed">
+        <p className="mt-2 sm:mt-2.5 text-sm sm:text-base text-[#FFF6E5]/85 leading-relaxed">
           Mỗi dòng gồm phiên bản tiêu chuẩn 227.000 VNĐ (không hộp thiếc) và phiên bản hộp bánh
           thiếc cao cấp 389.000 VNĐ. Tất cả đều đính kèm thẻ QR Cây Đào Yêu Thương.
         </p>
       </div>
 
       {/* Filter Bar */}
-      <div className="mt-8 rounded-2xl tet-ivory-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-6 sm:mt-8 rounded-2xl tet-ivory-card p-3.5 sm:p-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3E2822]/75 mr-1">
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#8C1D2B]" />
@@ -87,7 +87,7 @@ export function ComboCatalogView({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="w-full sm:w-auto grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3">
           <label htmlFor="filter-tin" className="sr-only">
             Lọc theo phiên bản hộp thiếc
           </label>
@@ -95,7 +95,7 @@ export function ComboCatalogView({
             id="filter-tin"
             value={tinFilter}
             onChange={(e) => setTinFilter(e.target.value as 'all' | 'with-tin' | 'no-tin')}
-            className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 px-3 py-2 text-xs font-medium text-[#49372C]"
+            className="w-full sm:w-auto rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 px-3 py-2 text-xs font-medium text-[#49372C] min-h-[40px]"
           >
             <option value="all">Tất cả phiên bản hộp</option>
             <option value="no-tin">Không hộp bánh thiếc</option>
@@ -109,7 +109,7 @@ export function ComboCatalogView({
             id="filter-price"
             value={priceFilter}
             onChange={(e) => setPriceFilter(e.target.value as 'all' | '227k' | '389k')}
-            className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 px-3 py-2 text-xs font-medium text-[#49372C]"
+            className="w-full sm:w-auto rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 px-3 py-2 text-xs font-medium text-[#49372C] min-h-[40px]"
           >
             <option value="all">Tất cả mức giá</option>
             <option value="227k">227.000 VNĐ</option>
@@ -155,7 +155,7 @@ export function ComboCatalogView({
                     onClick={() => onToggleFavoriteCombo(combo)}
                     aria-label={isFav ? `Bỏ thích ${combo.name}` : `Yêu thích ${combo.name}`}
                     aria-pressed={isFav}
-                    className={`absolute top-3 right-3 z-10 p-2 rounded-full border shadow-xs transition-colors cursor-pointer ${
+                    className={`absolute top-3 right-3 z-10 p-2 rounded-full border shadow-xs min-w-[38px] min-h-[38px] flex items-center justify-center transition-colors cursor-pointer ${
                       isFav
                         ? 'bg-[#8C1D2B] border-[#F5DE93] text-[#FFF6E5]'
                         : 'bg-[#FFFBF2]/92 border-[#CFA75B]/60 text-[#8C1D2B] hover:bg-[#8C1D2B] hover:text-[#FFF6E5]'
@@ -180,7 +180,7 @@ export function ComboCatalogView({
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103"
                       />
                     </div>
-                    <div className="p-5 pb-3">
+                    <div className="p-4 sm:p-5 pb-3">
                       <p className="text-xs text-[#49372C]/70">
                         Dòng {combo.lineLabel} ·{' '}
                         {combo.hasTinBox ? 'Có hộp bánh thiếc' : 'Không hộp bánh thiếc'}
@@ -201,7 +201,7 @@ export function ComboCatalogView({
                   </button>
                 </div>
 
-                <div className="px-5 pb-5 pt-2 flex items-center gap-2">
+                <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-2 flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onBuyComboNow(combo)}

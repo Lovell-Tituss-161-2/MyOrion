@@ -312,7 +312,7 @@ export function CalligraphyModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="calligraphy-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#24060B]/80 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#24060B]/80 overflow-y-auto"
     >
       <motion.div
         initial={
@@ -324,20 +324,20 @@ export function CalligraphyModal({
         }
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, x: 0, y: 0 }}
         transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-4xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto"
+        className="relative w-full max-w-4xl rounded-2xl sm:rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-y-auto max-h-[92dvh] my-auto"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng cửa sổ xin chữ đầu xuân"
-          className="absolute top-4 right-4 z-10 p-2 rounded-full bg-[#3E2822]/10 hover:bg-[#8C1D2B] hover:text-[#FFF6E5] text-[#3E2822] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 p-2 rounded-full bg-[#FFF6E5]/15 text-[#FFF6E5] hover:bg-[#FFF6E5]/25 border border-[#D4AF37]/45 md:border-transparent md:bg-[#3E2822]/10 md:hover:bg-[#8C1D2B] md:hover:text-[#FFF6E5] md:text-[#3E2822] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-12">
           {/* Left: Crimson Calligraphy Scroll */}
-          <div className="md:col-span-5 bg-gradient-to-b from-[#6E1423] via-[#8C1D2B] to-[#6E1423] p-6 sm:p-7 text-[#FFF6E5] flex flex-col items-center justify-between border-b md:border-b-0 md:border-r border-[#D4AF37]/55">
+          <div className="md:col-span-5 bg-gradient-to-b from-[#6E1423] via-[#8C1D2B] to-[#6E1423] p-4 sm:p-7 text-[#FFF6E5] flex flex-col items-center justify-between border-b md:border-b-0 md:border-r border-[#D4AF37]/55">
             <div className="w-full text-center">
               <p className="text-[11px] tracking-[0.18em] uppercase text-[#E8CA68] font-semibold">
                 Giấy điều Ông Đồ · 2027
@@ -374,7 +374,7 @@ export function CalligraphyModal({
               </defs>
             </svg>
 
-            <div className="my-5 relative w-56 h-56 sm:w-64 sm:h-64 rounded-full ong-do-paper-circle border-4 border-[#D4AF37] flex flex-col items-center justify-center px-5 py-6 overflow-hidden">
+            <div className="my-3.5 sm:my-5 relative w-48 h-48 sm:w-64 sm:h-64 rounded-full ong-do-paper-circle border-4 border-[#D4AF37] flex flex-col items-center justify-center px-4 py-4 sm:px-5 sm:py-6 overflow-hidden">
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-[6px] rounded-full border border-[#8C1D2B]/18"
@@ -431,14 +431,14 @@ export function CalligraphyModal({
           </div>
 
           {/* Right: 3 Input Choices + Personalized Output */}
-          <div className="md:col-span-7 p-6 sm:p-7 space-y-4">
+          <div className="md:col-span-7 p-4 sm:p-7 space-y-3.5 sm:space-y-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#8C1D2B]">
                 Hoạt động văn hóa đầu xuân
               </p>
               <h2
                 id="calligraphy-modal-title"
-                className="mt-0.5 font-display text-2xl font-bold text-[#3E2822]"
+                className="mt-0.5 font-display text-xl sm:text-2xl font-bold text-[#3E2822]"
               >
                 Ông Đồ · Xin chữ đầu năm
               </h2>
@@ -448,7 +448,7 @@ export function CalligraphyModal({
             </div>
 
             {/* Mode Tabs */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               {[
                 { key: 'chip' as const, label: '1. Chủ đề nhanh' },
                 { key: 'name' as const, label: '2. Theo tên riêng' },
@@ -463,7 +463,7 @@ export function CalligraphyModal({
                       setInputMode(tab.key);
                       setFormError(null);
                     }}
-                    className={`px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px] cursor-pointer ${
+                    className={`px-1.5 sm:px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold leading-tight transition-colors min-h-[42px] cursor-pointer ${
                       active
                         ? 'tet-crimson-btn shadow-xs'
                         : 'bg-[#F8EDD9] border border-[#C9A227]/45 text-[#3E2822] hover:border-[#8C1D2B]'

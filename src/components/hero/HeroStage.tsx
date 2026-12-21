@@ -87,7 +87,7 @@ export function HeroStage({
         <CoupletBanner key={couplet.id} couplet={couplet} isWindGusting={isWindGusting} />
       ))}
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="relative z-10 max-w-6xl mx-auto px-3 sm:px-6">
         {/* Campaign Headline on rich burgundy backdrop */}
         <div className="text-center max-w-3xl mx-auto mb-2 sm:mb-2.5">
           <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-[#E8CA68] uppercase">
@@ -95,7 +95,7 @@ export function HeroStage({
           </p>
           <h1
             className="mt-0.5 font-display font-bold leading-[1.1] text-balance tet-gold-text drop-shadow-[0_4px_18px_rgba(24,4,8,0.65)]"
-            style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.85rem)' }}
+            style={{ fontSize: 'clamp(1.65rem, 3.6vw, 2.85rem)' }}
           >
             Tết Đong Đầy Yêu Thương 2027
           </h1>
@@ -132,7 +132,7 @@ export function HeroStage({
             </div>
 
             {/* Ceremonial Gió xuân Interactive Seal Button (top-right with generous edge padding) */}
-            <div className="absolute top-4 right-4 sm:top-5 sm:right-5 z-30">
+            <div className="absolute top-2.5 right-2.5 sm:top-5 sm:right-5 z-30">
               <button
                 type="button"
                 data-sfx="custom"
@@ -140,7 +140,7 @@ export function HeroStage({
                   playWindGustSfx();
                   setIsWindGusting((v) => !v);
                 }}
-                className={`relative inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-gradient-to-b from-[#7E1425]/95 to-[#540A16]/95 border text-xs sm:text-sm font-display font-semibold tracking-wide text-[#F9E7A5] transition-all whitespace-nowrap cursor-pointer ${
+                className={`relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-5 sm:py-2.5 rounded-xl bg-gradient-to-b from-[#7E1425]/95 to-[#540A16]/95 border text-[11px] sm:text-sm font-display font-semibold tracking-wide text-[#F9E7A5] transition-all whitespace-nowrap cursor-pointer ${
                   isWindGusting
                     ? 'border-[#FCE79C] shadow-[0_0_20px_rgba(232,202,104,0.38)]'
                     : 'border-[#D4AF37]/85 shadow-[0_10px_24px_rgba(20,3,6,0.58)] hover:border-[#FCE79C]'
@@ -167,7 +167,7 @@ export function HeroStage({
               <WindGustOverlay active={isWindGusting} />
 
               {/* Two secondary recessed dioramas placed symmetrically closer to the trunk axis, lower & behind elders/envelopes */}
-              <div className="flex justify-center absolute left-[37.5%] md:left-[38%] -translate-x-1/2 bottom-[2.5%] sm:bottom-0 pointer-events-none z-[15] opacity-90">
+              <div className="flex justify-center absolute left-[35.5%] sm:left-[37.5%] md:left-[38%] -translate-x-1/2 bottom-[2.5%] sm:bottom-0 pointer-events-none z-[15] opacity-90">
                 <FamilyEnvelopeDiorama
                   onClick={(origin) => {
                     playModalOpenSfx();
@@ -175,7 +175,7 @@ export function HeroStage({
                   }}
                 />
               </div>
-              <div className="flex justify-center absolute right-[37.5%] md:right-[38%] translate-x-1/2 bottom-[2.5%] sm:bottom-0 pointer-events-none z-[15] opacity-90">
+              <div className="flex justify-center absolute right-[35.5%] sm:right-[37.5%] md:right-[38%] translate-x-1/2 bottom-[2.5%] sm:bottom-0 pointer-events-none z-[15] opacity-90">
                 <ChildrenPlayDiorama
                   onClick={(origin) => {
                     playModalOpenSfx();
@@ -194,7 +194,7 @@ export function HeroStage({
               />
 
               {/* Integrated Seamless Character Dioramas nestled beside the trunk roots */}
-              <div className="flex items-end justify-between absolute inset-x-[1.5%] sm:inset-x-[2%] md:inset-x-[3%] bottom-[1%] pointer-events-none z-20">
+              <div className="flex items-end justify-between absolute inset-x-[2%] md:inset-x-[3%] bottom-[1%] pointer-events-none z-20">
                 <GrandpaScholarDiorama
                   onClick={(origin) => {
                     playModalOpenSfx();
@@ -245,13 +245,13 @@ export function HeroStage({
             </button>
           </form>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 lg:pl-3 lg:border-l lg:border-[#C9A227]/45">
+          <div className="flex flex-col min-[420px]:flex-row sm:flex-nowrap items-stretch sm:items-center gap-2 lg:pl-3 lg:border-l lg:border-[#C9A227]/45">
             <button
               type="button"
               onClick={onOpenCreateGreeting}
-              className="relative flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl tet-gold-btn border border-[#8E6914]/75 shadow-[0_6px_16px_rgba(110,78,12,0.22),inset_0_0_0_1px_rgba(255,248,225,0.5)] text-sm font-semibold text-[#471119] hover:brightness-105 transition-all whitespace-nowrap min-h-[44px] cursor-pointer"
+              className="relative flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl tet-gold-btn border border-[#8E6914]/75 shadow-[0_6px_16px_rgba(110,78,12,0.22),inset_0_0_0_1px_rgba(255,248,225,0.5)] text-sm font-semibold text-[#471119] hover:brightness-105 transition-all whitespace-nowrap min-h-[44px] cursor-pointer"
             >
-              <Gift className="w-4 h-4" aria-hidden="true" />
+              <Gift className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Viết lời chúc &amp; Tạo QR</span>
             </button>
             <button
@@ -261,9 +261,9 @@ export function HeroStage({
                 playFirecrackerPopSfx();
                 onLookupToken('ORION2027-DEMO-PHUC01');
               }}
-              className="relative flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-b from-[#FFF8EA] to-[#F3E2C0] border border-[#C9A227]/85 shadow-[0_4px_12px_rgba(62,40,34,0.1),inset_0_0_0_1px_rgba(255,255,255,0.65)] text-[#7D1322] text-sm font-semibold hover:border-[#A87F18] transition-all whitespace-nowrap min-h-[44px] cursor-pointer"
+              className="relative flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2.5 rounded-xl bg-gradient-to-b from-[#FFF8EA] to-[#F3E2C0] border border-[#C9A227]/85 shadow-[0_4px_12px_rgba(62,40,34,0.1),inset_0_0_0_1px_rgba(255,255,255,0.65)] text-[#7D1322] text-sm font-semibold hover:border-[#A87F18] transition-all whitespace-nowrap min-h-[44px] cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 text-[#B18A1E]" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-[#B18A1E] shrink-0" aria-hidden="true" />
               <span>Mở lì xì mẫu</span>
             </button>
           </div>

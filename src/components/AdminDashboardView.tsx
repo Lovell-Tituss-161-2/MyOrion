@@ -1151,10 +1151,10 @@ export function AdminDashboardView({
   const bossCount = admins.filter((a) => a.role === 'boss').length;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-7">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12 space-y-5 sm:space-y-7">
       {/* Header Bar */}
-      <div className="rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/60 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
-        <div className="space-y-1.5">
+      <div className="rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/60 p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+        <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${
@@ -1166,9 +1166,11 @@ export function AdminDashboardView({
               {isBoss ? <Crown className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5" />}
               <span>{isBoss ? 'Boss · Toàn quyền' : 'Kiểm duyệt viên'}</span>
             </span>
-            <span className="text-xs font-medium text-[#49372C]/75">{user.email}</span>
+            <span className="text-xs font-medium text-[#49372C]/75 break-all sm:break-normal">
+              {user.email}
+            </span>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#49372C]">
+          <h1 className="font-display text-xl sm:text-3xl font-bold text-[#49372C]">
             Quản trị Tết Đong Đầy Yêu Thương 2027
           </h1>
         </div>
@@ -1232,7 +1234,7 @@ export function AdminDashboardView({
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:flex-wrap">
         {visibleTabs.map((tab) => (
           <button
             key={tab.id}
@@ -1313,16 +1315,16 @@ export function AdminDashboardView({
                   </span>
                 </div>
               </div>
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5">
                   <p className="text-xs text-[#49372C]/70">Đơn chờ xử lý</p>
-                  <p className="mt-1 font-display text-3xl font-bold text-[#9A5B13] tabular-nums">
+                  <p className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#9A5B13] tabular-nums">
                     {exactMetrics?.ordersPending ?? pendingOrdersCount}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5">
                   <p className="text-xs text-[#49372C]/70">Tổng đơn COD</p>
-                  <p className="mt-1 font-display text-3xl font-bold text-[#8E292E] tabular-nums">
+                  <p className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#8E292E] tabular-nums">
                     {exactMetrics?.ordersTotal ?? orders.length}
                   </p>
                   {exactMetrics && exactMetrics.ordersTotal > 0 && (
@@ -1331,9 +1333,9 @@ export function AdminDashboardView({
                     </p>
                   )}
                 </div>
-                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5">
                   <p className="text-xs text-[#49372C]/70">Mã QR đã phát hành</p>
-                  <p className="mt-1 font-display text-3xl font-bold text-[#315B48] tabular-nums">
+                  <p className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#315B48] tabular-nums">
                     {exactMetrics?.tokensTotal ?? tokens.length}
                   </p>
                   {exactMetrics && exactMetrics.tokensDemo > 0 && (
@@ -1342,9 +1344,9 @@ export function AdminDashboardView({
                     </p>
                   )}
                 </div>
-                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5">
                   <p className="text-xs text-[#49372C]/70">Lời chúc đã gửi</p>
-                  <p className="mt-1 font-display text-3xl font-bold text-[#49372C] tabular-nums">
+                  <p className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#49372C] tabular-nums">
                     {exactMetrics?.greetingsTotal ?? greetings.length}
                   </p>
                   {exactMetrics && exactMetrics.greetingsDemo > 0 && (
@@ -1353,15 +1355,15 @@ export function AdminDashboardView({
                     </p>
                   )}
                 </div>
-                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+                <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5 col-span-2 lg:col-span-1">
                   <p className="text-xs text-[#49372C]/70">Xin chữ &amp; Luận xuân</p>
-                  <p className="mt-1 font-display text-3xl font-bold text-[#8E292E] tabular-nums">
+                  <p className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#8E292E] tabular-nums">
                     {(eventCounts.complete_calligraphy || 0) + (eventCounts.start_fortune || 0)}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <p className="text-xs font-semibold text-[#8E292E] flex items-center gap-1.5">
                     <Users className="w-4 h-4" />
@@ -1397,7 +1399,7 @@ export function AdminDashboardView({
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-4">
+              <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h2 className="font-display text-xl font-bold text-[#49372C] flex items-center gap-2">
@@ -1467,7 +1469,7 @@ export function AdminDashboardView({
               {(() => {
                 const ga = getGaStatus(settings.gaMeasurementId);
                 return (
-                  <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-6 space-y-4">
+                  <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-4 sm:p-6 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-start gap-3">
                         <Activity className="w-5 h-5 text-[#315B48] shrink-0 mt-0.5" />
@@ -1590,11 +1592,11 @@ export function AdminDashboardView({
       {/* TAB 2 (Boss): Orders Management */}
       {activeTab === 'orders' && isBoss && (
         <div className="space-y-5">
-          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <ShoppingCart className="w-5 h-5 text-[#8E292E]" />
+              <ShoppingCart className="w-5 h-5 text-[#8E292E] shrink-0" />
               <div>
-                <h2 className="font-display text-xl font-bold text-[#49372C]">
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#49372C]">
                   Quản lý đơn hàng COD ({exactMetrics?.ordersTotal ?? orders.length})
                 </h2>
                 <p className="text-xs text-[#49372C]/70">
@@ -1605,14 +1607,14 @@ export function AdminDashboardView({
             <button
               type="button"
               onClick={loadBossData}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 text-xs font-semibold text-[#49372C] cursor-pointer"
+              className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 text-xs font-semibold text-[#49372C] min-h-[40px] cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Làm mới danh sách</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:flex-wrap">
             {(
               [
                 { id: 'all', label: `Tất cả (${exactMetrics?.ordersTotal ?? orders.length})` },
@@ -1638,7 +1640,7 @@ export function AdminDashboardView({
                 key={f.id}
                 type="button"
                 onClick={() => setOrderStatusFilter(f.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                className={`px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                   orderStatusFilter === f.id
                     ? 'bg-[#8E292E] text-[#FFFBF2]'
                     : 'bg-[#FFFBF2] border border-[#CFA75B]/50 text-[#49372C]'
@@ -1660,14 +1662,14 @@ export function AdminDashboardView({
                 return (
                   <div
                     key={order.id}
-                    className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-5 space-y-4"
+                    className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-4 sm:p-5 space-y-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#CFA75B]/30">
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-mono text-sm font-bold text-[#8E292E]">
                           {order.orderCode}
                         </p>
-                        <p className="text-xs text-[#49372C]/70">
+                        <p className="text-xs text-[#49372C]/70 break-all sm:break-normal">
                           {formatDateTime(order.createdAt)} · Tài khoản: {order.userEmail}
                         </p>
                       </div>
@@ -2060,7 +2062,7 @@ export function AdminDashboardView({
           {/* Toolbar: Filter + Search + Boss Create Toggle */}
           <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:flex-wrap">
                 {(
                   [
                     { id: 'all', label: `Tất cả (${combos.length + products.length})` },
@@ -2074,7 +2076,7 @@ export function AdminDashboardView({
                     key={cat.id}
                     type="button"
                     onClick={() => setCatalogFilter(cat.id)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                    className={`px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                       catalogFilter === cat.id
                         ? 'bg-[#8E292E] text-[#FFFBF2]'
                         : 'bg-[#F8EFDF] border border-[#CFA75B]/50 text-[#49372C]'
@@ -2085,15 +2087,15 @@ export function AdminDashboardView({
                 ))}
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <div className="relative flex-1 sm:w-56">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                <div className="relative flex-1 min-w-[160px] sm:w-56">
                   <Search className="w-3.5 h-3.5 text-[#49372C]/55 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={catalogSearch}
                     onChange={(e) => setCatalogSearch(e.target.value)}
                     placeholder="Tìm tên sản phẩm..."
-                    className="w-full rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-8 pr-3 py-1.5 text-xs text-[#49372C]"
+                    className="w-full rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-8 pr-3 py-2 sm:py-1.5 text-xs text-[#49372C]"
                   />
                 </div>
 
@@ -2101,7 +2103,7 @@ export function AdminDashboardView({
                   <button
                     type="button"
                     onClick={() => setShowAddProductForm((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold whitespace-nowrap shrink-0 min-h-[38px] cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{showAddProductForm ? 'Ẩn biểu mẫu' : 'Thêm sản phẩm'}</span>
@@ -2378,9 +2380,11 @@ export function AdminDashboardView({
                     key={emailKey}
                     className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-sm text-[#49372C]">{emailKey}</span>
+                        <span className="font-semibold text-sm text-[#49372C] break-all sm:break-normal">
+                          {emailKey}
+                        </span>
                         {isBootstrap && (
                           <span className="px-2 py-0.5 rounded-md bg-[#C9A227]/15 border border-[#C9A227]/45 text-[10px] font-semibold text-[#7A5908]">
                             Boss khởi tạo
@@ -2392,12 +2396,12 @@ export function AdminDashboardView({
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#49372C]/65 mt-0.5">
+                      <p className="text-[11px] text-[#49372C]/65 mt-0.5 break-all sm:break-normal">
                         Cấp bởi: {adm.addedBy} · Lúc: {formatDateTime(adm.addedAt)}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <select
                         value={adm.role}
                         disabled={busy || isSoleBoss}
@@ -2436,11 +2440,11 @@ export function AdminDashboardView({
       {/* TAB 5 (Boss): Audit Logs */}
       {activeTab === 'audit-logs' && isBoss && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <History className="w-5 h-5 text-[#8E292E]" />
+              <History className="w-5 h-5 text-[#8E292E] shrink-0" />
               <div>
-                <h2 className="font-display text-xl font-bold text-[#49372C]">
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#49372C]">
                   Nhật ký thao tác quản trị ({filteredLogs.length})
                 </h2>
                 <p className="text-xs text-[#49372C]/70">
@@ -2449,12 +2453,12 @@ export function AdminDashboardView({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <select
                 value={logActorFilter}
                 onChange={(e) => setLogActorFilter(e.target.value)}
                 aria-label="Lọc theo người thực hiện"
-                className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 px-3 py-1.5 text-xs"
+                className="w-full sm:w-auto rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 px-3 py-2 sm:py-1.5 text-xs"
               >
                 <option value="all">Tất cả tài khoản</option>
                 {distinctLogActors.map((email) => (
@@ -2469,7 +2473,7 @@ export function AdminDashboardView({
                 value={logSearch}
                 onChange={(e) => setLogSearch(e.target.value)}
                 placeholder="Tìm hành động..."
-                className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 px-3 py-1.5 text-xs"
+                className="w-full sm:w-auto rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/60 px-3 py-2 sm:py-1.5 text-xs"
               />
             </div>
           </div>
@@ -2485,7 +2489,7 @@ export function AdminDashboardView({
                   key={log.id}
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
-                  <div className="space-y-0.5">
+                  <div className="space-y-0.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span
                         className={`px-2 py-0.5 rounded-md font-semibold ${
@@ -2496,12 +2500,14 @@ export function AdminDashboardView({
                       >
                         {log.actorRole === 'boss' ? 'Boss' : 'Kiểm duyệt viên'}
                       </span>
-                      <span className="font-semibold text-[#49372C]">{log.actorEmail}</span>
-                      <span className="text-[#49372C]/55 font-mono text-[11px]">
+                      <span className="font-semibold text-[#49372C] break-all sm:break-normal">
+                        {log.actorEmail}
+                      </span>
+                      <span className="text-[#49372C]/55 font-mono text-[11px] break-all sm:break-normal">
                         [{log.targetType}: {log.targetId}]
                       </span>
                     </div>
-                    <p className="text-sm text-[#49372C]">{log.action}</p>
+                    <p className="text-sm text-[#49372C] break-words">{log.action}</p>
                   </div>
                   <span className="text-xs text-[#49372C]/65 tabular-nums shrink-0">
                     {formatDateTime(log.createdAt)}
@@ -2516,7 +2522,7 @@ export function AdminDashboardView({
       {/* TAB 6 (Boss): QR Tokens & Greetings */}
       {activeTab === 'qr-greetings' && isBoss && (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 flex flex-col md:flex-row gap-6 items-start md:items-center justify-between">
+          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-6 flex flex-col md:flex-row gap-5 sm:gap-6 items-start md:items-center justify-between">
             <div className="space-y-3 flex-1">
               <h2 className="font-display text-xl font-bold text-[#49372C]">
                 Phát hành mã QR thẻ quà tặng mới
@@ -2773,7 +2779,7 @@ export function AdminDashboardView({
       {activeTab === 'settings' && isBoss && (
         <form
           onSubmit={handleSaveSettings}
-          className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-4 max-w-3xl"
+          className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-6 space-y-4 max-w-3xl"
         >
           <h2 className="font-display text-xl font-bold text-[#49372C]">
             Cấu hình Banner, Mạng xã hội &amp; Liên hệ

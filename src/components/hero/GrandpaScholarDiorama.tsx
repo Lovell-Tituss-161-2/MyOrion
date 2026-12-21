@@ -59,7 +59,7 @@ export function GrandpaScholarDiorama({ onClick }: GrandpaScholarDioramaProps) {
       </span>
 
       {/* Subtle warm ribbon caption grounded below the mat */}
-      <span className="relative -mt-2 sm:-mt-4 px-1.5 sm:px-3.5 py-0.5 sm:py-1 rounded-md bg-gradient-to-r from-[#560D1A]/95 via-[#821927]/95 to-[#560D1A]/95 border border-[#D4AF37]/80 text-[#FFF6E5] text-[8.5px] sm:text-xs font-semibold tracking-wide whitespace-nowrap shadow-lg group-hover:border-[#F5DE93] transition-colors">
+      <span className="relative -mt-2 sm:-mt-4 px-1.5 sm:px-3.5 py-0.5 sm:py-1 rounded-md bg-gradient-to-r from-[#560D1A]/95 via-[#821927]/95 to-[#560D1A]/95 border border-[#D4AF37]/80 text-[#FFF6E5] text-[8px] sm:text-xs font-semibold leading-[1.15] sm:leading-normal tracking-wide text-center max-w-[68px] sm:max-w-none whitespace-normal sm:whitespace-nowrap shadow-lg group-hover:border-[#F5DE93] transition-colors">
         Ông Đồ · Xin chữ
       </span>
     </motion.button>

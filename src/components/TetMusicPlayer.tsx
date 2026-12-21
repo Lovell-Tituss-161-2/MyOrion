@@ -455,7 +455,7 @@ export function TetMusicPlayer({
       aria-label="Trình phát nhạc Tết"
       data-testid="tet-music-player"
       data-sfx-container="music"
-      className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40"
+      className="fixed bottom-2.5 right-2.5 sm:bottom-5 sm:right-5 z-40"
     >
       {/* Hidden off-screen YouTube IFrame container (never visible to the user) */}
       <div
@@ -523,14 +523,14 @@ export function TetMusicPlayer({
             className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-[#F9E7A5] hover:bg-white/10 transition-colors whitespace-nowrap min-h-[32px] sm:min-h-[36px] cursor-pointer"
           >
             <Music2 className="w-3.5 h-3.5 text-[#E8CA68]" aria-hidden="true" />
-            <span className="max-w-[96px] sm:max-w-[128px] truncate">
+            <span className="max-w-[78px] sm:max-w-[128px] truncate">
               {isPlaying ? currentTrack.title : 'Nhạc Tết'}
             </span>
             <ChevronUp className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
           </button>
         </div>
       ) : (
-        <div className="w-[292px] sm:w-[314px] rounded-2xl bg-[#4A0B17]/95 border border-[#D4AF37]/85 shadow-[0_18px_40px_rgba(18,3,6,0.8)] p-3.5 text-[#FFF6E5] backdrop-blur-xs space-y-3">
+        <div className="w-[calc(100vw-20px)] max-w-[314px] rounded-2xl bg-[#4A0B17]/95 border border-[#D4AF37]/85 shadow-[0_18px_40px_rgba(18,3,6,0.8)] p-3.5 text-[#FFF6E5] backdrop-blur-xs space-y-3">
           {/* Top header + collapse */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -641,7 +641,7 @@ export function TetMusicPlayer({
                 type="button"
                 data-sfx="custom"
                 onClick={onToggleSfxMute}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold min-h-[34px] transition-colors cursor-pointer ${
                   sfxMuted
                     ? 'bg-white/5 border-[#D4AF37]/25 text-[#FFF6E5]/60 hover:text-[#FFF6E5]'
                     : 'bg-[#8C1D2B]/80 border-[#D4AF37]/55 text-[#FDE8A2] hover:bg-[#A12333]'

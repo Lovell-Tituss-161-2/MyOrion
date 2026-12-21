@@ -9,12 +9,12 @@ interface AboutProps {
 
 export function About({ settings, onNavigate }: AboutProps) {
   return (
-    <article className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <article className="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-14 space-y-7 sm:space-y-10">
       <div>
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#F5DE93] hover:text-[#FFF6E5] transition-colors cursor-pointer mb-4"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#F5DE93] hover:text-[#FFF6E5] transition-colors cursor-pointer mb-4 min-h-[36px]"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Quay về trang chủ</span>
@@ -23,7 +23,7 @@ export function About({ settings, onNavigate }: AboutProps) {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8CA68]">
           Câu chuyện thương hiệu &amp; Chiến dịch 2027
         </p>
-        <h1 className="mt-1.5 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tet-gold-text leading-tight">
+        <h1 className="mt-1.5 font-display text-2xl sm:text-4xl lg:text-5xl font-bold tet-gold-text leading-tight">
           Giới thiệu về MyOrion
         </h1>
         <p className="mt-3 max-w-2xl text-sm sm:text-base text-[#FFF6E5]/85 leading-relaxed">
@@ -36,7 +36,7 @@ export function About({ settings, onNavigate }: AboutProps) {
       {/* Hero Story Split Card */}
       <section className="tet-ivory-card rounded-3xl overflow-hidden text-[#3E2822]">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center space-y-4">
+          <div className="lg:col-span-6 p-5 sm:p-10 flex flex-col justify-center space-y-4">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#8C1D2B]">
               Câu chuyện dự án
             </p>
@@ -55,11 +55,11 @@ export function About({ settings, onNavigate }: AboutProps) {
               <strong>Cây Đào Yêu Thương</strong>, để người nhận quét mã là nghe trọn câu chuyện
               đầu xuân từ người tặng.
             </p>
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => onNavigate('combos')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl tet-crimson-btn text-sm font-semibold transition-colors cursor-pointer"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-xl tet-crimson-btn text-sm font-semibold transition-colors min-h-[44px] cursor-pointer"
               >
                 <Gift className="w-4 h-4 text-[#F5DE93]" aria-hidden="true" />
                 <span>Khám phá 6 Combo Tết</span>
@@ -67,7 +67,7 @@ export function About({ settings, onNavigate }: AboutProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('create-greeting')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl tet-gold-btn text-sm font-semibold transition-colors cursor-pointer"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-xl tet-gold-btn text-sm font-semibold transition-colors min-h-[44px] cursor-pointer"
               >
                 <QrCode className="w-4 h-4" aria-hidden="true" />
                 <span>Tạo lời chúc QR</span>
@@ -96,8 +96,8 @@ export function About({ settings, onNavigate }: AboutProps) {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="tet-ivory-card rounded-3xl p-6 space-y-3 text-[#3E2822]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+          <div className="tet-ivory-card rounded-3xl p-5 sm:p-6 space-y-3 text-[#3E2822]">
             <div className="w-11 h-11 rounded-2xl bg-[#8C1D2B]/10 border border-[#C9A227]/45 flex items-center justify-center">
               <Gift className="w-5 h-5 text-[#8C1D2B]" aria-hidden="true" />
             </div>
@@ -111,7 +111,7 @@ export function About({ settings, onNavigate }: AboutProps) {
             </p>
           </div>
 
-          <div className="tet-ivory-card rounded-3xl p-6 space-y-3 text-[#3E2822]">
+          <div className="tet-ivory-card rounded-3xl p-5 sm:p-6 space-y-3 text-[#3E2822]">
             <div className="w-11 h-11 rounded-2xl bg-[#8C1D2B]/10 border border-[#C9A227]/45 flex items-center justify-center">
               <QrCode className="w-5 h-5 text-[#8C1D2B]" aria-hidden="true" />
             </div>
@@ -124,7 +124,7 @@ export function About({ settings, onNavigate }: AboutProps) {
             </p>
           </div>
 
-          <div className="tet-ivory-card rounded-3xl p-6 space-y-3 text-[#3E2822]">
+          <div className="tet-ivory-card rounded-3xl p-5 sm:p-6 space-y-3 text-[#3E2822]">
             <div className="w-11 h-11 rounded-2xl bg-[#8C1D2B]/10 border border-[#C9A227]/45 flex items-center justify-center">
               <Sparkles className="w-5 h-5 text-[#8C1D2B]" aria-hidden="true" />
             </div>
@@ -151,7 +151,7 @@ export function About({ settings, onNavigate }: AboutProps) {
             />
           </div>
 
-          <div className="lg:col-span-7 p-6 sm:p-10 space-y-5 order-1 lg:order-2">
+          <div className="lg:col-span-7 p-5 sm:p-10 space-y-5 order-1 lg:order-2">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#8C1D2B]">
               Cam kết &amp; Đơn vị thực hiện
             </p>
@@ -187,11 +187,11 @@ export function About({ settings, onNavigate }: AboutProps) {
               </li>
             </ul>
 
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => onNavigate('contact')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl tet-crimson-btn text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl tet-crimson-btn text-xs sm:text-sm font-semibold transition-colors min-h-[44px] cursor-pointer"
               >
                 <span>Liên hệ với MyOrion</span>
               </button>
@@ -199,7 +199,7 @@ export function About({ settings, onNavigate }: AboutProps) {
                 href={settings.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#8C1D2B]/40 text-[#8C1D2B] hover:bg-[#8C1D2B]/5 text-xs sm:text-sm font-semibold transition-colors"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#8C1D2B]/40 text-[#8C1D2B] hover:bg-[#8C1D2B]/5 text-xs sm:text-sm font-semibold transition-colors min-h-[44px]"
               >
                 <span>Facebook Fanpage</span>
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -208,7 +208,7 @@ export function About({ settings, onNavigate }: AboutProps) {
                 href={settings.shopeeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#C9A227]/70 text-[#6E1423] hover:bg-[#C9A227]/10 text-xs sm:text-sm font-semibold transition-colors"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#C9A227]/70 text-[#6E1423] hover:bg-[#C9A227]/10 text-xs sm:text-sm font-semibold transition-colors min-h-[44px]"
               >
                 <span>Gian hàng Shopee</span>
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

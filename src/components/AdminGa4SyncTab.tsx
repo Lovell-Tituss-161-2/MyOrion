@@ -212,20 +212,20 @@ export function AdminGa4SyncTab({
   return (
     <div className="space-y-6">
       {/* Architecture & Source Separation Header */}
-      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-6 space-y-4">
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/55 p-4 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#8E292E]/10 border border-[#8E292E]/30 text-[11px] font-bold text-[#8E292E]">
-                <Database className="w-3.5 h-3.5" />
+                <Database className="w-3.5 h-3.5 shrink-0" />
                 <span>Firebase → GA4 Measurement Protocol</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#315B48]/10 border border-[#315B48]/30 text-[11px] font-semibold text-[#315B48]">
-                <ShieldCheck className="w-3.5 h-3.5" />
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>Firebase là Source of Truth 100%</span>
               </span>
             </div>
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#49372C]">
+            <h2 className="font-display text-lg sm:text-2xl font-bold text-[#49372C]">
               Đồng bộ dữ liệu xác thực từ Firebase sang Google Analytics 4
             </h2>
             <p className="text-xs text-[#49372C]/75 max-w-3xl leading-relaxed">
@@ -244,7 +244,7 @@ export function AdminGa4SyncTab({
               void onRefreshSyncData();
               void loadServerStatus();
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFFDF8] border border-[#CFA75B]/70 text-xs font-semibold text-[#8E292E] hover:border-[#8E292E] disabled:opacity-55 shrink-0 cursor-pointer"
+            className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFFDF8] border border-[#CFA75B]/70 text-xs font-semibold text-[#8E292E] hover:border-[#8E292E] disabled:opacity-55 shrink-0 min-h-[42px] cursor-pointer"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${refreshing || statusLoading ? 'animate-spin' : ''}`}
@@ -281,9 +281,9 @@ export function AdminGa4SyncTab({
 
       {/* Server Secret & Client Stitching Status */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-2">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-2 min-w-0">
           <p className="text-xs text-[#49372C]/70 font-medium">GA4 Measurement ID</p>
-          <p className="font-mono text-base font-bold text-[#49372C]">
+          <p className="font-mono text-base font-bold text-[#49372C] break-all">
             {effectiveMeasurementId || 'Chưa cấu hình'}
           </p>
           <p className="text-[11px] text-[#49372C]/65">
@@ -292,12 +292,12 @@ export function AdminGa4SyncTab({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-2">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-2 min-w-0">
           <p className="text-xs text-[#49372C]/70 font-medium">
             GA4 MP API Secret (Server-only)
           </p>
           {statusError ? (
-            <p className="text-xs font-semibold text-[#8C1D2B]">{statusError}</p>
+            <p className="text-xs font-semibold text-[#8C1D2B] break-words">{statusError}</p>
           ) : serverStatus?.secretConfigured ? (
             <div className="flex items-center gap-1.5 text-[#315B48] font-bold text-sm">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -309,13 +309,13 @@ export function AdminGa4SyncTab({
               <span>Chưa đặt GA4_MP_API_SECRET</span>
             </div>
           )}
-          <p className="text-[11px] text-[#49372C]/65">
-            Secret chỉ lưu trong <code className="font-mono">process.env.GA4_MP_API_SECRET</code>{' '}
+          <p className="text-[11px] text-[#49372C]/65 break-words">
+            Secret chỉ lưu trong <code className="font-mono break-all">process.env.GA4_MP_API_SECRET</code>{' '}
             tại máy chủ, tuyệt đối không gửi xuống trình duyệt.
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-2">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-2 min-w-0">
           <p className="text-xs text-[#49372C]/70 font-medium">
             Khâu danh tính &amp; Đọc Firestore Idempotency
           </p>
@@ -327,13 +327,13 @@ export function AdminGa4SyncTab({
             </span>
           </div>
           {serverStatus?.firestoreStateReadable && serverStatus?.firestoreLogsReadable && !syncReadError ? (
-            <p className="text-[11px] text-[#315B48] font-medium">
+            <p className="text-[11px] text-[#315B48] font-medium break-words">
               Đọc <code className="font-mono">ga4SyncState</code> ({serverStatus.firestoreStateCount ?? 0}) &amp;{' '}
               <code className="font-mono">ga4SyncLogs</code> ({serverStatus.firestoreLogsCount ?? 0}) hợp lệ
               {serverStatus.bossEmail ? ` (${serverStatus.bossEmail})` : ''}.
             </p>
           ) : (serverStatus?.firestoreReadError || syncReadError) ? (
-            <p className="text-[11px] text-[#8C1D2B] font-semibold">
+            <p className="text-[11px] text-[#8C1D2B] font-semibold break-words">
               {serverStatus?.firestoreReadError || syncReadError}
             </p>
           ) : (
@@ -427,7 +427,7 @@ export function AdminGa4SyncTab({
       )}
 
       {/* Sync Scope & Delta Preview */}
-      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-6 space-y-5">
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-4 sm:p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h3 className="font-display text-lg font-bold text-[#49372C]">
@@ -531,14 +531,14 @@ export function AdminGa4SyncTab({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 pt-1">
           <button
             type="button"
             disabled={runningDebug || runningSync || !serverStatus?.secretConfigured}
             onClick={handleDebugCheck}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#CFA75B]/75 text-xs font-semibold text-[#49372C] hover:border-[#315B48] disabled:opacity-50 min-h-[42px] cursor-pointer"
+            className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#CFA75B]/75 text-xs font-semibold text-[#49372C] hover:border-[#315B48] disabled:opacity-50 min-h-[42px] cursor-pointer"
           >
-            <FlaskConical className="w-4 h-4 text-[#315B48]" />
+            <FlaskConical className="w-4 h-4 text-[#315B48] shrink-0" />
             <span>{runningDebug ? 'Đang kiểm tra Debug MP...' : 'Kiểm tra Debug MP'}</span>
           </button>
 
@@ -551,9 +551,9 @@ export function AdminGa4SyncTab({
               !serverStatus?.secretConfigured
             }
             onClick={handleExecuteSync}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold hover:bg-[#731F23] disabled:opacity-50 min-h-[42px] cursor-pointer"
+            className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-xs font-semibold hover:bg-[#731F23] disabled:opacity-50 min-h-[42px] cursor-pointer"
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-4 h-4 shrink-0" />
             <span>
               {runningSync
                 ? 'Đang gửi tới GA4 & lưu trạng thái...'
@@ -615,10 +615,10 @@ export function AdminGa4SyncTab({
       </div>
 
       {/* Sync Execution Logs */}
-      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <h3 className="font-display text-lg font-bold text-[#49372C] flex items-center gap-2">
-            <FileText className="w-5 h-5 text-[#8E292E]" />
+            <FileText className="w-5 h-5 text-[#8E292E] shrink-0" />
             <span>Nhật ký đồng bộ GA4 (ga4SyncLogs)</span>
           </h3>
           <span className="text-xs text-[#49372C]/65 tabular-nums">
@@ -631,8 +631,8 @@ export function AdminGa4SyncTab({
             Chưa có lượt đồng bộ GA4 Measurement Protocol nào được ghi nhận.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
+            <table className="w-full text-left text-xs min-w-[640px]">
               <thead>
                 <tr className="border-b border-[#CFA75B]/40 text-[#49372C]/70">
                   <th className="py-2 pr-3 font-semibold">Thời gian</th>
@@ -693,7 +693,7 @@ export function AdminGa4SyncTab({
       </div>
 
       {/* GA4 Custom Dimensions & Metrics + 5 Explorations Reference */}
-      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-6 space-y-5">
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-6 space-y-5">
         <div>
           <h3 className="font-display text-lg font-bold text-[#49372C]">
             Cấu hình Custom Definitions &amp; 5 GA4 Explorations
@@ -707,15 +707,15 @@ export function AdminGa4SyncTab({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-4 space-y-2">
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-4 space-y-2 min-w-0">
             <p className="font-bold text-[#49372C]">Custom Dimensions (Event-scoped · Non-PII)</p>
-            <p className="font-mono text-[11px] text-[#49372C]/85 leading-relaxed">
+            <p className="font-mono text-[11px] text-[#49372C]/85 leading-relaxed break-words">
               fb_entity_type, fb_data_date, fb_is_historical, fb_is_new_visitor, fb_device,
               fb_last_path, fb_event_name, fb_event_label, fb_combo_line, fb_order_status,
               fb_timeframe, fb_sync_seq, fb_snap_visitors_str, fb_snap_new_str, fb_snap_ret_str,
               fb_snap_sessions_str
             </p>
-            <p className="text-[11px] text-[#49372C]/70">
+            <p className="text-[11px] text-[#49372C]/70 break-words">
               Không đăng ký <code className="font-mono">fb_visitor_id</code>,{' '}
               <code className="font-mono">fb_session_id</code>,{' '}
               <code className="font-mono">fb_event_id</code>,{' '}
@@ -723,14 +723,14 @@ export function AdminGa4SyncTab({
               rủi ro PII/high-cardinality.
             </p>
           </div>
-          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-4 space-y-2">
+          <div className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/40 p-4 space-y-2 min-w-0">
             <p className="font-bold text-[#49372C]">Custom Metrics (chỉ dành cho Delta events)</p>
-            <p className="font-mono text-[11px] text-[#49372C]/85 leading-relaxed">
+            <p className="font-mono text-[11px] text-[#49372C]/85 leading-relaxed break-words">
               fb_session_delta, fb_active_sec_delta, fb_pages_delta, fb_event_count_delta,
               fb_order_total, fb_order_delta, fb_items_count, fb_visitors_delta, fb_new_users_delta,
               fb_returning_users_delta, fb_sessions_delta
             </p>
-            <p className="text-[11px] text-[#49372C]/70">
+            <p className="text-[11px] text-[#49372C]/70 break-words">
               <code className="font-mono">fb_order_total</code> chọn Unit: Currency (VND); các chỉ
               số còn lại chọn Unit: Standard.
             </p>

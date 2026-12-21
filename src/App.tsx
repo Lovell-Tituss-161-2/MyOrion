@@ -979,7 +979,7 @@ function AppContent() {
     : null;
 
   return (
-    <div className="relative min-h-screen flex flex-col">
+    <div className="relative min-h-screen flex flex-col overflow-x-clip">
       <ZodiacGoatMotif route={route} />
       <FallingPetalsOverlay />
       <PeachBranchScrollProgress />
@@ -1484,7 +1484,7 @@ function AppContent() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-32 sm:bottom-36 right-3 sm:right-5 z-50 rounded-xl bg-[#4A0E19] text-[#FFF6E5] px-4 py-3 text-xs sm:text-sm font-medium shadow-lg border border-[#D4AF37]/70"
+          className="fixed bottom-32 sm:bottom-36 right-2.5 sm:right-5 z-50 max-w-[calc(100vw-20px)] rounded-xl bg-[#4A0E19] text-[#FFF6E5] px-4 py-3 text-xs sm:text-sm font-medium shadow-lg border border-[#D4AF37]/70"
         >
           {toastMessage}
         </div>

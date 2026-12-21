@@ -19,9 +19,9 @@ export function Footer({ settings, onNavigate, onSocialClick }: FooterProps) {
   return (
     <footer className="bg-gradient-to-b from-[#4E0D19]/30 via-[#440914]/45 to-[#36060F]/60 border-t border-[#D4AF37]/45 text-[#FFF6E5]">
       {/* TLU Map Section floating in warm ivory card */}
-      <section aria-labelledby="tlu-map-heading" className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-8">
-        <div className="tet-ivory-card rounded-3xl p-6 sm:p-9 text-[#3E2822]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section aria-labelledby="tlu-map-heading" className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-6 sm:pb-8">
+        <div className="tet-ivory-card rounded-3xl p-4 sm:p-9 text-[#3E2822]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-center">
             <div className="lg:col-span-5 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-[#8C1D2B]">
                 Điểm hẹn Tết Sinh Viên &amp; Gia Đình
@@ -68,7 +68,7 @@ export function Footer({ settings, onNavigate, onSocialClick }: FooterProps) {
       </section>
 
       {/* Main Footer Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
         <div>
           <button
             type="button"
@@ -168,10 +168,10 @@ export function Footer({ settings, onNavigate, onSocialClick }: FooterProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onSocialClick?.('tiktok')}
-                className="inline-flex items-center gap-1.5 hover:text-[#F5DE93] transition-colors"
+                className="inline-flex items-center gap-1.5 hover:text-[#F5DE93] transition-colors break-words max-w-full"
               >
-                <span>TikTok @tetdongdayyeuthuong2027</span>
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="break-all sm:break-normal">TikTok @tetdongdayyeuthuong2027</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>
             </li>
             <li>
@@ -194,8 +194,8 @@ export function Footer({ settings, onNavigate, onSocialClick }: FooterProps) {
             Thông tin liên hệ
           </h3>
           {hasContactInfo ? (
-            <div className="space-y-1.5 text-sm text-[#FFF6E5]/85">
-              {settings.contactEmail && <p>Email: {settings.contactEmail}</p>}
+            <div className="space-y-1.5 text-sm text-[#FFF6E5]/85 break-words">
+              {settings.contactEmail && <p className="break-all sm:break-words">Email: {settings.contactEmail}</p>}
               {settings.contactPhone && <p>Điện thoại: {settings.contactPhone}</p>}
               {settings.contactAddress && <p>Địa chỉ: {settings.contactAddress}</p>}
             </div>
@@ -231,7 +231,7 @@ export function Footer({ settings, onNavigate, onSocialClick }: FooterProps) {
         </div>
       </div>
 
-      <div className="border-t border-[#D4AF37]/25 py-4 px-4 sm:px-6 text-center text-xs text-[#FFF6E5]/70">
+      <div className="border-t border-[#D4AF37]/25 pt-4 pb-20 sm:pb-4 px-4 sm:px-6 text-center text-xs text-[#FFF6E5]/70">
         MyOrion · Chiến dịch Tết Đong Đầy Yêu Thương 2027 – Orion Việt Nam
       </div>
     </footer>

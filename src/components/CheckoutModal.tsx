@@ -108,14 +108,14 @@ export function CheckoutModal({
       role="dialog"
       aria-modal="true"
       aria-label="Thông tin giao hàng COD"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C070B]/75 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#1C070B]/75 backdrop-blur-xs overflow-y-auto"
     >
-      <div className="relative w-full max-w-2xl rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/75 p-6 sm:p-8 shadow-2xl my-auto">
+      <div className="relative w-full max-w-2xl rounded-2xl sm:rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/75 p-4 sm:p-8 shadow-2xl my-auto max-h-[92dvh] overflow-y-auto">
         <button
           type="button"
           onClick={handleClose}
           aria-label="Đóng cửa sổ đặt hàng"
-          className="absolute top-4 right-4 p-2 rounded-full text-[#3E2822]/70 hover:bg-[#F4E6CE] hover:text-[#3E2822] min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 rounded-full text-[#3E2822]/70 hover:bg-[#F4E6CE] hover:text-[#3E2822] min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>

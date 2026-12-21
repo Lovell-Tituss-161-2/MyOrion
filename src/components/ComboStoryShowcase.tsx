@@ -58,17 +58,17 @@ export function ComboStoryShowcase({
   onViewAllCombos,
 }: ComboStoryShowcaseProps) {
   return (
-    <section aria-labelledby="story-collection-title" className="py-14 sm:py-20">
+    <section aria-labelledby="story-collection-title" className="py-10 sm:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Section Header directly over burgundy cloud backdrop */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[#D4AF37]/35">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 sm:pb-8 border-b border-[#D4AF37]/35">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8CA68]">
               Bộ sưu tập chủ lực 2027
             </p>
             <h2
               id="story-collection-title"
-              className="mt-1.5 font-display text-3xl sm:text-4xl font-bold text-balance tet-gold-text"
+              className="mt-1.5 font-display text-[26px] sm:text-4xl font-bold text-balance tet-gold-text"
             >
               Sáu combo quà Tết Phúc – Lộc – Thọ
             </h2>
@@ -88,7 +88,7 @@ export function ComboStoryShowcase({
         </div>
 
         {/* Alternating Storytelling Chapters floating in Ivory Cream cards with gold hairline borders (NO prices here per spec §6) */}
-        <div className="mt-10 space-y-12 sm:space-y-14">
+        <div className="mt-8 sm:mt-10 space-y-8 sm:space-y-14">
           {LINE_CONFIG.map((section, idx) => {
             const pair = combos
               .filter((c) => c.line === section.line)
@@ -97,7 +97,7 @@ export function ComboStoryShowcase({
             return (
               <article
                 key={section.line}
-                className="relative rounded-3xl tet-ivory-card p-6 sm:p-10"
+                className="relative rounded-3xl tet-ivory-card p-4 sm:p-10"
               >
                 {/* Subtle corner Đinh Mùi ornamental seal with staggered breathing light */}
                 <span
@@ -109,7 +109,7 @@ export function ComboStoryShowcase({
                   27
                 </span>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
                   {/* Imagery Column (Original 6 uploaded combo images preserved untouched) */}
                   <div
                     className={`lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4 ${
@@ -129,7 +129,7 @@ export function ComboStoryShowcase({
                               onClick={() => onToggleFavoriteCombo(combo)}
                               aria-label={isFav ? `Bỏ thích ${combo.name}` : `Yêu thích ${combo.name}`}
                               aria-pressed={isFav}
-                              className={`absolute top-2.5 right-2.5 z-10 p-2 rounded-full border shadow-xs transition-colors cursor-pointer ${
+                              className={`absolute top-2.5 right-2.5 z-10 p-2 rounded-full border shadow-xs min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors cursor-pointer ${
                                 isFav
                                   ? 'bg-[#8C1D2B] border-[#F5DE93] text-[#FFF6E5]'
                                   : 'bg-[#FFFBF2]/92 border-[#C9A227]/55 text-[#8C1D2B] hover:bg-[#8C1D2B] hover:text-[#FFF6E5]'
@@ -168,7 +168,7 @@ export function ComboStoryShowcase({
                           <button
                             type="button"
                             onClick={() => onBuyComboNow(combo)}
-                            className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold text-[#FFF6E5] transition-opacity hover:opacity-90 whitespace-nowrap min-h-[38px] cursor-pointer"
+                            className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold text-[#FFF6E5] transition-opacity hover:opacity-90 whitespace-nowrap min-h-[42px] cursor-pointer"
                             style={{ backgroundColor: section.accentHex }}
                           >
                             Mua ngay
@@ -176,7 +176,7 @@ export function ComboStoryShowcase({
                           <button
                             type="button"
                             onClick={() => onSelectCombo(combo)}
-                            className="py-2 px-2.5 rounded-xl border border-[#C9A227]/60 text-xs font-semibold text-[#3E2822] hover:border-[#8C1D2B] hover:text-[#8C1D2B] transition-colors whitespace-nowrap min-h-[38px] cursor-pointer"
+                            className="py-2 px-3 rounded-xl border border-[#C9A227]/60 text-xs font-semibold text-[#3E2822] hover:border-[#8C1D2B] hover:text-[#8C1D2B] transition-colors whitespace-nowrap min-h-[42px] cursor-pointer"
                           >
                             Chi tiết
                           </button>
@@ -184,7 +184,7 @@ export function ComboStoryShowcase({
                             type="button"
                             onClick={() => onAddCombo(combo)}
                             aria-label={`Thêm ${combo.name} vào giỏ hàng`}
-                            className="p-2 rounded-xl border border-[#C9A227]/60 text-[#3E2822] hover:border-[#8C1D2B] hover:text-[#8C1D2B] transition-colors min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer"
+                            className="p-2 rounded-xl border border-[#C9A227]/60 text-[#3E2822] hover:border-[#8C1D2B] hover:text-[#8C1D2B] transition-colors min-w-[42px] min-h-[42px] flex items-center justify-center cursor-pointer"
                           >
                             <ShoppingBag className="w-4 h-4" />
                           </button>
@@ -231,12 +231,12 @@ export function ComboStoryShowcase({
                       </div>
                     )}
 
-                    <div className="pt-2 flex flex-wrap gap-3">
+                    <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3">
                       {pair[0] && (
                         <button
                           type="button"
                           onClick={() => onSelectCombo(pair[0])}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#FFF6E5] transition-opacity hover:opacity-90 min-h-[42px] cursor-pointer"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#FFF6E5] transition-opacity hover:opacity-90 min-h-[44px] cursor-pointer"
                           style={{ backgroundColor: section.accentHex }}
                         >
                           <span>Khám phá {pair[0].name}</span>
@@ -247,7 +247,7 @@ export function ComboStoryShowcase({
                         <button
                           type="button"
                           onClick={() => onSelectCombo(pair[1])}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#C9A227]/65 text-xs sm:text-sm font-semibold text-[#3E2822] hover:border-[#8C1D2B] transition-colors min-h-[42px] cursor-pointer"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#C9A227]/65 text-xs sm:text-sm font-semibold text-[#3E2822] hover:border-[#8C1D2B] transition-colors min-h-[44px] cursor-pointer"
                         >
                           <span>Khám phá {pair[1].name}</span>
                         </button>

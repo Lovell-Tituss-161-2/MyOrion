@@ -149,13 +149,13 @@ export function AdminUserTrackingTab({
   return (
     <div className="space-y-6">
       {/* Header Controls */}
-      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/50 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1.5 min-w-0">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#8E292E]/10 border border-[#8E292E]/25 text-[11px] font-bold text-[#8E292E]">
             Firebase Verified Metrics · Nguồn chuẩn nội bộ (Source of Truth)
           </span>
-          <h2 className="font-display text-xl font-bold text-[#49372C] flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#8E292E]" />
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[#49372C] flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#8E292E] shrink-0" />
             <span>Tracking người dùng &amp; Thời gian hoạt động</span>
           </h2>
           <p className="text-xs text-[#49372C]/72 mt-1 leading-relaxed">
@@ -195,13 +195,13 @@ export function AdminUserTrackingTab({
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-[#49372C]/70">Người dùng</p>
             <Users className="w-4 h-4 text-[#8E292E]" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-bold text-[#8E292E] tabular-nums">
+          <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#8E292E] tabular-nums">
             {summary.uniqueVisitors}
           </p>
           <p className="mt-1 text-[11px] text-[#49372C]/65 tabular-nums">
@@ -209,12 +209,12 @@ export function AdminUserTrackingTab({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-[#49372C]/70">Người dùng mới</p>
             <UserPlus className="w-4 h-4 text-[#315B48]" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-bold text-[#315B48] tabular-nums">
+          <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#315B48] tabular-nums">
             {summary.newUsers}
           </p>
           <p className="mt-1 text-[11px] text-[#315B48]/80 font-medium tabular-nums">
@@ -222,12 +222,12 @@ export function AdminUserTrackingTab({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-[#49372C]/70">Phiên truy cập</p>
             <Activity className="w-4 h-4 text-[#9A5B13]" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-bold text-[#9A5B13] tabular-nums">
+          <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#9A5B13] tabular-nums">
             {summary.totalSessions}
           </p>
           <p className="mt-1 text-[11px] text-[#49372C]/65 tabular-nums">
@@ -235,23 +235,23 @@ export function AdminUserTrackingTab({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-[#49372C]/70">TG hoạt động TB</p>
             <Clock className="w-4 h-4 text-[#8E292E]" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-bold text-[#49372C] tabular-nums">
+          <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#49372C] tabular-nums">
             {formatDurationVi(summary.avgActiveSecPerSession)}
           </p>
           <p className="mt-1 text-[11px] text-[#49372C]/65">Mỗi phiên tương tác</p>
         </div>
 
-        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 col-span-2 lg:col-span-1">
+        <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-3.5 sm:p-5 col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-[#49372C]/70">Trang TB / phiên</p>
             <Globe className="w-4 h-4 text-[#315B48]" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-bold text-[#49372C] tabular-nums">
+          <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#49372C] tabular-nums">
             {summary.avgPagesPerSession}
           </p>
           <p className="mt-1 text-[11px] text-[#49372C]/65">
@@ -263,7 +263,7 @@ export function AdminUserTrackingTab({
       {/* Daily Trend Chart + Device Split & Top Pages */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Bar Chart */}
-        <div className="lg:col-span-7 rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-4">
+        <div className="lg:col-span-7 rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-lg font-bold text-[#49372C]">
@@ -344,7 +344,7 @@ export function AdminUserTrackingTab({
         {/* Device split + Top pages */}
         <div className="lg:col-span-5 space-y-5">
           {/* Device Split */}
-          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-3">
+          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-3">
             <h3 className="font-display text-lg font-bold text-[#49372C]">Thiết bị truy cập</h3>
             <div className="h-3 rounded-full overflow-hidden bg-[#F8EFDF] border border-[#CFA75B]/35 flex">
               <div
@@ -379,7 +379,7 @@ export function AdminUserTrackingTab({
           </div>
 
           {/* Top Pages */}
-          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-3">
+          <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-3">
             <h3 className="font-display text-lg font-bold text-[#49372C]">Trang xem nhiều nhất</h3>
             {summary.topPages.length === 0 ? (
               <p className="text-xs text-[#49372C]/65">Chưa có dữ liệu lượt xem trong khoảng thời gian này.</p>
@@ -410,7 +410,7 @@ export function AdminUserTrackingTab({
       </div>
 
       {/* Signed-in Google Accounts Summary */}
-      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-3">
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-lg font-bold text-[#49372C] flex items-center gap-2">
@@ -476,7 +476,7 @@ export function AdminUserTrackingTab({
       </div>
 
       {/* Recent Sessions Table */}
-      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-5 space-y-4">
+      <div className="rounded-2xl bg-[#FFFBF2] border border-[#CFA75B]/45 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-lg font-bold text-[#49372C]">
@@ -486,15 +486,15 @@ export function AdminUserTrackingTab({
               Dựa trên {summary.sampledEventCount} bản ghi sự kiện gần nhất trên Firestore
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+            <div className="relative w-full sm:w-56 min-w-0">
               <Search className="w-3.5 h-3.5 text-[#49372C]/55 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm tên Google, Gmail, ID hoặc trang..."
-                className="rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-8 pr-3 py-1.5 text-xs text-[#49372C] placeholder:text-[#49372C]/50 focus:outline-none focus:border-[#8E292E]"
+                className="w-full rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/55 pl-8 pr-3 py-2 sm:py-1.5 text-xs text-[#49372C] placeholder:text-[#49372C]/50 focus:outline-none focus:border-[#8E292E]"
               />
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -522,7 +522,7 @@ export function AdminUserTrackingTab({
             vài giây rồi bấm <strong>Làm mới</strong>.
           </div>
         ) : (
-          <div className="overflow-x-auto -mx-5 px-5">
+          <div className="overflow-x-auto -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full text-left border-collapse min-w-[720px]">
               <thead>
                 <tr className="border-b border-[#CFA75B]/45 text-[11px] font-semibold uppercase tracking-wide text-[#49372C]/65">

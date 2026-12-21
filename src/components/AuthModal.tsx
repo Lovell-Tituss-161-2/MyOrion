@@ -271,14 +271,14 @@ export function AuthModal({ isOpen, onClose, onSuccess, title, contextMessage }:
       role="dialog"
       aria-modal="true"
       aria-label="Đăng nhập tài khoản MyOrion"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C070B]/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#1C070B]/75 backdrop-blur-xs overflow-y-auto"
     >
-      <div className="relative w-full max-w-md rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/75 p-6 sm:p-7 shadow-2xl">
+      <div className="relative w-full max-w-md rounded-2xl sm:rounded-3xl bg-[#FFFBF2] border border-[#CFA75B]/75 p-5 sm:p-7 shadow-2xl my-auto max-h-[92dvh] overflow-y-auto">
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng cửa sổ đăng nhập"
-          className="absolute top-4 right-4 p-2 rounded-full text-[#3E2822]/70 hover:bg-[#F4E6CE] hover:text-[#3E2822] min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 rounded-full text-[#3E2822]/70 hover:bg-[#F4E6CE] hover:text-[#3E2822] min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>

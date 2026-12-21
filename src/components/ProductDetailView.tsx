@@ -55,17 +55,17 @@ export function ProductDetailView({
     : [];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12">
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-2 text-sm font-medium text-[#F5DE93] hover:text-[#FFF6E5] transition-colors mb-6 min-h-[40px] cursor-pointer"
+        className="inline-flex items-center gap-2 text-sm font-medium text-[#F5DE93] hover:text-[#FFF6E5] transition-colors mb-4 sm:mb-6 min-h-[40px] cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Quay lại</span>
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 bg-[#FFFBF2] border border-[#CFA75B]/50 rounded-3xl p-6 sm:p-10 shadow-xs">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 bg-[#FFFBF2] border border-[#CFA75B]/50 rounded-3xl p-4 sm:p-10 shadow-xs">
         {/* Left: Large Visual */}
         <div className="lg:col-span-6">
           {combo ? (
@@ -98,7 +98,7 @@ export function ProductDetailView({
                 ? `Combo ${combo.lineLabel} · ${combo.hasTinBox ? 'Phiên bản hộp bánh thiếc' : 'Phiên bản không hộp thiếc'}`
                 : `${product!.brandLine}${product!.weight ? ` · ${product!.weight}` : ''}`}
             </p>
-            <h1 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold text-[#49372C]">
+            <h1 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold text-[#49372C]">
               {title}
             </h1>
             <p className="mt-3 text-2xl font-bold text-[#8E292E] tabular-nums flex flex-wrap items-baseline gap-2.5">
@@ -158,22 +158,22 @@ export function ProductDetailView({
           </div>
 
           <div className="pt-4 border-t border-[#CFA75B]/35 space-y-3">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <div className="inline-flex items-center rounded-xl border border-[#CFA75B]/60 bg-[#F8EFDF]">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Giảm số lượng"
-                  className="p-2.5 text-[#49372C] hover:text-[#8E292E] min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
+                  className="p-2.5 text-[#49372C] hover:text-[#8E292E] min-w-[42px] min-h-[44px] flex items-center justify-center cursor-pointer"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
-                <span className="px-4 text-sm font-semibold tabular-nums">{quantity}</span>
+                <span className="px-3.5 sm:px-4 text-sm font-semibold tabular-nums">{quantity}</span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(99, q + 1))}
                   aria-label="Tăng số lượng"
-                  className="p-2.5 text-[#49372C] hover:text-[#8E292E] min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
+                  className="p-2.5 text-[#49372C] hover:text-[#8E292E] min-w-[42px] min-h-[44px] flex items-center justify-center cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -182,7 +182,7 @@ export function ProductDetailView({
               <button
                 type="button"
                 onClick={() => onBuyNow(selection, quantity)}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-sm font-semibold hover:bg-[#761F24] transition-colors min-h-[46px] whitespace-nowrap cursor-pointer"
+                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-sm font-semibold hover:bg-[#761F24] transition-colors min-h-[46px] whitespace-nowrap cursor-pointer"
               >
                 <span>Mua ngay</span>
               </button>
@@ -190,7 +190,7 @@ export function ProductDetailView({
               <button
                 type="button"
                 onClick={() => onAddToCart(selection, quantity)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/70 text-[#49372C] text-sm font-semibold hover:border-[#8E292E] hover:text-[#8E292E] transition-colors min-h-[46px] whitespace-nowrap cursor-pointer"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/70 text-[#49372C] text-sm font-semibold hover:border-[#8E292E] hover:text-[#8E292E] transition-colors min-h-[46px] whitespace-nowrap cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Thêm vào giỏ</span>

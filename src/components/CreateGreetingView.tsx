@@ -179,25 +179,25 @@ export function CreateGreetingView({
   };
 
   return (
-    <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <section className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-12">
       <button
         type="button"
         onClick={onBackHome}
-        className="inline-flex items-center gap-2 text-sm font-medium text-[#F5DE93] hover:text-[#FFF6E5] transition-colors mb-6 min-h-[40px] cursor-pointer"
+        className="inline-flex items-center gap-2 text-sm font-medium text-[#F5DE93] hover:text-[#FFF6E5] transition-colors mb-4 sm:mb-6 min-h-[40px] cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Quay lại Cây Đào Yêu Thương</span>
       </button>
 
-      <div className="bg-[#FFFBF2] border border-[#CFA75B]/55 rounded-3xl p-6 sm:p-10 shadow-sm">
+      <div className="bg-[#FFFBF2] border border-[#CFA75B]/55 rounded-3xl p-4 sm:p-10 shadow-sm">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#8E292E]">
             Tính năng đặc biệt · Cây Đào Yêu Thương
           </p>
-          <h1 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold text-[#49372C]">
+          <h1 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold text-[#49372C]">
             Gửi lời chúc &amp; Tạo mã QR bao lì xì
           </h1>
-          <p className="mt-2.5 text-sm sm:text-base text-[#49372C]/80 leading-relaxed">
+          <p className="mt-2 sm:mt-2.5 text-sm sm:text-base text-[#49372C]/80 leading-relaxed">
             Mỗi lời chúc được bảo mật bằng mã token ngẫu nhiên và treo lên một bao lì xì trên Cây
             Đào Yêu Thương. Người nhận chỉ cần quét QR hoặc nhập mã để đón cơn gió xuân mở bao lì
             xì riêng của bạn.
@@ -205,18 +205,18 @@ export function CreateGreetingView({
         </div>
 
         {createdResult ? (
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center pt-6 border-t border-[#CFA75B]/35">
-            <div className="md:col-span-5 flex flex-col items-center bg-[#F8EFDF] rounded-2xl p-6 border border-[#CFA75B]/60">
+          <div className="mt-6 sm:mt-8 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center pt-5 sm:pt-6 border-t border-[#CFA75B]/35">
+            <div className="md:col-span-5 flex flex-col items-center bg-[#F8EFDF] rounded-2xl p-4 sm:p-6 border border-[#CFA75B]/60">
               <img
                 src={createdResult.qrDataUrl}
                 alt={`Thẻ QR lời chúc Tết mã ${createdResult.displayCode}`}
-                className="w-60 sm:w-64 h-auto rounded-2xl shadow-md border border-[#CFA75B]/50"
+                className="w-52 sm:w-64 h-auto rounded-2xl shadow-md border border-[#CFA75B]/50"
               />
-              <p className="mt-3 text-xs font-medium text-[#49372C]/75">
+              <p className="mt-3 text-xs font-medium text-[#49372C]/75 text-center">
                 Mã nhận quà (không phân biệt hoa/thường khi nhập)
               </p>
-              <div className="mt-1 inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-[#6E1423] border border-[#D4AF37]/80">
-                <span className="font-mono text-base font-bold text-[#FDE8A2] tracking-[0.22em]">
+              <div className="mt-1 inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-[#6E1423] border border-[#D4AF37]/80 max-w-full">
+                <span className="font-mono text-sm sm:text-base font-bold text-[#FDE8A2] tracking-[0.16em] sm:tracking-[0.22em] break-all">
                   {createdResult.displayCode}
                 </span>
                 <button
@@ -263,7 +263,7 @@ export function CreateGreetingView({
                     type="text"
                     readOnly
                     value={receiverUrl}
-                    className="flex-1 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/50 px-3 py-2.5 text-xs text-[#49372C] font-mono"
+                    className="flex-1 min-w-0 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/50 px-3 py-2.5 text-xs text-[#49372C] font-mono"
                   />
                   <button
                     type="button"
@@ -276,13 +276,13 @@ export function CreateGreetingView({
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() =>
                     onOpenOnTree(createdResult.token, createdResult.giftToken.envelopeSlot)
                   }
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-sm font-medium hover:bg-[#761F24] transition-colors min-h-[44px]"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-sm font-medium hover:bg-[#761F24] transition-colors min-h-[44px]"
                 >
                   <Gift className="w-4 h-4" />
                   <span>Mở thử trên Cây Đào Yêu Thương</span>
@@ -296,7 +296,7 @@ export function CreateGreetingView({
                     setMessage('');
                     setClaimToken('');
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/50 text-[#49372C] text-sm font-medium hover:border-[#8E292E] transition-colors min-h-[44px] cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#F8EFDF] border border-[#CFA75B]/50 text-[#49372C] text-sm font-medium hover:border-[#8E292E] transition-colors min-h-[44px] cursor-pointer"
                 >
                   <span>Viết thêm lời chúc khác</span>
                 </button>
@@ -304,7 +304,7 @@ export function CreateGreetingView({
                   <button
                     type="button"
                     onClick={onOpenSavedWishes}
-                    className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#FFFDF8] border border-[#315B48]/45 text-[#315B48] text-sm font-semibold hover:bg-[#315B48] hover:text-[#FFFBF2] transition-colors min-h-[44px] cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#FFFDF8] border border-[#315B48]/45 text-[#315B48] text-sm font-semibold hover:bg-[#315B48] hover:text-[#FFFBF2] transition-colors min-h-[44px] cursor-pointer"
                   >
                     <span>Xem trong Lời chúc đã lưu</span>
                   </button>
@@ -493,7 +493,7 @@ export function CreateGreetingView({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-sm font-semibold hover:bg-[#761F24] transition-colors disabled:opacity-60 min-h-[44px]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#8E292E] text-[#FFFBF2] text-sm font-semibold hover:bg-[#761F24] transition-colors disabled:opacity-60 min-h-[44px]"
               >
                 <Send className="w-4 h-4" />
                 <span>{submitting ? 'Đang tạo bao lì xì...' : 'Lưu lời chúc & Tạo QR'}</span>

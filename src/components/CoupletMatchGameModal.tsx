@@ -386,18 +386,18 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
     return (
       <section
         aria-label={`Cột ${title}`}
-        className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/75 p-3 sm:p-4 flex flex-col gap-3 shadow-xs"
+        className="rounded-xl sm:rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/75 p-2 sm:p-4 flex flex-col gap-2 sm:gap-3 shadow-xs min-w-0"
       >
         {/* Tiêu đề cột lụa */}
-        <div className="rounded-xl bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] border border-[#D4AF37] px-3 py-2 text-center shadow-xs">
-          <h3 className="font-display text-base sm:text-lg font-bold text-[#F5DE93]">
+        <div className="rounded-lg sm:rounded-xl bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] border border-[#D4AF37] px-2 sm:px-3 py-1.5 sm:py-2 text-center shadow-xs">
+          <h3 className="font-display text-sm sm:text-lg font-bold text-[#F5DE93] leading-tight">
             {title}
           </h3>
-          <p className="text-[11px] font-medium text-[#FFF6E5]/85">{subtitle}</p>
+          <p className="text-[10px] sm:text-[11px] font-medium text-[#FFF6E5]/85">{subtitle}</p>
         </div>
 
         {/* Lưới các dải lụa dọc */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
           {cards.map((card) => {
             const isMatched = matchedIds.includes(card.pairId);
             const isJustMatched = justMatchedPairId === card.pairId;
@@ -444,7 +444,7 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
                         ? { duration: 1.4, ease: 'easeInOut' }
                         : { duration: 0.25 }
                 }
-                className={`group relative rounded-lg min-h-[108px] sm:min-h-[132px] p-1.5 flex flex-col justify-between text-center transition-all select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${
+                className={`group relative rounded-lg min-h-[96px] sm:min-h-[132px] p-1 sm:p-1.5 flex flex-col justify-between text-center transition-all select-none touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] ${
                   isMatched
                     ? 'bg-gradient-to-b from-[#731422] via-[#8C1D2B] to-[#560D1A] border-2 border-[#D4AF37] ring-2 ring-[#D4AF37]/60 shadow-[0_0_18px_rgba(212,175,55,0.45)] cursor-default'
                     : isMismatchCard
@@ -459,7 +459,7 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
                 {/* Khung viền chỉ vàng bên trong dải lụa */}
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-2.5 rounded-sm border transition-colors ${
+                  className={`pointer-events-none absolute inset-1.5 sm:inset-2.5 rounded-sm border transition-colors ${
                     isMatched || isSelected || isHinted
                       ? 'border-[#F5DE93]/55'
                       : 'border-[#D4AF37]/30 group-hover:border-[#F5DE93]/45'
@@ -468,9 +468,9 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
 
                 <SilkRodCapSvg position="top" />
 
-                <span className="relative z-10 flex-1 flex flex-col items-center justify-center px-2 py-2.5 gap-1.5">
+                <span className="relative z-10 flex-1 flex flex-col items-center justify-center px-1.5 sm:px-2 py-1.5 sm:py-2.5 gap-1 sm:gap-1.5">
                   <span
-                    className={`font-display text-xs sm:text-[13.5px] font-semibold leading-snug break-words ${
+                    className={`font-display text-[11.5px] sm:text-[13.5px] font-semibold leading-snug break-words ${
                       isMatched || isSelected || isHinted ? 'text-[#F5DE93]' : 'text-[#FFF6E5]'
                     }`}
                   >
@@ -479,28 +479,28 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
 
                   {/* Nhãn trạng thái kết hợp biểu tượng để không phụ thuộc duy nhất vào màu */}
                   {isMatched && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#2B6B46] border border-[#D4AF37]/70 text-[#FFFDF8] text-[10px] font-bold">
-                      <Check className="w-3 h-3 text-[#F5DE93]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#2B6B46] border border-[#D4AF37]/70 text-[#FFFDF8] text-[9.5px] sm:text-[10px] font-bold">
+                      <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#F5DE93]" aria-hidden="true" />
                       <span>Đã ghép</span>
                     </span>
                   )}
 
                   {isMismatchCard && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#560D1A] border border-[#F5DE93]/70 text-[#FFF6E5] text-[10px] font-bold">
-                      <AlertCircle className="w-3 h-3 text-[#F5DE93]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#560D1A] border border-[#F5DE93]/70 text-[#FFF6E5] text-[9.5px] sm:text-[10px] font-bold">
+                      <AlertCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#F5DE93]" aria-hidden="true" />
                       <span>Chưa khớp</span>
                     </span>
                   )}
 
                   {!isMatched && !isMismatchCard && isHinted && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#D4AF37] text-[#3E2822] text-[10px] font-bold">
-                      <Lightbulb className="w-3 h-3" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#D4AF37] text-[#3E2822] text-[9.5px] sm:text-[10px] font-bold">
+                      <Lightbulb className="w-2.5 h-2.5 sm:w-3 sm:h-3" aria-hidden="true" />
                       <span>Gợi ý</span>
                     </span>
                   )}
 
                   {!isMatched && !isMismatchCard && !isHinted && isSelected && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#560D1A]/85 border border-[#F5DE93]/75 text-[#F5DE93] text-[10px] font-semibold">
+                    <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#560D1A]/85 border border-[#F5DE93]/75 text-[#F5DE93] text-[9.5px] sm:text-[10px] font-semibold">
                       <span>Đang chọn</span>
                     </span>
                   )}
@@ -523,7 +523,7 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-[#560D1A]/85 overflow-y-auto"
     >
       <GoldCrimsonConfettiBurst burstKey={burstKey} />
 
@@ -531,15 +531,15 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
         initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 16 }}
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0.12 : 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-4xl rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col"
+        className="relative w-full max-w-4xl rounded-2xl sm:rounded-3xl bg-[#FFF6E5] border-2 border-[#D4AF37] shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
       >
         {/* Thanh tiêu đề modal */}
-        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-5 sm:px-6 py-4 text-[#FFF6E5] flex items-center justify-between border-b border-[#D4AF37]/75 shrink-0">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8CA68]">
+        <div className="bg-gradient-to-r from-[#560D1A] via-[#8C1D2B] to-[#560D1A] px-4 sm:px-6 py-3 sm:py-4 text-[#FFF6E5] flex items-center justify-between gap-3 border-b border-[#D4AF37]/75 shrink-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#E8CA68] truncate">
               Nét Chữ Ngày Xuân · MyOrion
             </p>
-            <h2 id="couplet-match-modal-title" className="font-display text-2xl font-bold mt-0.5">
+            <h2 id="couplet-match-modal-title" className="font-display text-xl sm:text-2xl font-bold mt-0.5 leading-tight">
               Ghép Câu Đối Tết
             </h2>
           </div>
@@ -547,14 +547,14 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
             type="button"
             onClick={onClose}
             aria-label="Đóng trò chơi Ghép Câu Đối"
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF6E5] transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5DE93] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Nội dung chính */}
-        <div className="p-3.5 sm:p-6 overflow-y-auto text-[#3E2822] space-y-4">
+        <div className="p-2.5 sm:p-6 overflow-y-auto text-[#3E2822] space-y-3 sm:space-y-4">
           {/* Chú thích ý nghĩa ngắn xuất hiện khoảng 2 giây khi ghép đúng một cặp */}
           <AnimatePresence>
             {activeNote && (
@@ -566,7 +566,7 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
                 animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                 transition={{ duration: shouldReduceMotion ? 0.1 : 0.22 }}
-                className="rounded-xl bg-[#2B6B46] border border-[#D4AF37] px-4 py-2.5 text-[#FFFDF8] shadow-sm flex items-start gap-2.5"
+                className="rounded-xl bg-[#2B6B46] border border-[#D4AF37] px-3.5 sm:px-4 py-2 sm:py-2.5 text-[#FFFDF8] shadow-sm flex items-start gap-2.5"
               >
                 <Sparkles className="w-4 h-4 text-[#F5DE93] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-xs sm:text-sm leading-snug">
@@ -580,23 +580,23 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
           </AnimatePresence>
 
           {phase === 'setup' && (
-            <div className="space-y-6 max-w-2xl mx-auto">
-              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-5 text-center space-y-2.5">
+            <div className="space-y-4 sm:space-y-6 max-w-2xl mx-auto p-1 sm:p-0">
+              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 p-4 sm:p-5 text-center space-y-2">
                 <CoupletScrollEmblemSvg />
-                <h3 className="font-display text-xl font-bold text-[#560D1A]">
+                <h3 className="font-display text-lg sm:text-xl font-bold text-[#560D1A]">
                   Tìm đúng vế đối tròn vần ngày Tết
                 </h3>
-                <p className="text-sm text-[#3E2822]/85 max-w-lg mx-auto leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#3E2822]/85 max-w-lg mx-auto leading-relaxed">
                   Chọn một dải lụa ở cột <strong>Vế Trên</strong> và một dải lụa tương ứng ở cột{' '}
                   <strong>Vế Dưới</strong> để ghép thành câu đối Tết cổ truyền trọn vẹn ý nghĩa.
                 </p>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5 sm:space-y-3">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#8C1D2B] text-center">
                   Chọn độ khó
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {(['easy', 'medium', 'hard'] as DifficultyKey[]).map((key) => {
                     const item = DIFFICULTY_CONFIGS[key];
                     const active = difficulty === key;
@@ -606,15 +606,15 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setDifficulty(key)}
-                        className={`rounded-2xl border px-4 py-3 text-center transition-all min-h-[68px] flex flex-col items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer ${
+                        className={`rounded-2xl border px-2 sm:px-4 py-2.5 sm:py-3 text-center transition-all min-h-[64px] sm:min-h-[68px] flex flex-col items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer ${
                           active
                             ? 'bg-gradient-to-br from-[#9E1928] via-[#8C1D2B] to-[#560D1A] border-[#D4AF37] text-[#FFF6E5] shadow-md'
                             : 'bg-[#FFFDF8] border-[#D4AF37]/65 text-[#3E2822] hover:border-[#8C1D2B]'
                         }`}
                       >
-                        <span className="font-display text-base font-bold">{item.label}</span>
+                        <span className="font-display text-sm sm:text-base font-bold">{item.label}</span>
                         <span
-                          className={`text-xs mt-0.5 ${
+                          className={`text-[11px] sm:text-xs mt-0.5 ${
                             active ? 'text-[#F5DE93]' : 'text-[#3E2822]/70'
                           }`}
                         >
@@ -640,20 +640,20 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
           )}
 
           {phase === 'playing' && (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {/* Thanh thông số ván chơi và nút Gợi ý 1 lần */}
-              <div className="rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm">
-                <div className="flex flex-wrap items-center gap-3 sm:gap-4 font-semibold">
-                  <span className="inline-flex items-center gap-1.5 text-[#2B6B46] tabular-nums">
-                    <Check className="w-4 h-4" aria-hidden="true" />
+              <div className="rounded-xl sm:rounded-2xl bg-[#FFFDF8] border border-[#D4AF37]/60 px-3 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 font-semibold">
+                  <span className="inline-flex items-center gap-1 text-[#2B6B46] tabular-nums">
+                    <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
                     Đã ghép: <strong>{matchedCount}/{roundPairs.length}</strong>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#8C1D2B] tabular-nums">
-                    <AlertCircle className="w-4 h-4" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-[#8C1D2B] tabular-nums">
+                    <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
                     Ghép sai: <strong>{wrongAttempts}</strong>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#3E2822] tabular-nums">
-                    <Clock className="w-4 h-4 text-[#8E6914]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-[#3E2822] tabular-nums">
+                    <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8E6914]" aria-hidden="true" />
                     Thời gian: <strong>{elapsedSec}s</strong>
                   </span>
                 </div>
@@ -667,7 +667,7 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
                       ? 'Bạn đã dùng lượt Gợi ý trong ván này'
                       : 'Nhấp nháy viền vàng 1 cặp chưa ghép trong 1.5 giây (1 lần mỗi ván)'
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#D4AF37] bg-[#FFF6E5] text-xs font-semibold text-[#731422] hover:border-[#8C1D2B] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-[#D4AF37] bg-[#FFF6E5] text-xs font-semibold text-[#731422] hover:border-[#8C1D2B] min-h-[38px] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C1D2B] cursor-pointer"
                 >
                   <Lightbulb className="w-3.5 h-3.5 text-[#8E6914]" aria-hidden="true" />
                   <span>
@@ -681,7 +681,7 @@ function CoupletMatchGameContent({ onClose }: CoupletMatchGameContentProps) {
               </div>
 
               {/* Hai cột câu đối đỏ viền vàng: Vế Trên bên trái, Vế Dưới bên phải */}
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 items-start">
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-4 items-start">
                 {renderSilkColumn('upper', 'Vế Trên', 'Vế xuất · Thanh trắc', upperCards)}
                 {renderSilkColumn('lower', 'Vế Dưới', 'Vế đối · Thanh bằng', lowerCards)}
               </div>
