@@ -20,6 +20,7 @@ export type StaticSeoRouteKey =
   | 'contact'
   | 'privacy-policy'
   | 'terms-of-service'
+  | 'zodiac-cards'
   | 'account'
   | 'my-orders'
   | 'admin';
@@ -112,6 +113,14 @@ export const ROUTE_SEO_MAP: Record<StaticSeoRouteKey, RouteSeoMeta> = {
     description:
       'Xem quy định đặt hàng COD, giao nhận, đổi trả combo quà Tết Orion 2027, quyền và trách nhiệm người dùng cùng điều khoản sở hữu trí tuệ tại MyOrion.',
     canonicalPath: '/dieu-khoan-su-dung',
+    ogType: 'website',
+    robots: 'index, follow',
+  },
+  'zodiac-cards': {
+    title: 'Bộ thẻ 12 con giáp | MyOrion',
+    description:
+      'Chiêm ngưỡng bộ thẻ đồ họa 12 con giáp chiến dịch Tết My Orion 2027 với điểm nhấn thẻ hoàng kim Mùi nổi bật.',
+    canonicalPath: '/bo-the-12-con-giap',
     ogType: 'website',
     robots: 'index, follow',
   },
@@ -215,6 +224,10 @@ export function resolveServerSeoMeta(rawPath: string): RouteSeoMeta {
   const staticMeta = PATH_TO_SEO_META.get(pathname);
   if (staticMeta) {
     return staticMeta;
+  }
+
+  if (pathname === '/the' || pathname === '/the-12-con-giap') {
+    return ROUTE_SEO_MAP['zodiac-cards'];
   }
 
   if (pathname.startsWith('/combo/')) {

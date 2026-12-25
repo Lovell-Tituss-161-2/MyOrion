@@ -127,6 +127,15 @@ export function Footer({ settings, onNavigate, onSocialClick }: FooterProps) {
             <li>
               <button
                 type="button"
+                onClick={() => onNavigate('zodiac-cards')}
+                className="hover:text-[#F5DE93] transition-colors cursor-pointer"
+              >
+                Bộ thẻ 12 con giáp
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
                 onClick={() => onNavigate('about')}
                 className="hover:text-[#F5DE93] transition-colors cursor-pointer"
               >

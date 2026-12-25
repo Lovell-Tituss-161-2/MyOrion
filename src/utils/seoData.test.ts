@@ -29,6 +29,7 @@ test('resolveServerSeoMeta returns distinct titles, descriptions, and canonical 
     '/lien-he',
     '/chinh-sach-bao-mat',
     '/dieu-khoan-su-dung',
+    '/bo-the-12-con-giap',
   ];
 
   const titles = new Set<string>();

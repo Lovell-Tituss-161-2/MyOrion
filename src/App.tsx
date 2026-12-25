@@ -98,7 +98,9 @@ import { SearchModal } from './components/SearchModal';
 import { AIChatWidget } from './components/AIChatWidget';
 import { TetMemoryGameModal } from './components/TetMemoryGameModal';
 import { TetMusicPlayer } from './components/TetMusicPlayer';
+import { ZodiacCardsPromoBanner } from './components/ZodiacCardsPromoBanner';
 import { ZodiacGoatMotif } from './components/ZodiacGoatMotif';
+import { ZodiacCardsGallery } from './pages/ZodiacCardsGallery';
 
 const CART_STORAGE_KEY = 'orion_tet_2027_cart_v1';
 const GUEST_FAVS_STORAGE_KEY = 'orion_tet_2027_guest_favs_v1';
@@ -146,6 +148,10 @@ function parseRouteFromPathname(pathname: string): AppRoute {
     case '/dieu-khoan-su-dung':
     case '/terms-of-service':
       return 'terms-of-service';
+    case '/bo-the-12-con-giap':
+    case '/the-12-con-giap':
+    case '/the':
+      return 'zodiac-cards';
     case '/gui-loi-chuc':
       return 'create-greeting';
     case '/don-hang-cua-toi':
@@ -170,6 +176,8 @@ function pathForRoute(route: AppRoute): string {
       return '/banh-keo';
     case 'thuc-uong':
       return '/thuc-uong';
+    case 'zodiac-cards':
+      return '/bo-the-12-con-giap';
     case 'about':
       return '/gioi-thieu';
     case 'contact':
@@ -1051,6 +1059,8 @@ function AppContent() {
               onBuyComboNow={(combo) => handleBuyComboNow(combo, 1)}
               onViewAllCombos={() => navigate('combos')}
             />
+
+            <ZodiacCardsPromoBanner onViewCards={() => navigate('zodiac-cards')} />
           </>
         )}
 
@@ -1168,6 +1178,10 @@ function AppContent() {
 
         {route === 'terms-of-service' && (
           <TermsOfService settings={settings} onNavigate={(nextRoute) => navigate(nextRoute)} />
+        )}
+
+        {route === 'zodiac-cards' && (
+          <ZodiacCardsGallery onBackHome={() => navigate('home')} />
         )}
 
         {(route === 'account' || route === 'my-orders') && (

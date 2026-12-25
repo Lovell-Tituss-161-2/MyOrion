@@ -28,6 +28,7 @@ export type AppRoute =
   | 'terms-of-service'
   | 'create-greeting'
   | 'product-detail'
+  | 'zodiac-cards'
   | 'my-orders'
   | 'account'
   | 'admin';
@@ -53,6 +54,7 @@ const NAV_ITEMS: Array<{ route: AppRoute; label: string }> = [
   { route: 'snack', label: 'Snack' },
   { route: 'banh-keo', label: 'Bánh & Kẹo' },
   { route: 'thuc-uong', label: 'Thức uống' },
+  { route: 'zodiac-cards', label: 'Thẻ' },
   { route: 'about', label: 'Giới thiệu' },
   { route: 'contact', label: 'Liên hệ' },
 ];
